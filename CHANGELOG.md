@@ -24,10 +24,10 @@ loosely follows
 - Remove stale untyped-import suppressions now that current `array-api-compat`
   releases publish typing metadata.
 - Bind continuous-axis quadrature weights when evaluating a reaction
-  `propensity_fn`, so a rate that integrates over a continuous axis (for
-  example `apply_along(..., kernel=integrate)` over age) no longer fails with
-  `NameError: _op_system_weights` in hybrid and CTMC engines. The RHS was
-  unaffected (#365).
+  `propensity_fn`, so a rate that integrates over a continuous axis (an
+  `apply_along` reduction over a continuous axis, with the default or explicit
+  `kernel=integrate`) no longer fails with `NameError: _op_system_weights` in
+  hybrid and CTMC engines. The RHS was unaffected (#365).
 
 ## [0.10.0] - 2026-10-23
 
