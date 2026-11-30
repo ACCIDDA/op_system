@@ -67,7 +67,7 @@ from op_system._observables import (
 from op_system._operators import OperatorDescriptor
 from op_system._reactions import ReactionGap, reaction_gap_for, routed_axis_label
 from op_system._scientific_meta import _axis_declarations
-from op_system._state_helpers import _bind_sum_state
+from op_system._state_helpers import _bind_quadrature_weights, _bind_sum_state
 from op_system._symbols import parse_expression_string
 
 if TYPE_CHECKING:
@@ -2086,6 +2086,7 @@ def _make_propensity_fn(  # ruff: ignore[too-many-arguments]
         states = {base: y[base] for base in state_bases if base in y}
         env.update({f"{base}_buf": value for base, value in states.items()})
         _bind_sum_state(env, state_bases, xp)
+        _bind_quadrature_weights(env, first_val, xp)
         # Rates reference axis-less states by bare name.
         env.update({
             base: value
