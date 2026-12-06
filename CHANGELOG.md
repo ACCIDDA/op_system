@@ -21,6 +21,9 @@ loosely follows
 
 ### Fixed
 
+- Bind bare state names as well as state buffers in vectorized evaluators, so
+  factorized transition models support scalar block PyTree evaluation and
+  JAX `jit(vmap(...))` without a missing-state `NameError` (#357).
 - Remove stale untyped-import suppressions now that current `array-api-compat`
   releases publish typing metadata.
 - Bind continuous-axis quadrature weights when evaluating a reaction
