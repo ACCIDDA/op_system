@@ -1245,6 +1245,8 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
             size = math.prod(tpl.shape)
             slc = y_idx[tpl.offset : tpl.offset + size]
             env[f"{tpl.base}_buf"] = xp.reshape(slc, tpl.shape)
+            # Stripped transition IR can refer to scalar states by bare name.
+            env[tpl.base] = env[f"{tpl.base}_buf"]
 
         _bind_sum_state(env, tuple(tpl.base for tpl in state_templates), xp)
 
@@ -1376,6 +1378,8 @@ def make_pytree_eval_fn(plan: _VectorPlan) -> PytreeEvalFn:  # ruff: ignore[comp
         # Build state buffers DIRECTLY from dict — no slice/reshape needed.
         for tpl in state_templates:
             env[f"{tpl.base}_buf"] = y[tpl.base]
+            # Match the bare-name binding used by stripped transition IR.
+            env[tpl.base] = y[tpl.base]
 
         _bind_sum_state(env, tuple(tpl.base for tpl in state_templates), xp)
 
