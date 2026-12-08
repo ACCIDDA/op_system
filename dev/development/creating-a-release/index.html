@@ -608,6 +608,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#provider-publication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Provider publication
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2084,6 +2095,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#provider-publication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Provider publication
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2104,8 +2126,8 @@
 <h1 id="creating-a-core-release">Creating a core release<a class="headerlink" href="#creating-a-core-release" title="Permanent link">&para;</a></h1>
 <p>This workflow releases only the independent MIT-licensed <code>op_system</code> core.
 It cannot build or publish <code>flepimop2-op-system</code>. The provider has a separate
-version, changelog and release lifecycle; a future provider release requires a
-separately reviewed workflow and namespaced tag.</p>
+version, changelog and release lifecycle; provider releases use the separate <code>release-provider.yaml</code> workflow and
+a namespaced <code>flepimop2-op_system-v&lt;version&gt;</code> tag.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li>You have write access to
@@ -2176,6 +2198,24 @@ prevents Mike from receiving the duplicated <code>dev dev</code> arguments.</p>
 ingestion. Follow the <a href="../citation-and-archiving/">citation and archiving plan</a>,
 verify any existing archive integration without exposing credentials, and
 record only identifiers that resolve to the exact release.</p>
+<h2 id="provider-publication">Provider publication<a class="headerlink" href="#provider-publication" title="Permanent link">&para;</a></h2>
+<p>The prepared provider 0.11.0 requires <code>op-system==0.11.0</code>. Publish the core
+first. Before provider publication, run <code>python scripts/release_validate.py
+--scope provider</code> and <code>just build-all-provider</code>, obtain independent review and
+green current-head CI, and complete a non-publishing workflow run:</p>
+<pre><code class="language-shell">gh workflow run release-provider.yaml --repo ACCIDDA/op_system \
+  --ref &lt;reviewed-branch&gt; --field publish-target=none \
+  --field create-github-release=false
+</code></pre>
+<p>PyPI must configure a separate trusted publisher for the
+<code>flepimop2-op-system</code> distribution: owner <code>ACCIDDA</code>, repository <code>op_system</code>,
+workflow <code>release-provider.yaml</code>, without a GitHub environment. Core publisher
+configuration does not authorize this workflow. Coordinate provider publication
+with the FlepiMoP2 maintainers. After exact-head validation and core publication,
+use the same command from authoritative main with <code>publish-target=pypi</code> and
+<code>create-github-release=true</code>. Verify both artifacts and their exact dependencies
+on PyPI before calling the provider released. Keep the MIT core and GPL provider
+artifacts and release tags separate.</p>
 
 
 
