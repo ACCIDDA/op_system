@@ -9,6 +9,8 @@ loosely follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-08
+
 ### Added
 
 - Compile opt-in static `impulses` with disjoint named-axis selectors and

@@ -2,8 +2,8 @@
 
 This workflow releases only the independent MIT-licensed `op_system` core.
 It cannot build or publish `flepimop2-op-system`. The provider has a separate
-version, changelog and release lifecycle; a future provider release requires a
-separately reviewed workflow and namespaced tag.
+version, changelog and release lifecycle; provider releases use the separate `release-provider.yaml` workflow and
+a namespaced `flepimop2-op_system-v<version>` tag.
 
 ## Prerequisites
 
@@ -94,3 +94,27 @@ GitHub release and package publishing do not themselves prove archival
 ingestion. Follow the [citation and archiving plan](citation-and-archiving.md),
 verify any existing archive integration without exposing credentials, and
 record only identifiers that resolve to the exact release.
+
+
+## Provider publication
+
+The prepared provider 0.11.0 requires `op-system==0.11.0`. Publish the core
+first. Before provider publication, run `python scripts/release_validate.py
+--scope provider` and `just build-all-provider`, obtain independent review and
+green current-head CI, and complete a non-publishing workflow run:
+
+```shell
+gh workflow run release-provider.yaml --repo ACCIDDA/op_system \
+  --ref <reviewed-branch> --field publish-target=none \
+  --field create-github-release=false
+```
+
+PyPI must configure a separate trusted publisher for the
+`flepimop2-op-system` distribution: owner `ACCIDDA`, repository `op_system`,
+workflow `release-provider.yaml`, without a GitHub environment. Core publisher
+configuration does not authorize this workflow. Coordinate provider publication
+with the FlepiMoP2 maintainers. After exact-head validation and core publication,
+use the same command from authoritative main with `publish-target=pypi` and
+`create-github-release=true`. Verify both artifacts and their exact dependencies
+on PyPI before calling the provider released. Keep the MIT core and GPL provider
+artifacts and release tags separate.
