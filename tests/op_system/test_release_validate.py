@@ -147,16 +147,3 @@ def test_release_docs_require_exact_ref_before_checkout() -> None:
     assert "already exists; exact versions are immutable" in workflow
     assert "mike set-default" not in workflow
     assert "scripts/docs_deploy.py" in workflow
-
-
-def test_release_workflow_publishes_only_core_distribution() -> None:
-    """The production workflow cannot accidentally publish the provider."""
-    workflow = pathlib.Path(".github/workflows/release.yaml").read_text("utf-8")
-    assert "Build core release artifacts" in workflow
-    assert "packages-dir: 'dist'" in workflow
-    assert "Publish flepimop2-op_system" not in workflow
-    assert "flepimop2-op-system-dist" not in workflow
-    assert "just build-all-core" in workflow
-    assert "--scope core" in workflow
-    assert 'release create "${RELEASE_TAG}"' in workflow
-    assert "scripts/validate_core_artifacts.py" in workflow

@@ -104,9 +104,9 @@ include an independent reference and tolerances where possible.
 ## Releases, documentation, and citation
 
 The core and provider have independent versions and release lifecycles. The
-repository release workflow publishes only the MIT-licensed core; it cannot
-publish `flepimop2-op-system`. The provider uses its own reviewed
-`release-provider.yaml` workflow and namespaced tag. See
+default `release-scope=core` in `release.yaml` publishes only the MIT-licensed
+core. The provider uses `release-scope=provider` in the same workflow, with
+separate artifacts and a namespaced tag. See
 [creating a release](docs/development/creating-a-release.md) for core validation
 and publishing; publishing is a separate maintainer action from merging a PR.
 The provider uses GPLv3 or later. Preserve the applicable license and existing

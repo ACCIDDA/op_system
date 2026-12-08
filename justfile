@@ -183,7 +183,7 @@ build-test-core:
 	cp -R benchmarks "${CLEANROOM}/benchmarks"
 	cp -R examples "${CLEANROOM}/examples"
 	mkdir -p "${CLEANROOM}/.github/workflows"
-	cp .github/workflows/gh-pages.yaml .github/workflows/release.yaml .github/workflows/release-provider.yaml "${CLEANROOM}/.github/workflows/"
+	cp .github/workflows/gh-pages.yaml .github/workflows/release.yaml "${CLEANROOM}/.github/workflows/"
 	mkdir -p "${CLEANROOM}/docs/guides"
 	cp docs/guides/getting-started.md "${CLEANROOM}/docs/guides/getting-started.md"
 	cp docs/guides/dependency-structure.md "${CLEANROOM}/docs/guides/dependency-structure.md"

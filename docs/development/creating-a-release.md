@@ -1,8 +1,8 @@
 # Creating a core release
 
 This workflow releases only the independent MIT-licensed `op_system` core.
-It cannot build or publish `flepimop2-op-system`. The provider has a separate
-version, changelog and release lifecycle; provider releases use the separate `release-provider.yaml` workflow and
+The default `release-scope=core` cannot build or publish `flepimop2-op-system`. The provider has a separate
+version, changelog and release lifecycle; provider releases use the shared `release.yaml` workflow with `release-scope=provider` and
 a namespaced `flepimop2-op_system-v<version>` tag.
 
 ## Prerequisites
@@ -40,6 +40,7 @@ Before merging a release PR, dispatch the workflow on its branch:
 gh workflow run release.yaml \
   --repo ACCIDDA/op_system \
   --ref <branch-name> \
+  --field release-scope=core \
   --field publish-target=none \
   --field create-github-release=false \
   --field deploy-docs=false
@@ -56,6 +57,7 @@ After exact-commit review, green CI, successful dry run and merge, confirm that
 ```shell
 gh workflow run release.yaml \
   --repo ACCIDDA/op_system \
+  --field release-scope=core \
   --field publish-target=pypi \
   --field create-github-release=true \
   --field deploy-docs=true
@@ -104,17 +106,42 @@ first. Before provider publication, run `python scripts/release_validate.py
 green current-head CI, and complete a non-publishing workflow run:
 
 ```shell
-gh workflow run release-provider.yaml --repo ACCIDDA/op_system \
-  --ref <reviewed-branch> --field publish-target=none \
+gh workflow run release.yaml --repo ACCIDDA/op_system \
+  --ref <reviewed-branch> --field release-scope=provider \
+  --field publish-target=none \
   --field create-github-release=false
 ```
 
 PyPI must configure a separate trusted publisher for the
 `flepimop2-op-system` distribution: owner `ACCIDDA`, repository `op_system`,
-workflow `release-provider.yaml`, without a GitHub environment. Core publisher
-configuration does not authorize this workflow. Coordinate provider publication
+workflow `release.yaml`, without a GitHub environment. Core publisher
+configuration does not authorize the provider distribution. Coordinate provider publication
 with the FlepiMoP2 maintainers. After exact-head validation and core publication,
 use the same command from authoritative main with `publish-target=pypi` and
 `create-github-release=true`. Verify both artifacts and their exact dependencies
 on PyPI before calling the provider released. Keep the MIT core and GPL provider
 artifacts and release tags separate.
+
+
+## Shared trusted-publisher workflow
+
+Both distributions publish through `release.yaml`; PyPI publisher identity includes
+the workflow filename. Select `release-scope=core` (the default) or
+`release-scope=provider`. Each scope has separate validation, artifacts, OIDC
+upload and release-tag jobs. A provider dispatch skips every core job and cannot
+re-upload the existing core. Provider dispatches must set `deploy-docs=false`;
+only core releases deploy core documentation. The former `release-provider.yaml`
+entry point has been removed. Existing provider publishers that authorize
+`release.yaml` can continue to use that identity, without a GitHub environment.
+
+For a provider dry run, use:
+
+```shell
+gh workflow run release.yaml --repo ACCIDDA/op_system --ref <reviewed-branch> \
+  --field release-scope=provider --field publish-target=none \
+  --field create-github-release=false --field deploy-docs=false
+```
+
+After review, green CI and the dry run, publish from `main` with
+`publish-target=pypi` and `create-github-release=true`, retaining
+`release-scope=provider` and `deploy-docs=false`.
