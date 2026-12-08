@@ -6,6 +6,11 @@ provider.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-08
+
+- Require the matching `op-system==0.11.0` core release. Publish this provider
+  separately after the core; the provider tag is `flepimop2-op_system-v0.11.0`.
+
 - Forward immutable `impulses`, `impulse_times` and map-only parameter requests.
   Expose `impulse_rhs` for engines that explicitly validate and execute the
   schedule. Ordinary steppers reject impulse models, and structured callbacks
