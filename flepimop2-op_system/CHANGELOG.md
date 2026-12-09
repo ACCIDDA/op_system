@@ -6,6 +6,11 @@ provider.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-09
+
+- Require the matching `op-system==0.12.0` core. Publish separately after
+  the core, retaining the existing provider integration contract.
+
 ## [0.11.0] - 2026-12-08
 
 - Require the matching `op-system==0.11.0` core release. Publish this provider
