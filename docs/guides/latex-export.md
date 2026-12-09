@@ -57,7 +57,8 @@ inlined by normalization appear as literal values. Expanded state equations and
 concrete point observations may use declared axes; compact reduction notation and
 reduced/field observables are not yet supported.
 
-Operators, history, impulses, gauge fixing, shaped/time-varying inputs, unsupported
+Reserved `sources`/`couplings`/`constraints` blocks, operators, history, impulses,
+gauge fixing, shaped/time-varying inputs, unsupported
 operations and shaped observable-only parameters fail explicitly. In particular,
 exporting only a continuous RHS for a model with impulses would omit dynamics and
 is rejected. The default limit is 128 state cells before lazy expansion, with

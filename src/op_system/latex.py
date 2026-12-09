@@ -212,16 +212,20 @@ def _sources(
         msg = "LaTeX export state limit exceeded or invalid"
         raise ValueError(msg)
     rhs = compiled._rhs  # ruff: ignore[private-member-access]
-    if (
-        rhs is None
-        or compiled.operators
-        or compiled.history_requirements
-        or compiled.impulses
-        or compiled.gauge_fix is not None
-    ):
+    if rhs is None:
+        msg = "LaTeX export requires retained compiler IR"
+        raise NotImplementedError(msg)
+    unsupported = (
+        compiled.operators,
+        compiled.history_requirements,
+        compiled.impulses,
+        compiled.gauge_fix is not None,
+        any(key in rhs.meta for key in ("sources", "couplings", "constraints")),
+    )
+    if any(unsupported):
         msg = (
             "LaTeX export requires retained continuous natural IR without "
-            "operators/history/impulses/gauge fixing"
+            "operators/history/impulses/gauge fixing/reserved model blocks"
         )
         raise NotImplementedError(msg)
     if rhs.shaped_params or rhs.time_varying_params:

@@ -222,3 +222,11 @@ def test_shaped_observable_only_parameter_is_refused() -> None:
     })
     with pytest.raises(NotImplementedError, match="scalar unreduced"):
         export_latex(model)
+
+
+@pytest.mark.parametrize("block", ["sources", "couplings", "constraints"])
+def test_reserved_model_blocks_are_not_silently_omitted(block: str) -> None:
+    """Even an empty reserved declaration prevents an apparently complete export."""
+    spec: dict[str, object] = {"state": ["x"], "equations": {"x": "-k*x"}, block: {}}
+    with pytest.raises(NotImplementedError, match="reserved model blocks"):
+        export_latex(compile_spec(spec))
