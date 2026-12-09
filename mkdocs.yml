@@ -60,6 +60,7 @@ nav:
       - Recorded State Maps: guides/impulses.md
       - Parameter Declarations: guides/parameter-declarations.md
       - Structural Model Identity: guides/structural-identity.md
+      - Compartment-flow diagrams: guides/transition-diagrams.md
       - Equation LaTeX export: guides/latex-export.md
       - Portable IR and Derivatives: guides/portable-ir.md
       - Dependency Structure: guides/dependency-structure.md
@@ -92,6 +93,7 @@ nav:
       - Compile: api-reference/compile.md
       - Coordinates: api-reference/coordinates.md
       - Dependencies: api-reference/dependencies.md
+      - Diagram: api-reference/diagram.md
       - Gauges: api-reference/gauges.md
       - Identity: api-reference/identity.md
       - Impulses: api-reference/impulses.md
