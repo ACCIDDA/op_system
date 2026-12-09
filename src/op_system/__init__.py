@@ -85,6 +85,7 @@ from .gauges import (
 )
 from .identity import StructuralModelIdentity, structural_model_json
 from .impulses import CompiledImpulse, ImpulseUpdate
+from .latex import LatexEquation, LatexExport, LatexSymbol, export_latex
 from .observables import CompiledObservable, ObservableEvalFn, ObservablePytreeEvalFn
 from .portable import IRRecord, PortableIR, export_ir
 from .qualification import (
@@ -242,6 +243,9 @@ __all__ = [
     "InvariantCheck",
     "InvariantCoordinate",
     "JuliaExport",
+    "LatexEquation",
+    "LatexExport",
+    "LatexSymbol",
     "NativeStateActions",
     "NormalizedRhs",
     "ObservableDefinition",
@@ -280,6 +284,7 @@ __all__ = [
     "dependency_structure",
     "export_ir",
     "export_julia",
+    "export_latex",
     "julia_rhs",
     "jump_integral_generator",
     "jump_integral_rhs",

@@ -9,6 +9,14 @@ loosely follows
 
 ## [Unreleased]
 
+### Added
+
+- Export bounded natural-coordinate typed-IR equations, aliases and scalar
+  observables as deterministic LaTeX with a source identity, symbol annotations,
+  coordinate labels and declared scaling actions. Reject unsupported model
+  contributions instead of silently omitting them; independent parser/value
+  and TeX document checks qualify the initial rendering contract (#361).
+
 ### Fixed
 
 - Restore provider trusted-publisher compatibility by selecting independent core

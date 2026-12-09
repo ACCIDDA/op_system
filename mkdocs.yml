@@ -60,6 +60,7 @@ nav:
       - Recorded State Maps: guides/impulses.md
       - Parameter Declarations: guides/parameter-declarations.md
       - Structural Model Identity: guides/structural-identity.md
+      - Equation LaTeX export: guides/latex-export.md
       - Portable IR and Derivatives: guides/portable-ir.md
       - Dependency Structure: guides/dependency-structure.md
       - Native State Actions: guides/native-actions.md
@@ -94,6 +95,7 @@ nav:
       - Gauges: api-reference/gauges.md
       - Identity: api-reference/identity.md
       - Impulses: api-reference/impulses.md
+      - Latex: api-reference/latex.md
       - Numba: api-reference/numba.md
       - Observables: api-reference/observables.md
       - Portable: api-reference/portable.md
