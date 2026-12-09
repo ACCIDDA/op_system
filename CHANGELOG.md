@@ -11,6 +11,10 @@ loosely follows
 
 ### Added
 
+- Export bounded deterministic compartment-flow diagrams as structured records
+  and Graphviz DOT, retaining unnamed/source-only transitions, axis cells and
+  chain stages; refuse unsupported additional dynamics (#49).
+
 - Export bounded natural-coordinate typed-IR equations, aliases and scalar
   observables as deterministic LaTeX with a source identity, symbol annotations,
   coordinate labels and declared scaling actions. Reject unsupported model

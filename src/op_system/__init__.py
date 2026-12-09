@@ -75,6 +75,7 @@ from .dependencies import (
     DependencyStructure,
     dependency_structure,
 )
+from .diagram import DiagramTransition, TransitionDiagram, export_transition_diagram
 from .gauges import (
     GaugeCoordinates,
     GaugeFixMap,
@@ -230,6 +231,7 @@ __all__ = [
     "DependencyRows",
     "DependencyStructure",
     "DerivativeValues",
+    "DiagramTransition",
     "EvalFn",
     "ExprRhs",
     "ExpressionString",
@@ -273,6 +275,7 @@ __all__ = [
     "StateString",
     "StructuralModelIdentity",
     "SymbolicDerivatives",
+    "TransitionDiagram",
     "TransitionsRhs",
     "ValidationReport",
     "__version__",
@@ -285,6 +288,7 @@ __all__ = [
     "export_ir",
     "export_julia",
     "export_latex",
+    "export_transition_diagram",
     "julia_rhs",
     "jump_integral_generator",
     "jump_integral_rhs",
