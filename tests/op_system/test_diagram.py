@@ -273,3 +273,17 @@ def test_target_only_routing_preserves_fanout_and_shared_axes() -> None:
         "w[age:a] * r[loc:y]",
         "w[age:b] * r[loc:y]",
     ]
+
+
+def test_bare_routed_axis_rates_are_refused() -> None:
+    """A valid compiler declaration need not define one conservative edge hazard."""
+    rhs = normalize_rhs({
+        "kind": "transitions",
+        "state": ["S[age]"],
+        "axes": [{"name": "age", "type": "ordinal", "coords": ["a", "b"]}],
+        "transitions": [
+            {"from": "S[age:i]", "to": "S[age:j]", "rate": "G[age:i,age:j]*r[age]"}
+        ],
+    })
+    with pytest.raises(UnsupportedFeatureError, match="Bare routed-axis"):
+        export_transition_diagram(rhs)

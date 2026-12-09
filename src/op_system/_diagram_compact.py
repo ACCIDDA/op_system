@@ -15,6 +15,7 @@ from ._ir import (
     parse_expr_to_ir,
     unparse_ir,
 )
+from ._ir_templates import _free_axes_in
 from ._templates import PinnedToken, parse_selector
 
 if TYPE_CHECKING:
@@ -84,7 +85,9 @@ def _record(
     return {
         "from": source,
         "to": target,
-        "rate": unparse_ir(_pin(parse_expr_to_ir(str(rate)), values)),
+        "rate": unparse_ir(
+            _pin(parse_expr_to_ir(str(rate), lower_helpers=True), values)
+        ),
         "name": entry.get("name"),
         "external_loss": target is None,
     }
@@ -117,6 +120,17 @@ def _routing(  # ruff: ignore[too-many-locals]
         or (source_alias is not None and not isinstance(source_alias, str))
     ):
         _invalid()
+    rate = entry.get("rate")
+    if not isinstance(rate, str):
+        _invalid()
+    if axis in _free_axes_in(
+        parse_expr_to_ir(rate, lower_helpers=True), shaped={}, memo={}
+    ):
+        msg = (
+            "Bare routed-axis rates lack a common flow contract; "
+            "use explicit source/target aliases"
+        )
+        raise UnsupportedFeatureError(feature="transition_diagram", detail=msg)
     _, source_tokens = parse_selector(str(entry.get("from")))
     _, target_tokens = parse_selector(str(entry.get("to")))
     source_routed = [

@@ -54,6 +54,9 @@ separate. Typed expression indices bind source/target aliases to explicit
 coordinate labels; no numeric zero support is inferred from a symbolic rate.
 Candidate pairs are counted before edge enumeration. Both sides can pin the
 same nonrouted axes, including transfers between distinct pinned coordinates.
+Bare routed-axis rate factors such as `r[age]` are refused: the compiler may
+evaluate them at different coordinates in inflow and outflow. Use explicit
+source/target aliases. Reduction bindings retain their own scope.
 Mixed pinned/wildcard slabs are refused because the compiler reductions do not
 provide a conservative pairwise-flow contract for that case.
 
