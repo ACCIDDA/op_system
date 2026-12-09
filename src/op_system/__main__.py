@@ -1,0 +1,6 @@
+"""Run the op-system command-line interface."""
+
+from ._cli import main
+
+if __name__ == "__main__":
+    main()

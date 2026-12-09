@@ -11,6 +11,9 @@ loosely follows
 
 ### Added
 
+- Add `op-system diagram` and `python -m op_system diagram` for bounded DOT
+  export from raw JSON or optional safe YAML inputs, with existing-file refusal.
+
 - Export bounded deterministic compartment-flow diagrams as structured records
   and Graphviz DOT, retaining unnamed/source-only transitions, axis cells and
   chain stages; refuse unsupported additional dynamics (#49).
