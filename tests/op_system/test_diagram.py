@@ -71,6 +71,7 @@ def test_chain_is_linear_and_axis_cells_remain_distinct() -> None:
     assert len(cells.transitions) == 2
     for edge in cells.transitions:
         assert edge.source is not None
+        assert edge.target is not None
         assert edge.source.removeprefix("S") == edge.target.removeprefix("I")
 
 
@@ -149,8 +150,8 @@ def test_unsupported_dynamics_and_bounds_are_refused() -> None:
         )
 
 
-def test_compact_axis_shifts_and_routing_refused_explicitly() -> None:
-    """Valid compact compiler forms are unsupported, not corrupted metadata."""
+def test_compact_axis_shifts_and_routing_expand_explicitly() -> None:
+    """Compact declarations retain every routed pair and real shift flow."""
     axis = {"name": "age", "type": "ordinal", "coords": ["young", "old"]}
     shift = normalize_rhs({
         "kind": "transitions",
@@ -172,6 +173,117 @@ def test_compact_axis_shifts_and_routing_refused_explicitly() -> None:
             {"from": "S[age:i]", "to": "S[age:j]", "rate": "G[age:i,age:j]"}
         ],
     })
-    for rhs in (shift, routing):
-        with pytest.raises(UnsupportedFeatureError, match="Compact routing"):
-            export_transition_diagram(rhs)
+    assert len(export_transition_diagram(shift).transitions) == 1
+    assert len(export_transition_diagram(routing).transitions) == 4
+
+
+@pytest.mark.parametrize("boundary", ["stay", "absorb"])
+@pytest.mark.parametrize("step", [-2, -1, 1, 2])
+def test_shift_edges_match_compiled_rhs(boundary: str, step: int) -> None:
+    """Graph-implied signed flows equal actual compiler flows at each boundary."""
+    import numpy as np  # ruff: ignore[import-outside-top-level]
+
+    from op_system import compile_spec  # ruff: ignore[import-outside-top-level]
+
+    spec: dict[str, object] = {
+        "kind": "transitions",
+        "state": ["S[age]"],
+        "axes": [{"name": "age", "type": "ordinal", "coords": ["a", "b", "c"]}],
+        "transitions": [
+            {
+                "coord_shift": {"axis": "age", "boundary": boundary, "step": step},
+                "apply_to": ["S"],
+                "rate": "g",
+            }
+        ],
+    }
+    rhs = normalize_rhs(spec)
+    graph = export_transition_diagram(rhs)
+    values = np.array([2.0, 3.0, 5.0])
+    expected = np.zeros_like(values)
+    for index, state in enumerate(graph.states):
+        edges = [edge for edge in graph.transitions if edge.source == state]
+        target_index = index + step
+        assert len(edges) == (1 if boundary == "absorb" or 0 <= target_index < 3 else 0)
+        for edge in edges:
+            expected[index] -= 0.4 * values[index]
+            if edge.target is not None:
+                assert graph.states.index(edge.target) == target_index
+                expected[target_index] += 0.4 * values[index]
+            else:
+                assert boundary == "absorb"
+                assert "external_loss" in graph.dot
+    compiled = compile_spec(spec)
+    assert compiled.pytree_eval_fn is not None
+    actual = compiled.pytree_eval_fn(0.0, {"S": values}, g=np.array(0.4))["S"]
+    np.testing.assert_allclose(actual, expected, atol=1e-14)
+
+
+def test_matrix_routing_named_pairs_pins_and_expansion_bound() -> None:
+    """Cross-slab pairs preserve names and the symbolic source/target indices."""
+    rhs = normalize_rhs({
+        "kind": "transitions",
+        "state": ["S[age,vax]"],
+        "axes": [
+            {"name": "age", "type": "ordinal", "coords": ["a", "b"]},
+            {"name": "vax", "coords": ["u", "v"]},
+        ],
+        "transitions": [
+            {
+                "from": "S[age:i,vax=u]",
+                "to": "S[age:j,vax=v]",
+                "rate": "G[age:i,age:j]*r[vax]",
+                "name": "vaccinate",
+            }
+        ],
+    })
+    graph = export_transition_diagram(rhs, max_transitions=4)
+    assert len(graph.transitions) == 4
+    assert all(
+        edge.name == "vaccinate"
+        and edge.source is not None
+        and edge.source.endswith("vax_u")
+        and edge.target is not None
+        and edge.target.endswith("vax_v")
+        and "vax:u" in edge.rate
+        for edge in graph.transitions
+    )
+    with pytest.raises(ValueError, match="expanded size"):
+        export_transition_diagram(rhs, max_transitions=3)
+
+
+def test_target_only_routing_preserves_fanout_and_shared_axes() -> None:
+    """Each scalar source fans out once per routed target, within its own slab."""
+    rhs = normalize_rhs({
+        "kind": "transitions",
+        "state": ["I[loc]", "S[loc,age]"],
+        "axes": [
+            {"name": "age", "type": "ordinal", "coords": ["a", "b"]},
+            {"name": "loc", "coords": ["x", "y"]},
+        ],
+        "transitions": [
+            {"from": "I[loc]", "to": "S[loc,age:j]", "rate": "w[age:j]*r[loc]"}
+        ],
+    })
+    graph = export_transition_diagram(rhs)
+    assert len(graph.transitions) == 4
+    assert [edge.rate for edge in graph.transitions] == [
+        "w[age:a] * r[loc:x]",
+        "w[age:b] * r[loc:x]",
+        "w[age:a] * r[loc:y]",
+        "w[age:b] * r[loc:y]",
+    ]
+
+
+def test_bare_routed_axis_rates_are_refused() -> None:
+    """A valid compiler declaration need not define one conservative edge hazard."""
+    rhs = normalize_rhs({
+        "kind": "transitions",
+        "state": ["S[age]"],
+        "axes": [{"name": "age", "type": "ordinal", "coords": ["a", "b"]}],
+        "transitions": [
+            {"from": "S[age:i]", "to": "S[age:j]", "rate": "G[age:i,age:j]*r[age]"}
+        ],
+    })
+    with pytest.raises(UnsupportedFeatureError, match="Bare routed-axis"):
+        export_transition_diagram(rhs)

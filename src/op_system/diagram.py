@@ -7,6 +7,7 @@ import json
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal, NamedTuple, cast
 
+from ._diagram_compact import expand_compact
 from ._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from .specs import TransitionsRhs
 
@@ -17,13 +18,14 @@ if TYPE_CHECKING:
 class DiagramTransition(NamedTuple):
     """One declared transition, including unnamed and source-only entries.
 
+    A missing source denotes external input; a missing target denotes loss.
     Rate expressions are symbolic declarations. Ordinary transitions use a
     per-capita hazard multiplied by source population in the RHS; source-only
     transitions instead supply an absolute input flux.
     """
 
     source: str | None
-    target: str
+    target: str | None
     rate: str
     name: str | None
     rate_kind: Literal["per_capita_hazard", "absolute_flux"]
@@ -45,7 +47,7 @@ class TransitionDiagram(NamedTuple):
 def export_transition_diagram(
     rhs: NormalizedRhs, *, max_states: int = 1000, max_transitions: int = 5000
 ) -> TransitionDiagram:
-    """Render expanded ordinary transitions, including generated chain stages.
+    """Render expanded declared transitions, including routing, shifts and chains.
 
     Edges show compartment flows, not dependencies on states mentioned in a rate.
     Labels retain symbolic hazard expressions, including aliases and shaped/time
@@ -96,7 +98,18 @@ def export_transition_diagram(
         msg = "Diagram state names must be unique"
         raise InvalidRhsSpecError(detail=msg)
     known = set(states)
-    transitions = [_transition(entry, known) for entry in raw]
+    transitions: list[DiagramTransition] = []
+    for entry in raw:
+        entries = (
+            expand_compact(rhs, entry, max_transitions - len(transitions))
+            if isinstance(entry, Mapping)
+            and ("routing" in entry or "coord_shift" in entry)
+            else [entry]
+        )
+        if len(transitions) + len(entries) > max_transitions:
+            msg = "Transition diagram expanded size limit exceeded"
+            raise ValueError(msg)
+        transitions.extend(_transition(item, known) for item in entries)
     edges = tuple(transitions)
     payload = json.dumps(
         {"states": states, "transitions": edges}, sort_keys=True
@@ -132,10 +145,11 @@ def _transition(entry: object, known: set[str]) -> DiagramTransition:
     source, target, rate, name = (
         entry.get(key) for key in ("from", "to", "rate", "name")
     )
-    endpoints = (
-        (source is None or (isinstance(source, str) and source in known))
-        and isinstance(target, str)
-        and target in known
+    endpoints = (source is None or (isinstance(source, str) and source in known)) and (
+        (isinstance(target, str) and target in known)
+        or (
+            target is None and source is not None and entry.get("external_loss") is True
+        )
     )
     if (
         not endpoints
@@ -147,7 +161,7 @@ def _transition(entry: object, known: set[str]) -> DiagramTransition:
         raise InvalidRhsSpecError(detail=msg)
     return DiagramTransition(
         source,
-        cast("str", target),
+        cast("str | None", target),
         rate,
         name,
         "absolute_flux" if source is None else "per_capita_hazard",
@@ -173,13 +187,16 @@ def _dot(states: tuple[str, ...], edges: tuple[DiagramTransition, ...]) -> str:
         lines.append(f"  {identifier} [label={json.dumps(state, ensure_ascii=False)}];")
     if any(edge.source is None for edge in edges):
         lines.append('  external [label="external input", shape=ellipse];')
+    if any(edge.target is None for edge in edges):
+        lines.append('  external_loss [label="external loss", shape=ellipse];')
     for edge in edges:
         source_id = "external" if edge.source is None else identifiers[edge.source]
         label = (f"{edge.name}: " if edge.name else "") + edge.rate
         if edge.source is None:
             label += " (absolute flux)"
+        target_id = "external_loss" if edge.target is None else identifiers[edge.target]
         lines.append(
-            f"  {source_id} -> {identifiers[edge.target]} "
+            f"  {source_id} -> {target_id} "
             f"[label={json.dumps(label, ensure_ascii=False)}];"
         )
     lines.append("}")

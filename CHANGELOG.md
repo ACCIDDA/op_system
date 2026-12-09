@@ -11,6 +11,10 @@ loosely follows
 
 ### Added
 
+- Expand bounded compact routing and axis-wide shift diagrams, retaining routing
+  names and explicit absorbing losses. Diagram edge targets may now be `None`
+  for external loss; source-only inputs retain their existing convention.
+
 - Add `op-system diagram` and `python -m op_system diagram` for bounded DOT
   export from raw JSON or optional safe YAML inputs, with existing-file refusal.
 

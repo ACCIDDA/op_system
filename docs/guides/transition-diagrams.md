@@ -1,7 +1,7 @@
 # Compartment-flow diagrams
 
 `export_transition_diagram(normalize_rhs(spec))` produces structured state/edge
-records and a deterministic Graphviz DOT document. It shows the complete set of supported expanded ordinary
+records and a deterministic Graphviz DOT document. It shows the complete set of supported expanded
 transitions, including unnamed transitions and source-only external inputs. Axis cells remain expanded, using their normalized state names, and
 chain-generated stages appear as a linear sequence of flows.
 
@@ -47,9 +47,26 @@ text is never interpolated as a DOT attribute name or node identifier.
 Default bounds are 1,000 expanded states and 5,000 transitions. Supply explicit
 positive integer bounds for a larger graph. This API takes an already normalized
 RHS; normalization and its own expansion costs occur before diagram export.
-Compact routing and axis-wide coordinate-shift metadata are explicitly refused
-until a separate diagram expansion contract is supplied. Pinned coordinate
-shifts that normalize to ordinary scalar edges remain supported.
+Compact matrix routing expands every source/target pair, including declared
+self edges whose signed contributions cancel. Target-only routing preserves
+fanout within each shared axis slab. Named declarations and parallel edges stay
+separate. Typed expression indices bind source/target aliases to explicit
+coordinate labels; no numeric zero support is inferred from a symbolic rate.
+Candidate pairs are counted before edge enumeration. Both sides can pin the
+same nonrouted axes, including transfers between distinct pinned coordinates.
+Bare routed-axis rate factors such as `r[age]` are refused: the compiler may
+evaluate them at different coordinates in inflow and outflow. Use explicit
+source/target aliases. Reduction bindings retain their own scope.
+Mixed pinned/wildcard slabs are refused because the compiler reductions do not
+provide a conservative pairwise-flow contract for that case.
+
+Axis-wide coordinate shifts follow declared coordinate order and signed integer
+steps. Rates are evaluated at the source coordinate. An out-of-range `stay`
+source emits no jump; an `absorb` source emits an explicit external-loss edge.
+`DiagramTransition.target` is therefore optional: `None` means external loss;
+`source=None` still means external input. Consumers must handle both boundaries.
+The same expanded limits apply to routing and shifts. Pinned coordinate shifts
+that normalize to ordinary scalar edges remain supported.
 Expression-only equations, additional operators, history, static impulses and
 reserved dynamical blocks are refused because their complete contribution is
 not represented by this initial flow-graph contract. Template collapse,
@@ -58,7 +75,7 @@ interactive diagrams remain future extensions.
 Tests assert independently expected SIR, external-input, chain and axis-cell
 flows. When Graphviz is installed, its independent parser also checks that
 escaped labels cannot introduce extra nodes or edges. The renderer adds no
-Graphviz runtime dependency and does not change normalization or compilation.
+Graphviz runtime dependency and does not change numerical compilation; normalization now retains names on compact routing metadata.
 
 
 ## Command line
@@ -83,3 +100,8 @@ they do not bound YAML/JSON parsing or normalization costs. Unsupported dynamics
 retain the same refusals as the Python exporter. Rendering remains a separate
 Graphviz operation, for example `dot -Tsvg model.dot -o model.svg`. No external
 program is invoked by the CLI.
+
+The compact controls compare graph-implied shift flows with actual compiler
+outputs for both boundary policies and positive/negative multi-cell steps.
+Routing controls cover cross-pinned slabs, shared axes, target-only fanout,
+self edges, exact edge limits and one-over-limit refusal.
