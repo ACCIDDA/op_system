@@ -703,6 +703,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guides/transition-diagrams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compartment-flow diagrams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/latex-export/" class="md-nav__link">
         
   
@@ -1852,6 +1880,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_system.DiagramTransition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DiagramTransition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_system.EvalFn" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2851,6 +2890,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_system.TransitionDiagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TransitionDiagram
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_system.TransitionsRhs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2982,6 +3032,17 @@
     <span class="md-ellipsis">
       
         export_latex
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.export_transition_diagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export_transition_diagram
       
     </span>
   </a>
@@ -3283,6 +3344,34 @@
     
   
     Dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../diagram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagram
   
 
     
@@ -3971,6 +4060,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_system.DiagramTransition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DiagramTransition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_system.EvalFn" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4970,6 +5070,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_system.TransitionDiagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TransitionDiagram
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_system.TransitionsRhs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5101,6 +5212,17 @@
     <span class="md-ellipsis">
       
         export_latex
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.export_transition_diagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export_transition_diagram
       
     </span>
   </a>
@@ -7516,6 +7638,57 @@ contracts. This report supplies no statistical-factorization or rank proof.</p>
 
 
         <p>Borrow four native matrices without copying arrays or detaching graphs.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.DiagramTransition" class="doc doc-heading">
+            <code>DiagramTransition</code>
+
+
+<a href="#op_system.DiagramTransition" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.NamedTuple">NamedTuple</span></code></p>
+
+
+
+        <p>One declared transition, including unnamed and source-only entries.</p>
+<p>Rate expressions are symbolic declarations. Ordinary transitions use a
+per-capita hazard multiplied by source population in the RHS; source-only
+transitions instead supply an absolute input flux.</p>
 
 
 
@@ -15150,6 +15323,56 @@ declarations; no second separability analysis is performed.</p>
 
 
 
+<h3 id="op_system.TransitionDiagram" class="doc doc-heading">
+            <code>TransitionDiagram</code>
+
+
+<a href="#op_system.TransitionDiagram" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.NamedTuple">NamedTuple</span></code></p>
+
+
+
+        <p>Expanded states, declared edges and deterministic Graphviz DOT.</p>
+<p>structure_digest identifies only these graph records, not the complete
+model, evaluated aliases, bound parameters, a numerical solve or proof.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h3 id="op_system.TransitionsRhs" class="doc doc-heading">
               <code class="highlight language-python"><span class="n">TransitionsRhs</span><span class="p">(</span><span class="n">state_names</span><span class="p">,</span> <span class="n">equations</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">param_names</span><span class="p">,</span> <span class="n">all_symbols</span><span class="p">,</span> <span class="n">meta</span><span class="p">,</span> <span class="n">state_templates</span><span class="o">=</span><span class="p">(),</span> <span class="n">shaped_params</span><span class="o">=</span><span class="p">(),</span> <span class="n">time_varying_params</span><span class="o">=</span><span class="p">(),</span> <span class="n">aliases_ir</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span> <span class="n">equations_ir</span><span class="o">=</span><span class="p">(),</span> <span class="n">aliases_ir_reduce</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span> <span class="n">equations_ir_reduce</span><span class="o">=</span><span class="p">(),</span> <span class="n">alias_templates</span><span class="o">=</span><span class="p">(),</span> <span class="n">reactions_ir</span><span class="o">=</span><span class="p">(),</span> <span class="n">reaction_gaps_ir</span><span class="o">=</span><span class="p">())</span></code>
 
@@ -16526,8 +16749,7 @@ removed in a future release.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">143</span>
-<span class="normal">144</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">144</span>
 <span class="normal">145</span>
 <span class="normal">146</span>
 <span class="normal">147</span>
@@ -16585,7 +16807,8 @@ removed in a future release.</p>
 <span class="normal">199</span>
 <span class="normal">200</span>
 <span class="normal">201</span>
-<span class="normal">202</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compile_spec</span><span class="p">(</span>  <span class="c1"># ruff: ignore[non-empty-init-module]</span>
+<span class="normal">202</span>
+<span class="normal">203</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compile_spec</span><span class="p">(</span>  <span class="c1"># ruff: ignore[non-empty-init-module]</span>
     <span class="n">spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">],</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">xp</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -17640,6 +17863,228 @@ contributions raise NotImplementedError rather than being omitted.</p>
         <span class="p">)</span>
     <span class="n">fragment</span> <span class="o">+=</span> <span class="s2">"</span><span class="se">\\</span><span class="s2">end</span><span class="si">{tabular}</span><span class="se">\n</span><span class="s2">"</span>
     <span class="k">return</span> <span class="n">LatexExport</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">equations</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">actions</span><span class="p">),</span> <span class="n">fragment</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="op_system.export_transition_diagram" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">export_transition_diagram</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_states</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">max_transitions</span><span class="o">=</span><span class="mi">5000</span><span class="p">)</span></code>
+
+<a href="#op_system.export_transition_diagram" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Render expanded ordinary transitions, including generated chain stages.</p>
+<p>Edges show compartment flows, not dependencies on states mentioned in a rate.
+Labels retain symbolic hazard expressions, including aliases and shaped/time
+inputs. No template collapse or stochastic reaction interpretation is inferred.
+Unsupported additional dynamics are refused rather than silently omitted.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="TransitionDiagram (op_system.diagram.TransitionDiagram)" href="../diagram/#op_system.diagram.TransitionDiagram">TransitionDiagram</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Complete declared-transition graph and literal, escaped DOT labels.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="op_system._errors.UnsupportedFeatureError">UnsupportedFeatureError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Explicit equations or additional dynamical blocks
+have no complete transition-diagram contract.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="op_system._errors.InvalidRhsSpecError">InvalidRhsSpecError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mutable normalized transition metadata is inconsistent.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A positive integer size bound is invalid or exceeded.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/op_system/diagram.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 45</span>
+<span class="normal"> 46</span>
+<span class="normal"> 47</span>
+<span class="normal"> 48</span>
+<span class="normal"> 49</span>
+<span class="normal"> 50</span>
+<span class="normal"> 51</span>
+<span class="normal"> 52</span>
+<span class="normal"> 53</span>
+<span class="normal"> 54</span>
+<span class="normal"> 55</span>
+<span class="normal"> 56</span>
+<span class="normal"> 57</span>
+<span class="normal"> 58</span>
+<span class="normal"> 59</span>
+<span class="normal"> 60</span>
+<span class="normal"> 61</span>
+<span class="normal"> 62</span>
+<span class="normal"> 63</span>
+<span class="normal"> 64</span>
+<span class="normal"> 65</span>
+<span class="normal"> 66</span>
+<span class="normal"> 67</span>
+<span class="normal"> 68</span>
+<span class="normal"> 69</span>
+<span class="normal"> 70</span>
+<span class="normal"> 71</span>
+<span class="normal"> 72</span>
+<span class="normal"> 73</span>
+<span class="normal"> 74</span>
+<span class="normal"> 75</span>
+<span class="normal"> 76</span>
+<span class="normal"> 77</span>
+<span class="normal"> 78</span>
+<span class="normal"> 79</span>
+<span class="normal"> 80</span>
+<span class="normal"> 81</span>
+<span class="normal"> 82</span>
+<span class="normal"> 83</span>
+<span class="normal"> 84</span>
+<span class="normal"> 85</span>
+<span class="normal"> 86</span>
+<span class="normal"> 87</span>
+<span class="normal"> 88</span>
+<span class="normal"> 89</span>
+<span class="normal"> 90</span>
+<span class="normal"> 91</span>
+<span class="normal"> 92</span>
+<span class="normal"> 93</span>
+<span class="normal"> 94</span>
+<span class="normal"> 95</span>
+<span class="normal"> 96</span>
+<span class="normal"> 97</span>
+<span class="normal"> 98</span>
+<span class="normal"> 99</span>
+<span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span>
+<span class="normal">108</span>
+<span class="normal">109</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_transition_diagram</span><span class="p">(</span>
+    <span class="n">rhs</span><span class="p">:</span> <span class="n">NormalizedRhs</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_states</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">max_transitions</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5000</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TransitionDiagram</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Render expanded ordinary transitions, including generated chain stages.</span>
+
+<span class="sd">    Edges show compartment flows, not dependencies on states mentioned in a rate.</span>
+<span class="sd">    Labels retain symbolic hazard expressions, including aliases and shaped/time</span>
+<span class="sd">    inputs. No template collapse or stochastic reaction interpretation is inferred.</span>
+<span class="sd">    Unsupported additional dynamics are refused rather than silently omitted.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Complete declared-transition graph and literal, escaped DOT labels.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        UnsupportedFeatureError: Explicit equations or additional dynamical blocks</span>
+<span class="sd">            have no complete transition-diagram contract.</span>
+<span class="sd">        InvalidRhsSpecError: Mutable normalized transition metadata is inconsistent.</span>
+<span class="sd">        ValueError: A positive integer size bound is invalid or exceeded.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="n">TransitionsRhs</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Transition diagrams require a normalized transitions specification"</span>
+        <span class="k">raise</span> <span class="n">UnsupportedFeatureError</span><span class="p">(</span><span class="n">feature</span><span class="o">=</span><span class="s2">"transition_diagram"</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+        <span class="n">rhs</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="s2">"operators"</span><span class="p">,</span>
+            <span class="s2">"sources"</span><span class="p">,</span>
+            <span class="s2">"couplings"</span><span class="p">,</span>
+            <span class="s2">"constraints"</span><span class="p">,</span>
+            <span class="s2">"op_system_impulses_ir"</span><span class="p">,</span>
+            <span class="s2">"op_system_may_have_history"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"Transition diagrams do not yet represent additional operators, "</span>
+            <span class="s2">"history, impulses or reserved dynamics"</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="n">UnsupportedFeatureError</span><span class="p">(</span><span class="n">feature</span><span class="o">=</span><span class="s2">"transition_diagram"</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="n">rhs</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"transitions"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Normalized transition metadata is unavailable"</span>
+        <span class="k">raise</span> <span class="n">InvalidRhsSpecError</span><span class="p">(</span><span class="n">detail</span><span class="o">=</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">bound</span><span class="p">,</span> <span class="n">size</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">max_states</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">rhs</span><span class="o">.</span><span class="n">state_names</span><span class="p">)),</span>
+        <span class="p">(</span><span class="n">max_transitions</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="p">)),</span>
+    <span class="p">):</span>
+        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">bound</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">bound</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">bound</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Transition diagram size limit is invalid or exceeded"</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">states</span> <span class="o">=</span> <span class="n">rhs</span><span class="o">.</span><span class="n">state_names</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">states</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">states</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Diagram state names must be unique"</span>
+        <span class="k">raise</span> <span class="n">InvalidRhsSpecError</span><span class="p">(</span><span class="n">detail</span><span class="o">=</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">known</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">states</span><span class="p">)</span>
+    <span class="n">transitions</span> <span class="o">=</span> <span class="p">[</span><span class="n">_transition</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">known</span><span class="p">)</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">raw</span><span class="p">]</span>
+    <span class="n">edges</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">transitions</span><span class="p">)</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"states"</span><span class="p">:</span> <span class="n">states</span><span class="p">,</span> <span class="s2">"transitions"</span><span class="p">:</span> <span class="n">edges</span><span class="p">},</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">TransitionDiagram</span><span class="p">(</span>
+        <span class="n">states</span><span class="p">,</span>
+        <span class="n">edges</span><span class="p">,</span>
+        <span class="s2">"sha256:"</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">(),</span>
+        <span class="n">_dot</span><span class="p">(</span><span class="n">states</span><span class="p">,</span> <span class="n">edges</span><span class="p">),</span>
+    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

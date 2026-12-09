@@ -25,6 +25,10 @@
          <lastmod>2026-12-09</lastmod>
     </url>
     <url>
+         <loc>https://accidda.github.io/op_system/dev/api-reference/diagram/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
          <loc>https://accidda.github.io/op_system/dev/api-reference/gauges/</loc>
          <lastmod>2026-12-09</lastmod>
     </url>
@@ -226,6 +230,10 @@
     </url>
     <url>
          <loc>https://accidda.github.io/op_system/dev/guides/time-indexed-parameters/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
+         <loc>https://accidda.github.io/op_system/dev/guides/transition-diagrams/</loc>
          <lastmod>2026-12-09</lastmod>
     </url>
 </urlset>
