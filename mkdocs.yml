@@ -60,6 +60,7 @@ nav:
       - Recorded State Maps: guides/impulses.md
       - Parameter Declarations: guides/parameter-declarations.md
       - Structural Model Identity: guides/structural-identity.md
+      - Equation LaTeX export: guides/latex-export.md
       - Portable IR and Derivatives: guides/portable-ir.md
       - Dependency Structure: guides/dependency-structure.md
       - Native State Actions: guides/native-actions.md
