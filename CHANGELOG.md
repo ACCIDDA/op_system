@@ -9,6 +9,8 @@ loosely follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-09
+
 ### Added
 
 - Expand bounded compact routing and axis-wide shift diagrams, retaining routing
