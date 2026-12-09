@@ -714,6 +714,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compartment-flow diagrams
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -730,6 +748,36 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command line
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2021,6 +2069,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command line
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -2082,11 +2149,28 @@ shifts that normalize to ordinary scalar edges remain supported.
 Expression-only equations, additional operators, history, static impulses and
 reserved dynamical blocks are refused because their complete contribution is
 not represented by this initial flow-graph contract. Template collapse,
-interactive diagrams and a dedicated CLI remain future extensions.</p>
+interactive diagrams remain future extensions.</p>
 <p>Tests assert independently expected SIR, external-input, chain and axis-cell
 flows. When Graphviz is installed, its independent parser also checks that
 escaped labels cannot introduce extra nodes or edges. The renderer adds no
 Graphviz runtime dependency and does not change normalization or compilation.</p>
+<h2 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h2>
+<p>Export one raw RHS mapping (the same object passed to <code>normalize_rhs</code>):</p>
+<pre><code class="language-shell">op-system diagram model.json -o model.dot
+python -m op_system diagram model.json &gt; model.dot
+</code></pre>
+<p>JSON input needs only the core package. For <code>.yaml</code> or <code>.yml</code> inputs, install
+<code>op-system[diagram]</code>; YAML uses <code>safe_load</code> and cannot construct Python objects.
+The input is the raw RHS mapping, not a provider configuration containing an
+<code>rhs</code> field. The input extension selects the parser. Standard output contains
+only DOT; input/validation/I/O errors go to standard error with a nonzero status.</p>
+<p><code>-o</code> creates a new file and refuses an existing path, including the input path.
+Normalization and complete diagram validation precede opening the output.
+<code>--max-states</code> and <code>--max-transitions</code> apply the exporter's graph-size bounds;
+they do not bound YAML/JSON parsing or normalization costs. Unsupported dynamics
+retain the same refusals as the Python exporter. Rendering remains a separate
+Graphviz operation, for example <code>dot -Tsvg model.dot -o model.svg</code>. No external
+program is invoked by the CLI.</p>
 
 
 
