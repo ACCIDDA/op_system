@@ -9,6 +9,12 @@ loosely follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Restore provider trusted-publisher compatibility by selecting independent core
+  or provider pipelines in `release.yaml`; provider releases skip core uploads
+  and reject core documentation deployment.
+
 ## [0.11.0] - 2026-12-08
 
 ### Added
