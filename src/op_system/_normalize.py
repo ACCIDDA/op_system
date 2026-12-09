@@ -1539,7 +1539,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                     d_ir_full=d_ir_full,
                     all_syms=all_syms,
                 )
-                transitions_expanded_out.append({
+                routing_record: dict[str, Any] = {
                     "from": frm_s,
                     "to": to_s,
                     "rate": rate_s,
@@ -1549,7 +1549,10 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                         "target_alias": routing.target_alias,
                         "target_only": routing.source_alias is None,
                     },
-                })
+                }
+                if name_s:
+                    routing_record["name"] = name_s
+                transitions_expanded_out.append(routing_record)
                 continue
 
             # Collect wildcard axes
