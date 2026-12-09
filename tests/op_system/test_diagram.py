@@ -147,3 +147,31 @@ def test_unsupported_dynamics_and_bounds_are_refused() -> None:
                 },
             )
         )
+
+
+def test_compact_axis_shifts_and_routing_refused_explicitly() -> None:
+    """Valid compact compiler forms are unsupported, not corrupted metadata."""
+    axis = {"name": "age", "type": "ordinal", "coords": ["young", "old"]}
+    shift = normalize_rhs({
+        "kind": "transitions",
+        "state": ["S[age]"],
+        "axes": [axis],
+        "transitions": [
+            {
+                "coord_shift": {"axis": "age", "boundary": "stay"},
+                "apply_to": ["S"],
+                "rate": "g",
+            }
+        ],
+    })
+    routing = normalize_rhs({
+        "kind": "transitions",
+        "state": ["S[age]"],
+        "axes": [axis],
+        "transitions": [
+            {"from": "S[age:i]", "to": "S[age:j]", "rate": "G[age:i,age:j]"}
+        ],
+    })
+    for rhs in (shift, routing):
+        with pytest.raises(UnsupportedFeatureError, match="Compact routing"):
+            export_transition_diagram(rhs)

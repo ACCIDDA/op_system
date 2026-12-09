@@ -1,9 +1,8 @@
 # Compartment-flow diagrams
 
 `export_transition_diagram(normalize_rhs(spec))` produces structured state/edge
-records and a deterministic Graphviz DOT document. It shows every normalized
-declared transition, including unnamed transitions and source-only external
-inputs. Axis cells remain expanded, using their normalized state names, and
+records and a deterministic Graphviz DOT document. It shows the complete set of supported expanded ordinary
+transitions, including unnamed transitions and source-only external inputs. Axis cells remain expanded, using their normalized state names, and
 chain-generated stages appear as a linear sequence of flows.
 
 ```python
@@ -48,6 +47,9 @@ text is never interpolated as a DOT attribute name or node identifier.
 Default bounds are 1,000 expanded states and 5,000 transitions. Supply explicit
 positive integer bounds for a larger graph. This API takes an already normalized
 RHS; normalization and its own expansion costs occur before diagram export.
+Compact routing and axis-wide coordinate-shift metadata are explicitly refused
+until a separate diagram expansion contract is supplied. Pinned coordinate
+shifts that normalize to ordinary scalar edges remain supported.
 Expression-only equations, additional operators, history, static impulses and
 reserved dynamical blocks are refused because their complete contribution is
 not represented by this initial flow-graph contract. Template collapse,

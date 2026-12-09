@@ -45,7 +45,7 @@ class TransitionDiagram(NamedTuple):
 def export_transition_diagram(
     rhs: NormalizedRhs, *, max_states: int = 1000, max_transitions: int = 5000
 ) -> TransitionDiagram:
-    """Render all expanded declared transitions, including generated chain stages.
+    """Render expanded ordinary transitions, including generated chain stages.
 
     Edges show compartment flows, not dependencies on states mentioned in a rate.
     Labels retain symbolic hazard expressions, including aliases and shaped/time
@@ -117,10 +117,18 @@ def _transition(entry: object, known: set[str]) -> DiagramTransition:
 
     Raises:
         InvalidRhsSpecError: Endpoints, rate or name are inconsistent.
+        UnsupportedFeatureError: Compact routing/axis-shift metadata lacks
+            expanded edges.
     """
     if not isinstance(entry, Mapping):
         msg = "Normalized diagram edge must be a mapping"
         raise InvalidRhsSpecError(detail=msg)
+    if "routing" in entry or "coord_shift" in entry:
+        msg = (
+            "Compact routing and axis-wide coordinate shifts need a separate "
+            "diagram expansion contract"
+        )
+        raise UnsupportedFeatureError(feature="transition_diagram", detail=msg)
     source, target, rate, name = (
         entry.get(key) for key in ("from", "to", "rate", "name")
     )
@@ -132,6 +140,7 @@ def _transition(entry: object, known: set[str]) -> DiagramTransition:
     if (
         not endpoints
         or not isinstance(rate, str)
+        or not rate.strip()
         or (name is not None and not isinstance(name, str))
     ):
         msg = "Normalized diagram edge has an invalid endpoint, rate or name"
