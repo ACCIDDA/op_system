@@ -95,6 +95,7 @@ nav:
       - Gauges: api-reference/gauges.md
       - Identity: api-reference/identity.md
       - Impulses: api-reference/impulses.md
+      - Latex: api-reference/latex.md
       - Numba: api-reference/numba.md
       - Observables: api-reference/observables.md
       - Portable: api-reference/portable.md
