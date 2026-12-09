@@ -53,9 +53,33 @@ shifts that normalize to ordinary scalar edges remain supported.
 Expression-only equations, additional operators, history, static impulses and
 reserved dynamical blocks are refused because their complete contribution is
 not represented by this initial flow-graph contract. Template collapse,
-interactive diagrams and a dedicated CLI remain future extensions.
+interactive diagrams remain future extensions.
 
 Tests assert independently expected SIR, external-input, chain and axis-cell
 flows. When Graphviz is installed, its independent parser also checks that
 escaped labels cannot introduce extra nodes or edges. The renderer adds no
 Graphviz runtime dependency and does not change normalization or compilation.
+
+
+## Command line
+
+Export one raw RHS mapping (the same object passed to `normalize_rhs`):
+
+```shell
+op-system diagram model.json -o model.dot
+python -m op_system diagram model.json > model.dot
+```
+
+JSON input needs only the core package. For `.yaml` or `.yml` inputs, install
+`op-system[diagram]`; YAML uses `safe_load` and cannot construct Python objects.
+The input is the raw RHS mapping, not a provider configuration containing an
+`rhs` field. The input extension selects the parser. Standard output contains
+only DOT; input/validation/I/O errors go to standard error with a nonzero status.
+
+`-o` creates a new file and refuses an existing path, including the input path.
+Normalization and complete diagram validation precede opening the output.
+`--max-states` and `--max-transitions` apply the exporter's graph-size bounds;
+they do not bound YAML/JSON parsing or normalization costs. Unsupported dynamics
+retain the same refusals as the Python exporter. Rendering remains a separate
+Graphviz operation, for example `dot -Tsvg model.dot -o model.svg`. No external
+program is invoked by the CLI.
