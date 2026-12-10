@@ -48,7 +48,46 @@ markdown_extensions:
 # Navigation structure
 nav:
   - Home: index.md
-  - Capabilities and example checks: guides/capabilities.md
+  - Start here:
+      - Getting Started: guides/getting-started.md
+      - Capabilities and example checks: guides/capabilities.md
+      - Array Namespaces: guides/array-namespaces.md
+  - Specify dynamics:
+      - Parameter Declarations: guides/parameter-declarations.md
+      - Expression Selectors: guides/expression-selectors.md
+      - Named Kernel Products: guides/named-kernel-products.md
+      - Global State Totals: guides/global-state-totals.md
+      - Latent Observables: guides/latent-observables.md
+      - Time-indexed Parameters: guides/time-indexed-parameters.md
+      - Recorded State Maps: guides/impulses.md
+  - Inspect and exchange models:
+      - Structural Model Identity: guides/structural-identity.md
+      - One Model, Several Representations: guides/model-representations.md
+      - Compartment-flow diagrams: guides/transition-diagrams.md
+      - Equation LaTeX export: guides/latex-export.md
+      - Portable IR and Derivatives: guides/portable-ir.md
+      - Dependency Structure: guides/dependency-structure.md
+      - Native State Actions: guides/native-actions.md
+      - State Representations: guides/state-representations.md
+      - Scaling Gauges: guides/scaling-gauges.md
+      - Log State Coordinates: guides/log-state-coordinates.md
+  - Structured fields and reactions:
+      - Operator Metadata: guides/operators.md
+      - Conditional Reaction Balances: guides/reaction-balances.md
+      - Renewal Births: guides/renewal-births.md
+      - Static routing support: guides/static-sparse-routing.md
+      - Aging Chains: guides/aging-chains.md
+      - Independent Batches: guides/batched-models.md
+  - Qualify and measure:
+      - Numerical Qualification: guides/numerical-qualification.md
+      - Backend Qualification: guides/backend-qualification.md
+      - CuPy Device Qualification: guides/cupy.md
+      - GPU workstation handoff: guides/gpu-workstation.md
+      - Hierarchical Benchmarks: guides/hierarchical-benchmarks.md
+      - Evaluator Overhead: guides/evaluator-overhead.md
+      - Optional Numba: guides/numba.md
+  - Framework integration:
+      - Provider Campaign: guides/provider-campaign.md
   - Development:
       - Execution Roadmap: development/execution-roadmap.md
       - Contributing: development/contributing.md
@@ -57,40 +96,6 @@ nav:
       - Code Style: development/code-style.md
       - Creating A Release: development/creating-a-release.md
       - Citation and Archiving: development/citation-and-archiving.md
-  - Guides:
-      - Getting Started: guides/getting-started.md
-      - Recorded State Maps: guides/impulses.md
-      - Parameter Declarations: guides/parameter-declarations.md
-      - Structural Model Identity: guides/structural-identity.md
-      - Compartment-flow diagrams: guides/transition-diagrams.md
-      - Provider Campaign: guides/provider-campaign.md
-      - One Model, Several Representations: guides/model-representations.md
-      - Equation LaTeX export: guides/latex-export.md
-      - Portable IR and Derivatives: guides/portable-ir.md
-      - Dependency Structure: guides/dependency-structure.md
-      - Native State Actions: guides/native-actions.md
-      - State Representations: guides/state-representations.md
-      - Conditional Reaction Balances: guides/reaction-balances.md
-      - Latent Observables: guides/latent-observables.md
-      - Expression Selectors: guides/expression-selectors.md
-      - Named Kernel Products: guides/named-kernel-products.md
-      - Scaling Gauges: guides/scaling-gauges.md
-      - Log State Coordinates: guides/log-state-coordinates.md
-      - Global State Totals: guides/global-state-totals.md
-      - Operator Metadata: guides/operators.md
-      - Time-indexed Parameters: guides/time-indexed-parameters.md
-      - Renewal Births: guides/renewal-births.md
-      - Static routing support: guides/static-sparse-routing.md
-      - Aging Chains: guides/aging-chains.md
-      - Independent Batches: guides/batched-models.md
-      - Array Namespaces: guides/array-namespaces.md
-      - Backend Qualification: guides/backend-qualification.md
-      - CuPy Device Qualification: guides/cupy.md
-      - GPU workstation handoff: guides/gpu-workstation.md
-      - Numerical Qualification: guides/numerical-qualification.md
-      - Hierarchical Benchmarks: guides/hierarchical-benchmarks.md
-      - Evaluator Overhead: guides/evaluator-overhead.md
-      - Optional Numba: guides/numba.md
   - API Reference:
       - OP System: api-reference/op-system.md
       - Actions: api-reference/actions.md

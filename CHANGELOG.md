@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Refresh core/provider README status, badges and workflow links; organize user
+  documentation around tasks and distinguish released from development source.
+
 - Add an executable published-floor provider campaign and render mathematical
   expressions in the connected representation guide.
 

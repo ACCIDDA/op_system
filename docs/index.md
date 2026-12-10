@@ -7,6 +7,21 @@ and publishes operator, reaction and observable contracts. Numerical consumers
 supply discretization and time/event integration. The core can be used directly
 or through a separate [`flepimop2`](https://github.com/ACCIDDA/flepimop2) provider.
 
+## Choose a route
+
+| Goal | Start here |
+| --- | --- |
+| Build a first model | [Specification guide](guides/getting-started.md) and [capabilities](guides/capabilities.md) |
+| Inspect equations, coordinates and diagrams | [Representation workflow](guides/model-representations.md) |
+| Bind and run a framework campaign | [Provider walkthrough](guides/provider-campaign.md) |
+| Establish a numerical/backend contract | [Numerical qualification](guides/numerical-qualification.md) and [backend checks](guides/backend-qualification.md) |
+
+Use the version selector to match installed code: `latest` selects the published
+release, a numeric version is immutable, and `dev` follows public `main`.
+New guides on `dev` can describe source interfaces added after the last release.
+The navigation separates model specification, inspection/export, numerical
+qualification, framework integration, contributor material and API reference.
+
 The test suite covers NumPy, concrete and traced JAX arrays, and raw PyTorch
 tensors. Other Array API implementations may work through
 `array-api-compat`, but should be qualified before production use.
