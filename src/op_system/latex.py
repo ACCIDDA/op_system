@@ -1,15 +1,16 @@
 """Deterministic bounded equation rendering from compiler-owned typed IR.
 
-The artifact describes the natural-coordinate continuous RHS, not a numerical
-solve, a proof, dimensional verification or an inferred coordinate transform.
+The artifact describes bounded continuous equations in natural or explicitly
+declared state coordinates, not a numerical solve, proof or inferred transform.
 """
 
 from __future__ import annotations
 
 import math
 from typing import TYPE_CHECKING, NamedTuple
+from typing import Literal as LiteralType
 
-from ._ir import Apply, Expr, Literal, Subscript, Sym, walk
+from ._ir import Apply, Expr, Literal, Subscript, Sym, substitute, walk
 from .identity import StructuralModelIdentity
 
 if TYPE_CHECKING:
@@ -59,7 +60,7 @@ class LatexSymbol(NamedTuple):
 
 
 class LatexExport(NamedTuple):
-    """Rendered natural equations, declarations and source identity.
+    """Rendered equations, explicit coordinate/anchor declarations and source identity.
 
     ``latex`` is a LaTeX fragment requiring amsmath. User symbol overrides are
     trusted math fragments. Metadata text is escaped; no package imports, bound
@@ -72,6 +73,8 @@ class LatexExport(NamedTuple):
     gauge_actions: tuple[str, ...]
     latex: str
     coordinate_system: str = "natural"
+    coordinate_definitions: tuple[str, ...] = ()
+    gauge_anchors: tuple[str, ...] = ()
 
 
 def _text(value: str) -> str:
@@ -219,13 +222,12 @@ def _sources(
         compiled.operators,
         compiled.history_requirements,
         compiled.impulses,
-        compiled.gauge_fix is not None,
         any(key in rhs.meta for key in ("sources", "couplings", "constraints")),
     )
     if any(unsupported):
         msg = (
             "LaTeX export requires retained continuous natural IR without "
-            "operators/history/impulses/gauge fixing/reserved model blocks"
+            "operators/history/impulses/reserved model blocks"
         )
         raise NotImplementedError(msg)
     if rhs.shaped_params or rhs.time_varying_params:
@@ -323,6 +325,8 @@ def _symbols(
     """
     kinds = dict.fromkeys(compiled.param_names, "parameter")
     kinds.update({name: kind for name, kind, _ in entries})
+    if compiled.gauge_fix is not None:
+        kinds.update(dict.fromkeys(dict(compiled.gauge_fix.fixed_values), "anchor"))
     for observable in compiled.observables.values():
         for name, _ in observable.parameter_shapes:
             kinds.setdefault(name, "parameter")
@@ -360,22 +364,115 @@ def _symbols(
     return tuple(result)
 
 
+def _coordinate_entries(
+    compiled: CompiledRhs,
+    entries: tuple[tuple[str, str, Expr], ...],
+    table: tuple[LatexSymbol, ...],
+    coordinates: LiteralType["natural", "declared"],
+    overrides: Mapping[str, str],
+) -> tuple[
+    tuple[tuple[str, str, Expr], ...],
+    tuple[LatexSymbol, ...],
+    dict[str, str],
+    tuple[str, ...],
+    tuple[str, ...],
+]:
+    """Bind explicit log coordinates and gauge anchors in the retained typed DAG.
+
+    Returns:
+        Transformed entries, augmented symbols, derivative bindings and declarations.
+
+    Raises:
+        ValueError: The coordinate choice or coordinate symbol bindings are invalid.
+    """
+    if coordinates not in {"natural", "declared"}:
+        msg = "LaTeX coordinates must be natural or declared"
+        raise ValueError(msg)
+    selected = (
+        compiled.coordinate_view().log_indices if coordinates == "declared" else ()
+    )
+    names = tuple(compiled.state_names[i] for i in selected)
+    if any(_layout(compiled).get(name, (name, ()))[1] for name in names):
+        msg = "Declared log LaTeX export currently requires scalar state names"
+        raise NotImplementedError(msg)
+    if set(overrides) - set(names) or any(
+        not isinstance(v, str) or not v.strip() for v in overrides.values()
+    ):
+        msg = "LaTeX coordinate overrides must name selected log states"
+        raise ValueError(msg)
+    bindings = {item.name: item.symbol for item in table}
+    replacements: dict[str, Expr] = {}
+    derivative, definitions, extra = {}, [], []
+    occupied = {
+        node.name
+        for _, _, expr in entries
+        for node in walk(expr)
+        if isinstance(node, Sym)
+    }
+    occupied.update(bindings)
+    for index, name in enumerate(names):
+        internal = f"op_system_latex_coordinate_{index}"
+        while internal in occupied:
+            internal += "_"
+        occupied.add(internal)
+        symbol = overrides.get(name, r"\ell_{" + bindings[name] + "}")
+        derivative[name] = symbol
+        replacements[name] = Apply("np.exp", (Sym(internal),))
+        extra.append(
+            LatexSymbol(
+                internal, symbol, "coordinate", description="log of positive " + name
+            )
+        )
+        definitions.append(
+            symbol
+            + r"=\ln\left("
+            + bindings[name]
+            + r"\right),\quad "
+            + bindings[name]
+            + ">0"
+        )
+    anchors = []
+    if compiled.gauge_fix is not None:
+        for name, value in compiled.gauge_fix.fixed_values:
+            replacements[name] = Literal(value)
+            anchors.append(bindings[name] + "=" + _number(value))
+    transformed = []
+    for name, kind, expr in entries:
+        current = (
+            Apply("/", (expr, Sym(name)))
+            if kind == "state" and name in derivative
+            else expr
+        )
+        transformed.append((name, kind, substitute(current, replacements)))
+    augmented = (*table, *extra)
+    if len({item.symbol for item in augmented}) != len(augmented):
+        msg = "LaTeX coordinate symbol bindings must be distinct"
+        raise ValueError(msg)
+    _check_budget(tuple(expr for _, _, expr in transformed))
+    return tuple(transformed), augmented, derivative, tuple(definitions), tuple(anchors)
+
+
 def export_latex(
     compiled: CompiledRhs,
     *,
     symbols: Mapping[str, str] | None = None,
     max_states: int = 128,
+    coordinates: LiteralType["natural", "declared"] = "natural",
+    coordinate_symbols: Mapping[str, str] | None = None,
 ) -> LatexExport:
-    """Render the compiled natural RHS and scalar outputs without simplification.
+    """Render bounded compiled equations and scalar outputs without simplification.
 
     Args:
-        compiled: Unmodified compiler artifact with retained typed source.
+        compiled: Compiler artifact with retained typed source and explicit anchors.
         symbols: Trusted LaTeX math fragments overriding known names.
         max_states: Explicit bound before expanding lazy state equations.
+        coordinates: Natural state by default, or explicitly declared log view.
+        coordinate_symbols: Trusted math fragments for selected log-state variables.
 
     Returns:
         Deterministic source-bound equations, symbol table and declared scalings.
-        State log annotations do not change the primary natural-coordinate RHS.
+        Natural coordinates are the default; declared log coordinates are opt-in.
+        Compiled gauge anchors are substituted and stated, never inferred.
 
     Invalid bounds, literals or overrides raise ValueError. Unsupported model
     contributions raise NotImplementedError rather than being omitted.
@@ -391,6 +488,13 @@ def export_latex(
     """
     entries = _sources(compiled, max_states)
     table = _symbols(compiled, entries, {} if symbols is None else symbols)
+    entries, table, derivative, definitions, anchors = _coordinate_entries(
+        compiled,
+        entries,
+        table,
+        coordinates,
+        {} if coordinate_symbols is None else coordinate_symbols,
+    )
     bindings = {item.name: item.symbol for item in table}
     for name, (base, coords) in _layout(compiled).items():
         if coords:
@@ -406,7 +510,11 @@ def export_latex(
             name,
             kind,
             (
-                r"\frac{d " + bindings[name] + "}{d " + bindings["t"] + "}"
+                r"\frac{d "
+                + derivative.get(name, bindings[name])
+                + "}{d "
+                + bindings["t"]
+                + "}"
                 if kind == "state"
                 else bindings[name]
             ),
@@ -433,14 +541,26 @@ def export_latex(
     fragment = (
         "% "
         + model.digest
-        + "\n% Natural coordinates; declared log views are separate.\n"
+        + (
+            "\n% Natural coordinates; declared log views are separate.\n"
+            if coordinates == "natural"
+            else "\n% Declared state coordinates; positive log domain.\n"
+        )
     )
     fragment += (
         "\\[\n\\begin{aligned}\n" + " \\\\\n".join(rows) + "\n\\end{aligned}\n\\]\n"
     )
+    if definitions:
+        fragment += "% Declared positive-state log coordinates.\n"
+        fragment += r"\[" + r",\quad ".join(definitions) + "\\]\n"
+    if anchors:
+        fragment += "% Explicit compiled gauge anchors; representative equations.\n"
+        fragment += r"\[" + r",\quad ".join(anchors) + "\\]\n"
     if actions:
         fragment += (
-            "% Declared positive scaling actions, not an identifiability claim.\n"
+            "% Original natural-model scalings, not representative symmetries.\n"
+            if anchors or definitions
+            else "% Declared positive scaling actions, not an identifiability claim.\n"
         )
         fragment += r"\[" + r",\quad ".join(actions) + "\\]\n"
     fragment += "\\begin{tabular}{llll}\nSymbol & Kind & Units & Description \\\\\n"
@@ -457,4 +577,13 @@ def export_latex(
             + " \\\\\n"
         )
     fragment += "\\end{tabular}\n"
-    return LatexExport(model, equations, table, tuple(actions), fragment)
+    return LatexExport(
+        model,
+        equations,
+        table,
+        tuple(actions),
+        fragment,
+        coordinates,
+        definitions,
+        anchors,
+    )
