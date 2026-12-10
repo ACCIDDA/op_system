@@ -9,6 +9,10 @@ loosely follows
 
 ## [Unreleased]
 
+- Export explicit declared scalar log-coordinate equations and compiled gauge
+  anchors, with coordinate definitions, transformed outputs and independent
+  parser/TeX controls. Natural-coordinate rendering remains the default.
+
 ## [0.12.0] - 2026-12-09
 
 ### Added

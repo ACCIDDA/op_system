@@ -4,7 +4,8 @@
 and scalar observables in stable source order. The returned `LatexExport` contains
 separate equation fragments, symbol bindings and declared scaling actions, plus
 an assembled `latex` fragment and `StructuralModelIdentity`. Rendering does not
-change the evaluator or bind parameter values.
+change the evaluator or choose parameter values. Explicit anchors already bound
+in a gauge-fixed compiled artifact are substituted and recorded.
 
 ```python
 from op_system import compile_spec, export_latex
@@ -41,12 +42,41 @@ fragments; the renderer does not sanitize caller-provided LaTeX commands.
 ## Coordinate and scaling scope
 
 The primary compiled RHS uses natural state coordinates even when a state declares
-`scale: log`. The symbol record retains that declaration, but this export does not
-silently replace the equations with a log-coordinate view. Use the explicit
-coordinate-view API for numerical integration in log coordinates. Gauge actions
-are rendered from declared generators with their exponents; they do not assert
-identifiability or establish a new symbolic proof. Gauge-fixed quotient equations
-and transformed-coordinate rendering remain separate follow-up work.
+`scale: log`. Natural rendering remains the default. Request the declared view
+explicitly:
+
+```python
+transformed = export_latex(model, coordinates="declared", coordinate_symbols={"x": "z"})
+assert transformed.coordinate_system == "declared"
+assert transformed.coordinate_definitions == (r"z=\ln\left(x\right),\quad x>0",)
+```
+
+For a selected positive state, the artifact declares its logarithm and renders
+the chain rule: the corresponding derivative is the physical RHS divided by that
+state, with every selected state replaced by the exponential of its coordinate.
+Identity-coordinate equations, scalar aliases and scalar observables receive the
+same substitution. The default coordinate symbol is `\ell` indexed by the
+physical state symbol; `coordinate_symbols` can override selected expanded scalar
+names. Empty, unknown or colliding bindings fail. The domain is strictly positive; it does not guarantee a trajectory remains positive:
+no clamp, floor or extension to zero is implied. Rendering is a mathematical
+expression, not a recommendation to evaluate an uncancelled quotient numerically
+at extreme values. The native coordinate evaluator retains its own numerical
+implementation and domain flags.
+
+Declared log export currently supports scalar state declarations. Selected
+axis-indexed states fail explicitly; their natural-coordinate export remains
+available. Mixed identity/log scalar systems are supported. This limitation is
+separate from the numerical coordinate view, which supports shaped states.
+
+For an artifact compiled with an explicit `gauge_fix`, equations and outputs are
+rendered at those exact scalar anchors. `gauge_anchors` and the symbol table retain
+the bound values; no gauge choice is inferred. These are representative equations:
+use the compiled gauge map to encode an original state/parameter pair before
+comparison with its evaluator. Gauge actions remain the original declared
+scalings, not residual symmetries of the fixed equations or an identifiability
+claim. The structural identity describes the compiled source; retain the complete
+artifact, including coordinate and anchor declarations, to identify the rendered
+view. Different coordinate choices need not have different source identities.
 
 ## Bounded rendering contract
 
@@ -58,7 +88,7 @@ concrete point observations may use declared axes; compact reduction notation an
 reduced/field observables are not yet supported.
 
 Reserved `sources`/`couplings`/`constraints` blocks, operators, history, impulses,
-gauge fixing, shaped/time-varying inputs, unsupported
+shaped/time-varying inputs, unsupported
 operations and shaped observable-only parameters fail explicitly. In particular,
 exporting only a continuous RHS for a model with impulses would omit dynamics and
 is rejected. The default limit is 128 state cells before lazy expansion, with
@@ -67,9 +97,17 @@ additional entry, tree-size and depth limits. Large structured models should use
 
 Required tests parse emitted arithmetic through SymPy's independent LaTeX grammar
 and compare it with independent Hill/exponential equations and the native evaluator
-at seeded positive points. The parser check removes only `\left`/`\right` sizing
+at seeded positive points. Additional controls compare mixed log/identity and
+explicitly anchored equations and outputs with the actual compiled coordinate
+view. Both natural and transformed fragments compile in a minimal TeX document. The parser check removes only `\left`/`\right` sizing
 commands before strict grammar validation. A minimal document also compiles with
 `pdflatex -no-shell-escape` when TeX is available. Parser dependencies are confined
 to development; LaTeX export adds no SymPy or TeX runtime dependency. These checks
 qualify the stated syntax and fixtures, not every possible override or final
 publication layout. No automatic long-equation line breaking is performed.
+
+The new coordinate/anchor fields have constructor defaults. `LatexExport` remains
+a named tuple, so its tuple-unpacking arity increases. Consumers should access
+named attributes (for example `artifact.equations`) instead of positional
+destructuring. Default natural exports retain their equation meanings and symbol
+bindings; no coordinate conversion is performed unless requested.
