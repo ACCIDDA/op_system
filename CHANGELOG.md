@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Illustrate ordered static routing buffers, initial fluxes and conserved linear
+  trajectories with source-bound vector exports and independent equation checks.
+
 - Refresh core/provider README status, badges and workflow links; organize user
   documentation around tasks and distinguish released from development source.
 

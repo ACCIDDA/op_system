@@ -250,6 +250,7 @@ docs: api-reference figures-check
 figures-check:
 	{{run}} python examples/illustrate_reactions.py --check
 	{{run}} python examples/illustrate_named_kernels.py --check
+	{{run}} python examples/illustrate_static_routing.py --check
 
 # Serve the documentation locally using `mkdocs`
 [group('docs')]

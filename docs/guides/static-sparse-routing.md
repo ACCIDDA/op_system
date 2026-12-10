@@ -58,3 +58,31 @@ linear generator and its eigendecomposition solution, using a fixed RK4
 trajectory for comparison. Backend qualification separately checks NumPy/JAX/
 Torch equations, conservation, forward/reverse derivatives and JAX tracing.
 These controls do not establish adequacy for an applied model or solver.
+
+## Inspect the ordered representation
+
+![A source-by-target matrix labels the three nonzero entries e0, e1 and e2. The adjacent plot shows conserved population moving between a, b and c over time.](../assets/static-routing/figure.svg)
+
+**Figure.** The matrix rows are sources and columns are targets. Edge-buffer
+positions follow the declaration order, including its final c → a entry; they
+are not discovered from runtime zeros. The right panel uses an independent
+linear-system eigendecomposition for initial fractions (0.8, 0.1, 0.1).
+Plotted coordinates and fractions are rounded to nine decimal places for portable
+figure reproduction. The numerical checks use the unrounded arrays.
+Every generator column is checked against both compiled representations, and
+a refined Euler trajectory checks the final state. Markers distinguish states
+without requiring color. Time and rate units are arbitrary for this control.
+
+--8<-- "docs/assets/static-routing/summary.txt"
+
+The initial flux is the source population times its edge coefficient. The
+three values replace nine dense matrix entries for this declared ring. This
+storage comparison is not a runtime claim: coordinate-mask lowering can be
+slower than the dense path, as retained manufactured profiles have shown.
+No measured throughput or application result is inferred from this figure.
+
+Run `uv run python examples/illustrate_static_routing.py --check` to check the
+committed source, plotted values and vector exports without Matplotlib. Render
+with `uv run --with matplotlib==3.11.2 python examples/illustrate_static_routing.py`.
+The [PDF](../assets/static-routing/figure.pdf) and
+[plotted values](../assets/static-routing/data.json) are available for inspection.
