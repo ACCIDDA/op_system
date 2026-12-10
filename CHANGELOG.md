@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Add a prominent worked-vignette route for model representations, routing
+  controls, equation export and provider walkthroughs.
+
 - Illustrate ordered static routing buffers, initial fluxes and conserved linear
   trajectories with source-bound vector exports and independent equation checks.
 

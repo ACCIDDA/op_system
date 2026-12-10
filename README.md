@@ -650,3 +650,6 @@ axis plan, and code-style guide.
 See [CONTRIBUTING.md](https://github.com/ACCIDDA/op_system/blob/main/CONTRIBUTING.md) for development and review requirements,
 [SECURITY.md](https://github.com/ACCIDDA/op_system/blob/main/SECURITY.md) for private vulnerability reporting, and
 [CITATION.cff](https://github.com/ACCIDDA/op_system/blob/main/CITATION.cff) for attribution.
+
+Read the [worked vignettes](https://accidda.github.io/op_system/dev/guides/worked-vignettes/)
+for on-site inputs, interpreted results and reproducible controls.
