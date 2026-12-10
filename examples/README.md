@@ -82,3 +82,6 @@ uv run python examples/named_kernel_products.py
 fixed-state transfer figure, while
 [`illustration_artifacts.py`](illustration_artifacts.py) is the shared artifact
 helper rather than a standalone model example.
+
+`static_sparse_routing.py` compares declared edge buffers with dense routing and
+an independent manufactured linear trajectory; see the static routing guide.

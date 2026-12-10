@@ -117,6 +117,7 @@ from op_system._reactions import (
     routing_offdiag_axis,
 )
 from op_system._scientific_meta import _state_declaration_metadata
+from op_system._sparse_routing import _lower_sparse_routing
 from op_system._templates import (
     PinnedToken,
     WildcardToken,
@@ -434,6 +435,11 @@ def normalize_rhs(spec: Mapping[str, Any] | None) -> NormalizedRhs:
     kind = str(spec.get("kind", "expr")).strip().lower()
 
     if kind == "expr":
+        if "sparse_routing" in spec:
+            raise UnsupportedFeatureError(
+                feature="static sparse routing",
+                detail="requires transition specifications",
+            )
         return normalize_expr_rhs(spec)
 
     if kind == "transitions":
@@ -2011,6 +2017,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
     Raises:
         InvalidRhsSpecError: If validation fails.
     """
+    spec = _lower_sparse_routing(spec)
     state_raw = _ensure_str_list(spec.get("state"), name="state")
     if len(state_raw) != len(set(state_raw)):
         raise InvalidRhsSpecError(detail="state contains duplicate names")
@@ -2048,6 +2055,11 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
         "kernels": meta_parts[2],
         "operators": meta_parts[3],
     }
+    if "sparse_routing" in spec:
+        meta["op_system_sparse_routing"] = spec["sparse_routing"]
+        meta["op_system_sparse_edge_axes"] = tuple(
+            item["edge_axis"] for item in spec["sparse_routing"].values()
+        )
     meta["op_system_may_have_history"] = _may_have_history(spec)
     meta.update({
         k: spec[k] for k in ("sources", "couplings", "constraints") if k in spec

@@ -6,6 +6,10 @@ provider.
 
 ## [Unreleased]
 
+- Add explicit `sparse_table.edge_axis` buffers and `routing_declaration()` for
+  core static supports, including nested time-varying values. Parameter-only
+  edge axes do not enlarge provider state shapes. Dense mode is unchanged.
+
 ## [0.12.0] - 2026-12-09
 
 - Require the matching `op-system==0.12.0` core. Publish separately after

@@ -61,6 +61,7 @@ def main() -> int:
             if args.backend in {"numba", "cupy"}
             else [
                 "tests/op_system/test_backend_qualification.py",
+                "tests/op_system/test_static_sparse_routing.py",
                 "tests/op_system/test_hierarchical_benchmark.py",
                 "tests/op_system/test_parameter_metadata.py",
                 "tests/op_system/test_scientific_metadata.py",

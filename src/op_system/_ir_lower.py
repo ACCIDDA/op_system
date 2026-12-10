@@ -281,13 +281,81 @@ def _transpose(node: ast.expr, perm: tuple[int, ...]) -> ast.expr:
     )
 
 
-def _lower_shaped_param_subscript(  # ruff: ignore[complex-structure, too-many-return-statements, too-many-branches, too-many-statements]
+def _lower_pinned_shaped_parameter(  # ruff: ignore[too-many-arguments]
+    sub: Subscript,
+    *,
+    src_axes: tuple[str, ...],
+    target_axes: tuple[str, ...],
+    axis_names: frozenset[str],
+    axis_alias: Mapping[str, str] | None,
+    axis_coords: Mapping[str, tuple[str, ...]] | None,
+) -> ast.expr:
+    """Slice declared fixed coordinates positionally, then align remaining axes.
+
+    Returns:
+        Native buffer indexing/broadcast AST, preserving repeated source axes.
+
+    Raises:
+        UnsupportedIRLoweringError: A coordinate or free-axis layout is invalid.
+    """
+    labels: list[str] = []
+    indices: list[ast.expr] = []
+    for source, index in zip(src_axes, sub.indices, strict=True):
+        real = (axis_alias or {}).get(index.axis, index.axis)
+        kind = index.kind or classify_axis_index(index, axis_names=axis_names)
+        if real != source:
+            msg = "Pinned shaped parameter axis does not match its source position"
+            raise UnsupportedIRLoweringError(msg)
+        if kind is AxisKind.FREE:
+            labels.append(index.axis)
+            indices.append(ast.Slice(lower=None, upper=None, step=None))
+        elif kind is AxisKind.COORD:
+            coordinates = (axis_coords or {}).get(source, ())
+            if index.coord not in coordinates:
+                msg = "Pinned shaped parameter coordinate is not declared"
+                raise UnsupportedIRLoweringError(msg)
+            indices.append(ast.Constant(value=coordinates.index(index.coord)))
+        else:
+            msg = "Pinned shaped parameter needs FREE or fixed COORD indices"
+            raise UnsupportedIRLoweringError(msg)
+    if len(set(labels)) != len(labels) or not set(labels).issubset(target_axes):
+        msg = "Pinned shaped parameter free labels must be distinct target axes"
+        raise UnsupportedIRLoweringError(msg)
+    result: ast.expr = ast.Subscript(
+        value=_name(f"{sub.name}_buf"),
+        slice=ast.Tuple(elts=indices, ctx=ast.Load()),
+        ctx=ast.Load(),
+    )
+    if not labels:
+        return result
+    ordered = tuple(axis for axis in target_axes if axis in labels)
+    if tuple(labels) != ordered:
+        result = _transpose(result, tuple(labels.index(axis) for axis in ordered))
+    if ordered != target_axes:
+        result = ast.Subscript(
+            value=result,
+            slice=ast.Tuple(
+                elts=[
+                    ast.Slice(lower=None, upper=None, step=None)
+                    if axis in ordered
+                    else ast.Constant(value=None)
+                    for axis in target_axes
+                ],
+                ctx=ast.Load(),
+            ),
+            ctx=ast.Load(),
+        )
+    return result
+
+
+def _lower_shaped_param_subscript(  # ruff: ignore[too-many-arguments, complex-structure, too-many-return-statements, too-many-branches, too-many-statements]
     sub: Subscript,
     *,
     src_axes: tuple[str, ...],
     target_axes: tuple[str, ...],
     axis_names: frozenset[str],
     axis_alias: Mapping[str, str] | None = None,
+    axis_coords: Mapping[str, tuple[str, ...]] | None = None,
 ) -> ast.expr:
     """Lower a shaped-parameter :class:`Subscript` to a buffer-access AST.
 
@@ -323,6 +391,8 @@ def _lower_shaped_param_subscript(  # ruff: ignore[complex-structure, too-many-r
             between ``sub.indices[i].axis`` (after alias resolution)
             and ``src_axes[i]``.
 
+        axis_coords: Declared coordinate labels, needed for fixed coordinate slots.
+
     Returns:
         An ``ast.expr`` accessing ``<sub.name>_buf`` aligned to
         ``target_axes`` via transpose / size-1 insertions.
@@ -340,6 +410,16 @@ def _lower_shaped_param_subscript(  # ruff: ignore[complex-structure, too-many-r
             f"indices but buffer has {len(src_axes)} axes"
         )
         raise UnsupportedIRLoweringError(msg)
+
+    if any(index.axis and index.coord is not None for index in sub.indices):
+        return _lower_pinned_shaped_parameter(
+            sub,
+            src_axes=src_axes,
+            target_axes=target_axes,
+            axis_names=axis_names,
+            axis_alias=axis_alias,
+            axis_coords=axis_coords,
+        )
 
     # Fast path: all indices are literal integer positions (post-expansion
     # form, e.g. ``gamma[0]`` after ``gamma[age]`` was string-expanded).
@@ -677,6 +757,7 @@ def lower_to_vector_ast(  # ruff: ignore[too-many-arguments]
                     target_axes=target_axes,
                     axis_names=axis_names,
                     axis_alias=axis_alias,
+                    axis_coords=axis_coords,
                 )
             else:
                 msg = (

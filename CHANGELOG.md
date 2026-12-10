@@ -9,6 +9,10 @@ loosely follows
 
 ## [Unreleased]
 
+- Add opt-in ordered static routing supports with exact edge-buffer shapes,
+  retained structural identity and NumPy/JAX/Torch equation/AD controls. Dense
+  routing remains the default; bounded linear routes use existing masks.
+
 - Export explicit declared scalar log-coordinate equations and compiled gauge
   anchors, with coordinate definitions, transformed outputs and independent
   parser/TeX controls. Natural-coordinate rendering remains the default.
