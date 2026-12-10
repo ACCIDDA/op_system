@@ -1,0 +1,16 @@
+{
+  "source_sha256": "8a74072c8fde0188754b6351b616b402e3f984a445de05e2cfcbec707508bb71",
+  "data_sha256": "1f5878755800ae11e5e17d642d2695f3fa5c80860d35d93c0e0469686ffab840",
+  "sources": [
+    "illustrate_static_routing.py"
+  ],
+  "rendered_with": {
+    "numpy": "2.5.5",
+    "matplotlib": "3.11.2"
+  },
+  "exports": {
+    "figure.svg": "799e1aa244c9e22f45007c265e6dd34840e51097f8e42a3dd3a316631f97f59a",
+    "figure.pdf": "eff3cc8df77921c17582c456c29516b386dd3073c4efd55eaca48820bddf56f9",
+    "data.json": "1f5878755800ae11e5e17d642d2695f3fa5c80860d35d93c0e0469686ffab840"
+  }
+}

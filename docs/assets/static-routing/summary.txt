@@ -1,0 +1,5 @@
+| Edge buffer | Source → target | Value | Initial flux |
+| --- | --- | ---: | ---: |
+| e0 | a → b | 0.2 | 0.16 |
+| e1 | b → c | 0.3 | 0.03 |
+| e2 | c → a | 0.1 | 0.01 |
