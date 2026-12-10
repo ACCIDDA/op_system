@@ -25,6 +25,8 @@ guide covers spatial and nonlocal terms.
 | Task | Implemented interface | Example and boundary |
 | --- | --- | --- |
 | Check or compile a specification | `validate_spec`, `normalize_rhs`, `compile_spec`, `compile_rhs` | [Getting started](getting-started.md): expression and transition SEIR; validation is structural, not proof of scientific correctness. |
+| Render equations and transition diagrams | bounded LaTeX and DOT exports | [Equations](latex-export.md) and [diagrams](transition-diagrams.md); declared coordinate maps and anchors are explicit; rendering does not establish scientific equivalence. |
+| Declare static routing edges | explicit edge buffers | [Static routing](static-sparse-routing.md); discrete routed axes and validated edge contracts, not a throughput guarantee. |
 | Export model IR and bounded derivatives | `export_ir`, `symbolic_derivatives`, `export_julia` | [Portable IR](portable-ir.md); typed data, native scalar derivative matrices and explicit Julia bindings. Tensor/operator compositions and external-tool rank conclusions are separately qualified. |
 | Evaluate flat or structured state | `CompiledRhs.eval_fn`, `pytree_eval_fn` | [State representations](state-representations.md); use declared template shapes and state order. |
 | Export conservative dependencies | `dependency_structure` | [Dependency structure](dependency-structure.md); bounded current-state/buffer reads, grouped observable shapes and existing block proofs, with explicit unsupported coverage. |
