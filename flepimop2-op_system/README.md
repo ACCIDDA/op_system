@@ -11,6 +11,11 @@ compartmental dynamics and reaction channels. The provider carries coordinate
 and operator metadata to an engine; that numerical consumer owns discretization,
 operator staging and time/event integration.
 
+For a complete published-floor NumPy run, see the
+[provider campaign walkthrough](https://accidda.github.io/op_system/dev/guides/provider-campaign/).
+It covers YAML, module resolution, parameter requests, binding, execution and
+independent output checks. Core-only users need neither provider nor framework.
+
 ## Read a compiler result
 
 The [illustrated core example](https://accidda.github.io/op_system/latest/guides/capabilities/#read-the-compiled-output)

@@ -11,6 +11,11 @@ The positive transfer model has physical equations
 \dot x=-r x,\qquad \dot y=r x,\qquad h=x/K.
 \]
 
+![Physical transfer diagram](../assets/model-representations-transfer.svg)
+
+The [pointwise control receipt](../assets/model-representations-control.json) binds
+the source and fixed identities used below.
+
 Its diagram has a single edge from `x` to `y`, labelled by the per-capita hazard
 `rate`. That edge describes physical transfer. Drawing the same arrow between
 log coordinates would not describe a compartment-flow balance.
