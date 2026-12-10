@@ -76,13 +76,16 @@ class SparseTableEntry(BaseModel):
 
 
 class SparseTableParameter(ParameterABC, module="sparse_table"):
-    """Dense array over ``[..., *indices]`` assembled from a declared support.
+    """Dense table or explicit edge buffer assembled from a declared support.
 
     Attributes:
         indices: The table axes, which must be the trailing axes of the
             request (for example ``[imm, imm]`` for a request over
             ``(time, imm, imm)``). An axis may repeat.
-        entries: The support. Each index appears at most once.
+        entries: The ordered support. Each index appears at most once.
+        edge_axis: Opt-in parameter-only axis with labels e0, e1, ... in entry
+            order. Requests then end in this axis instead of the two table
+            axes. Use routing_declaration() to bind the identical core support.
 
     Examples:
         >>> from flepimop2.axis import Axis, AxisCollection
@@ -106,6 +109,7 @@ class SparseTableParameter(ParameterABC, module="sparse_table"):
 
     indices: tuple[IdentifierString, ...]
     entries: list[SparseTableEntry]
+    edge_axis: IdentifierString | None = None
     _nested: dict[int, ParameterABC] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
@@ -121,6 +125,17 @@ class SparseTableParameter(ParameterABC, module="sparse_table"):
         if not self.indices:
             msg = "sparse_table requires at least one entry in 'indices'."
             raise ValueError(msg)
+        if self.edge_axis is not None and (
+            len(self.indices) != 2
+            or self.indices[0] != self.indices[1]
+            or self.edge_axis in self.indices
+            or not self.entries
+        ):
+            msg = (
+                "sparse_table edge mode needs nonempty repeated-axis pairs "
+                "and a separate edge axis"
+            )
+            raise ValueError(msg)
         seen: set[tuple[str, ...]] = set()
         for entry in self.entries:
             if len(entry.index) != len(self.indices):
@@ -134,6 +149,63 @@ class SparseTableParameter(ParameterABC, module="sparse_table"):
                 raise ValueError(msg)
             seen.add(entry.index)
         return self
+
+    def routing_declaration(self) -> dict[str, Any]:
+        """Return the core static-routing support, without sampling or dense storage.
+
+        Returns:
+            A declaration for ``spec['sparse_routing'][parameter_name]``.
+
+        Raises:
+            ValueError: Edge mode was not explicitly configured.
+        """
+        if self.edge_axis is None:
+            msg = "Configure edge_axis before exporting a sparse routing declaration"
+            raise ValueError(msg)
+        return {
+            "indices": self.indices,
+            "edge_axis": self.edge_axis,
+            "support": tuple(entry.index for entry in self.entries),
+        }
+
+    def _sample_edges(
+        self, axes: AxisCollection, request: ParameterRequest
+    ) -> ParameterValue:
+        """Sample the ordered structural edges, never a dense source/target table.
+
+        Returns:
+            A value with the request's leading axes and its declared edge axis.
+
+        Raises:
+            ValueError: Request dimensions or support/edge labels disagree.
+        """
+        edge_axis = self.edge_axis
+        if edge_axis is None or not request.axes or request.axes[-1] != edge_axis:
+            msg = "sparse_table edge request must end in its configured edge_axis"
+            raise ValueError(msg)
+        expected_labels = tuple(f"e{i}" for i in range(len(self.entries)))
+        edge = axes[edge_axis]
+        if edge.size != len(self.entries) or edge.labels != expected_labels:
+            msg = (
+                "sparse_table edge labels must match declared support order e0, e1, ..."
+            )
+            raise ValueError(msg)
+        self.support(axes)  # Validate source/target labels before sampling values.
+        leading = tuple(request.axes[:-1])
+        shape = axes.resolve_shape(tuple(request.axes))
+        lead_shape = shape.sizes[:-1]
+        out = np.zeros(shape.sizes, dtype=np.float64)
+        for position, entry in enumerate(self.entries):
+            value = self._entry_value(
+                position, entry, axes=axes, request=request, leading=leading
+            )
+            if value.shape not in {(), lead_shape}:
+                msg = (
+                    "sparse_table edge value does not match the request's leading axes"
+                )
+                raise ValueError(msg)
+            out[..., position] = value
+        return ParameterValue(value=out, shape=shape)
 
     def support(self, axes: AxisCollection) -> tuple[tuple[int, ...], ...]:
         """Integer positions of the support entries along the table axes.
@@ -206,6 +278,8 @@ class SparseTableParameter(ParameterABC, module="sparse_table"):
         if axes is None or request is None:
             msg = "sparse_table requires both an AxisCollection and a request."
             raise ValueError(msg)
+        if self.edge_axis is not None:
+            return self._sample_edges(axes, request)
         requested = tuple(request.axes)
         k = len(self.indices)
         if requested[-k:] != self.indices:

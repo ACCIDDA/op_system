@@ -112,7 +112,9 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
         axes_meta = self._extract_axes_meta(compiled)
         mixing_kernels = self._build_mixing_kernels(compiled, axes_meta.axis_coords)
         shape_dims, flatten_fn, unflatten_fn = self._make_shape_helpers(
-            len(compiled.state_names), axes_meta
+            len(compiled.state_names),
+            axes_meta,
+            excluded_axes=tuple(compiled.meta.get("op_system_sparse_edge_axes", ())),
         )
 
         self.options = self._build_options(
@@ -933,7 +935,10 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
 
     @staticmethod
     def _make_shape_helpers(
-        n_state: int, axes_meta: _AxesMeta
+        n_state: int,
+        axes_meta: _AxesMeta,
+        *,
+        excluded_axes: tuple[str, ...] = (),
     ) -> tuple[
         tuple[int, ...],
         Callable[[np.ndarray], np.ndarray],
@@ -945,7 +950,7 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             *[
                 axes_meta.axis_sizes[a]
                 for a in axes_meta.axis_order
-                if a not in {"state", "subgroup"}
+                if a not in {"state", "subgroup", *excluded_axes}
             ],
         )
 

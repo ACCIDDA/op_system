@@ -200,6 +200,7 @@ class _VectorPlan:
     # assembled, before equation evaluation. Each entry is ``(name, code)``
     # where ``code`` evaluates to an array shaped to the common template axes.
     cse_codes: tuple[tuple[str, _CompiledExpression], ...] = ()
+    exact_shape_params: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -1168,6 +1169,7 @@ def _build_vector_plan_inner(  # ruff: ignore[complex-structure, too-many-return
             for base, axes in shaped_param_axes.items()
         ),
         cse_codes=cse_codes,
+        exact_shape_params=frozenset(rhs.meta.get("op_system_sparse_routing", {})),
     )
 
 
@@ -1237,8 +1239,14 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
             if base not in params:
                 msg = f"missing shaped param {base!r}: supply as a shape-{shape} array"
                 raise ValueError(msg)
-            bare = params[base]
-            env[f"{base}_buf"] = xp.reshape(_asarray(bare, xp), shape)
+            bare = _asarray(params[base], xp)
+            if base in plan.exact_shape_params and tuple(bare.shape) != shape:
+                msg = (
+                    f"sparse edge parameter {base!r} requires exact shape {shape}, "
+                    f"got {bare.shape}"
+                )
+                raise ValueError(msg)
+            env[f"{base}_buf"] = xp.reshape(bare, shape)
 
         # Build state buffers via reshape on contiguous slices.
         for tpl in state_templates:
@@ -1372,8 +1380,14 @@ def make_pytree_eval_fn(plan: _VectorPlan) -> PytreeEvalFn:  # ruff: ignore[comp
             if base not in params:
                 msg = f"missing shaped param {base!r}: supply as a shape-{shape} array"
                 raise ValueError(msg)
-            bare = params[base]
-            env[f"{base}_buf"] = xp.reshape(_asarray(bare, xp), shape)
+            bare = _asarray(params[base], xp)
+            if base in plan.exact_shape_params and tuple(bare.shape) != shape:
+                msg = (
+                    f"sparse edge parameter {base!r} requires exact shape {shape}, "
+                    f"got {bare.shape}"
+                )
+                raise ValueError(msg)
+            env[f"{base}_buf"] = xp.reshape(bare, shape)
 
         # Build state buffers DIRECTLY from dict — no slice/reshape needed.
         for tpl in state_templates:

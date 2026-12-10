@@ -158,3 +158,62 @@ def test_sparse_table_rejects_bad_requests_and_labels() -> None:
         wrong.sample(
             axes=AXES, request=ParameterRequest(name="eta", axes=("time", "imm", "imm"))
         )
+
+
+def test_edge_mode_preserves_support_and_actual_provider_requests() -> None:
+    """The same table supplies structural metadata and time-by-edge values."""
+    table = SparseTableParameter(**{**_table().model_dump(), "edge_axis": "eta_edge"})
+    spec = _routing_spec()
+    spec["sparse_routing"] = {"eta": table.routing_declaration()}
+    axes = AxisCollection({
+        **dict(AXES),
+        "eta_edge": Axis(
+            name="eta_edge", kind="categorical", size=2, labels=("e0", "e1")
+        ),
+    })
+    dense = OpSystemSystem(spec=_routing_spec())
+    system = OpSystemSystem(spec=spec)
+    requests = system.requested_parameters(axes)
+    assert requests["eta"].axes == ("time", "eta_edge")
+    eta = np.asarray(table.sample(axes=axes, request=requests["eta"]).value)
+    assert eta.shape == (4, 2)
+    np.testing.assert_allclose(eta[:, 0], [0.1, 0.2, 0.3, 0.4])
+    np.testing.assert_allclose(eta[:, 1], 0.5)
+    dense_eta = (
+        _table()
+        .sample(
+            axes=AXES, request=ParameterRequest(name="eta", axes=("time", "imm", "imm"))
+        )
+        .value
+    )
+    y = np.arange(1.0, 9.0)
+    stepper = system.bind(params={"nu": 2.0, "eta": eta})
+    reference = dense.bind(params={"nu": 2.0, "eta": dense_eta})
+    for time in (0.0, 0.5, 1.0, 2.5, 3.0):
+        np.testing.assert_allclose(
+            stepper(time=np.float64(time), state=y),
+            reference(time=np.float64(time), state=y),
+            atol=1e-12,
+        )
+    assert system.options["state_shape"] == dense.options["state_shape"]
+
+
+def test_edge_mode_refuses_dense_or_reordered_axis_requests() -> None:
+    """Edge vectors have an explicit request shape and ordered coordinate contract."""
+    table = SparseTableParameter(**{**_table().model_dump(), "edge_axis": "eta_edge"})
+    with pytest.raises(ValueError, match="edge_axis"):
+        table.sample(
+            axes=AXES, request=ParameterRequest(name="eta", axes=("time", "imm", "imm"))
+        )
+    axes = AxisCollection({
+        **dict(AXES),
+        "eta_edge": Axis(
+            name="eta_edge", kind="categorical", size=2, labels=("e1", "e0")
+        ),
+    })
+    with pytest.raises(ValueError, match="support order"):
+        table.sample(
+            axes=axes, request=ParameterRequest(name="eta", axes=("time", "eta_edge"))
+        )
+    with pytest.raises(ValueError, match="edge_axis"):
+        _table().routing_declaration()
