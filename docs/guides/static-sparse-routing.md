@@ -67,6 +67,8 @@ These controls do not establish adequacy for an applied model or solver.
 positions follow the declaration order, including its final c → a entry; they
 are not discovered from runtime zeros. The right panel uses an independent
 linear-system eigendecomposition for initial fractions (0.8, 0.1, 0.1).
+Plotted coordinates and fractions are rounded to nine decimal places for portable
+figure reproduction. The numerical checks use the unrounded arrays.
 Every generator column is checked against both compiled representations, and
 a refined Euler trajectory checks the final state. Markers distinguish states
 without requiring color. Time and rate units are arbitrary for this control.

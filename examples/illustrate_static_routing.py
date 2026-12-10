@@ -127,6 +127,8 @@ def main() -> None:
     )
     args = parser.parse_args()
     times, trajectory, matrix, initial = _control()
+    # Figure precision only; _control checks full-precision equations and paths.
+    times, trajectory = np.round(times, 9), np.round(trajectory, 9)
     table = (
         "| Edge buffer | Source → target | Value | Initial flux |\n"
         "| --- | --- | ---: | ---: |\n"
