@@ -61,6 +61,7 @@ nav:
       - Parameter Declarations: guides/parameter-declarations.md
       - Structural Model Identity: guides/structural-identity.md
       - Compartment-flow diagrams: guides/transition-diagrams.md
+      - One Model, Several Representations: guides/model-representations.md
       - Equation LaTeX export: guides/latex-export.md
       - Portable IR and Derivatives: guides/portable-ir.md
       - Dependency Structure: guides/dependency-structure.md
