@@ -7,6 +7,9 @@ and publishes operator, reaction and observable contracts. Numerical consumers
 supply discretization and time/event integration. The core can be used directly
 or through a separate [`flepimop2`](https://github.com/ACCIDDA/flepimop2) provider.
 
+Read the [worked vignettes](guides/worked-vignettes.md) for on-site models, figures,
+interpreted results and reproduction commands.
+
 ## Choose a route
 
 | Goal | Start here |
