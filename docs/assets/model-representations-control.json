@@ -1,0 +1,23 @@
+{
+  "source_identity": "sha256:b717398d11855fd1342c659f2f826d9a31a7730979c58c2f04e96ee781ff8063",
+  "fixed_identity": "sha256:68ffd571506d967701a2eda5f9a34856a45e0ae30ed110a8887b9e0aed5e931e",
+  "diagram_structure_digest": "sha256:9e25dbd319cfcb48fa9caf7c273997dd18ff9850978d47a5f56019c5c2f52385",
+  "physical_state": [
+    6.0,
+    3.0
+  ],
+  "physical_derivative": [
+    -3.0,
+    3.0
+  ],
+  "log_derivative": [
+    -0.5,
+    1.0
+  ],
+  "fixed_state": [
+    0.5,
+    0.25
+  ],
+  "observed_fraction": 0.5,
+  "scope": "pointwise positive-domain control; no trajectory or identifiability claim"
+}

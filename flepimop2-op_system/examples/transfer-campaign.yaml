@@ -1,0 +1,14 @@
+system:
+  module: op_system
+  spec:
+    kind: transitions
+    state: [remaining, converted]
+    transitions:
+      - {from: remaining, to: converted, rate: rate}
+    initial_state: {remaining: population, converted: zero}
+engine:
+  module: op_engine
+  state_change: flow
+  config: {method: rk4, fixed_max_step: 0.025}
+times: [0.0, 0.5, 1.0]
+parameters: {rate: 0.7, population: 10.0, zero: 0.0}

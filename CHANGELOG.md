@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Add an executable published-floor provider campaign and render mathematical
+  expressions in the connected representation guide.
+
 - Connect natural, log and gauge-fixed model views in an executable, independently
   checked representation guide; expose rendering and routing in task navigation.
 
