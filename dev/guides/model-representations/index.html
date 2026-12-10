@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://accidda.github.io/op_system/dev/guides/model-representations/">
       
       
-        <link rel="prev" href="../transition-diagrams/">
+        <link rel="prev" href="../provider-campaign/">
       
       
         <link rel="next" href="../latex-export/">
@@ -49,6 +49,8 @@
     
     
       <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -713,6 +715,34 @@
     
   
     Compartment-flow diagrams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider-campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider Campaign
   
 
     
@@ -2165,21 +2195,24 @@ also selects a representative from a declared scaling orbit. Keep the physical
 model, the coordinate view and the selected anchors explicit when comparing
 rendered equations with numerical results.</p>
 <p>The positive transfer model has physical equations</p>
-<p>[
+<div class="arithmatex">\[
 \dot x=-r x,\qquad \dot y=r x,\qquad h=x/K.
-]</p>
+\]</div>
+<p><img alt="Physical transfer diagram" src="../../assets/model-representations-transfer.svg" /></p>
+<p>The <a href="../../assets/model-representations-control.json">pointwise control receipt</a> binds
+the source and fixed identities used below.</p>
 <p>Its diagram has a single edge from <code>x</code> to <code>y</code>, labelled by the per-capita hazard
 <code>rate</code>. That edge describes physical transfer. Drawing the same arrow between
 log coordinates would not describe a compartment-flow balance.</p>
 <p>For <code>z_x=log(x)</code> and <code>z_y=log(y)</code>, both defined only for positive states,</p>
-<p>[
+<div class="arithmatex">\[
 \dot z_x=-r,\qquad \dot z_y=r\exp(z_x-z_y),\qquad h=\exp(z_x)/K.
-]</p>
+\]</div>
 <p>For the declared scaling <code>(x,y,K) → (s x,s y,s K)</code>, with <code>s&gt;0</code>, fixing <code>K=1</code>
 uses the encoded states <code>u=x/K</code>, <code>v=y/K</code>. Their equations are</p>
-<p>[
+<div class="arithmatex">\[
 \dot u=-r u,\qquad \dot v=r u,\qquad h=u.
-]</p>
+\]</div>
 <table>
 <thead>
 <tr>
@@ -2283,6 +2316,12 @@ construction but change positional unpacking arity.</p>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
       
     
   </body>
