@@ -1,5 +1,11 @@
 # op_system
 
+[![CI](https://github.com/ACCIDDA/op_system/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/ACCIDDA/op_system/actions/workflows/ci.yaml)
+[![Docs](https://github.com/ACCIDDA/op_system/actions/workflows/gh-pages.yaml/badge.svg?branch=main)](https://accidda.github.io/op_system/latest/)
+[![PyPI](https://img.shields.io/pypi/v/op-system)](https://pypi.org/project/op-system/)
+[![Python 3.11–3.13](https://img.shields.io/badge/python-3.11%E2%80%933.13-blue)](https://github.com/ACCIDDA/op_system/blob/main/pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](https://github.com/ACCIDDA/op_system/blob/main/LICENSE)
+
 Public alpha software. The compiler has released packages, executable examples
 and backend qualification tests; its specification and interfaces are still
 evolving. The alpha classifier describes software maturity, separately from
@@ -20,30 +26,52 @@ work through `array-api-compat`, but should be qualified before production use.
 - License: MIT
 - Python: 3.11 – 3.13
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, required checks, and support.
-Use [CITATION.cff](CITATION.cff) for software attribution and the
-[citation/archive guide](docs/development/citation-and-archiving.md) for exact
+
+Published core and provider versions are both `0.12.0`. They are separate
+distributions; the provider pins its matching core exactly. Read
+[stable documentation](https://accidda.github.io/op_system/latest/) for the
+published release and [development documentation](https://accidda.github.io/op_system/dev/)
+for public `main`. Use the version selector for an immutable numeric release,
+and record a commit when running source that has newer interfaces.
+
+See [CONTRIBUTING.md](https://github.com/ACCIDDA/op_system/blob/main/CONTRIBUTING.md) for setup, required checks, and support.
+Use [CITATION.cff](https://github.com/ACCIDDA/op_system/blob/main/CITATION.cff) for software attribution and the
+[citation/archive guide](https://accidda.github.io/op_system/dev/development/citation-and-archiving/) for exact
 release identifiers and the software-paper archive plan.
 
 Required NumPy, JAX, and CPU Torch compiler checks and the tested operations are documented in the
-[backend guide](docs/guides/backend-qualification.md). Run `just qualify`
+[backend guide](https://accidda.github.io/op_system/dev/guides/backend-qualification/). Run `just qualify`
 alongside the baseline compiler/provider checks when preparing a contribution.
-[CuPy device qualification](docs/guides/cupy.md) has a separate optional CUDA 12
+[CuPy device qualification](https://accidda.github.io/op_system/dev/guides/cupy/) has a separate optional CUDA 12
 installation and actual-device command; ordinary CPU skips do not qualify it.
 
 For model authoring, opt into
-[numerical qualification](docs/guides/numerical-qualification.md) with
+[numerical qualification](https://accidda.github.io/op_system/dev/guides/numerical-qualification/) with
 `qualify_rhs`: compare named fixtures against independent equations, inspect
 reference parity and conditional balances, and request JAX state-direction
 checks separately from structural validation.
 
-The [hierarchical benchmark guide](docs/guides/hierarchical-benchmarks.md)
+The [hierarchical benchmark guide](https://accidda.github.io/op_system/dev/guides/hierarchical-benchmarks/)
 compares handwritten and generated NumPy/JAX/Torch evaluation, separating
 preprocessing, backend compilation, and warm costs. Run `just benchmark` for
 opt-in timings and machine-readable results.
 
-The [capability guide](docs/guides/capabilities.md) maps current public APIs,
+The [capability guide](https://accidda.github.io/op_system/dev/guides/capabilities/) maps current public APIs,
 reaction independence/resolved-forcing contracts, runnable examples and CI checks.
+
+## Start with a task
+
+| Task | Guide |
+| --- | --- |
+| Specify and compile a model | [Getting started](https://accidda.github.io/op_system/dev/guides/getting-started/) and [capability index](https://accidda.github.io/op_system/dev/guides/capabilities/) |
+| Inspect equations, diagrams and coordinate maps | [One model, several representations](https://accidda.github.io/op_system/dev/guides/model-representations/) |
+| Check numerical or backend behavior | [Numerical qualification](https://accidda.github.io/op_system/dev/guides/numerical-qualification/) and [backend matrix](https://accidda.github.io/op_system/dev/guides/backend-qualification/) |
+| Bind a framework campaign | [Published-floor provider walkthrough](https://accidda.github.io/op_system/dev/guides/provider-campaign/) and [provider README](https://github.com/ACCIDDA/op_system/blob/main/flepimop2-op_system/README.md) |
+| Find runnable specifications and controls | [Example index](https://github.com/ACCIDDA/op_system/blob/main/examples/README.md) |
+
+The representation, explicit static-routing and provider walkthrough additions
+are available on development source. Their documented scope remains distinct
+from the published 0.12.0 interfaces and from scientific model assessment.
 
 ## Model definitions and evaluators
 
@@ -146,7 +174,7 @@ The compiled object exposes:
 | `reactions`, `reaction_gaps` | One `CompiledReaction` per named transition with a reaction artifact, and one `ReactionGap` per transition without one (empty when every transition is covered). |
 | `coordinate_view()` | Explicit mixed identity/log deterministic evaluators, initial-state encoders and natural-scale observations; primary evaluators and stochastic jumps stay in physical coordinates. |
 
-The [log-coordinate guide](docs/guides/log-state-coordinates.md)
+The [log-coordinate guide](https://accidda.github.io/op_system/dev/guides/log-state-coordinates/)
 explains domain checks, named fields, native differentiation, numerical balance
 errors and unsupported operator/history composition.
 
@@ -191,7 +219,7 @@ for the exact schema, units, and Array-API reference functions.
 
 Use **array namespace** (or **array backend**) for NumPy/JAX/Torch, **engine**
 for a numerical integrator, and **provider** for a framework adapter. See the
-[terminology guide](docs/guides/array-namespaces.md) for configuration boundaries
+[terminology guide](https://accidda.github.io/op_system/dev/guides/array-namespaces/) for configuration boundaries
 and compatibility.
 
 `compile_spec` accepts legacy `backend=` / `xp=` keyword arguments but they
@@ -225,7 +253,7 @@ For diffrax-based ODE solves and NUTS / HMC inference, install the
 
 For a complete, executable age-structured SEIR model, see the
 [model specification guide](https://accidda.github.io/op_system/latest/guides/getting-started/)
-and [checked YAML example](examples/age-seir.yaml). The guide covers state seeds,
+and [checked YAML example](https://github.com/ACCIDDA/op_system/blob/main/examples/age-seir.yaml). The guide covers state seeds,
 hazard rates, axis/mixing units, expressions, operator metadata, and the current
 constraint boundary.
 
@@ -350,7 +378,7 @@ a pinned cell, `to_full_axes` gives the target's axis order for indexing it.
 Source-only rates may also depend on population through a bound reduction,
 such as `sum_over(B[age:a] * N[age:a], age=a)`, while their destination pins
 `age=a0`. This produces one total birth hazard into that cell, without donor
-depletion. See the [renewal births guide](docs/guides/renewal-births.md) for
+depletion. See the [renewal births guide](https://accidda.github.io/op_system/dev/guides/renewal-births/) for
 reaction metadata, retained group axes, and a stationary age-population example.
 
 ### Templated states with `apply_along`
@@ -459,7 +487,7 @@ generated transitions publish reactions named `I_entry`, `I_advance_1`,
 or elasticity bound for the population-normalized entry rate. Follow the
 chosen stochastic engine's reactant/dependency requirements separately;
 `reactants: auto` and `catalysts: auto` retain their documented restrictions.
-See [global state totals](docs/guides/global-state-totals.md) for evaluator,
+See [global state totals](https://accidda.github.io/op_system/dev/guides/global-state-totals/) for evaluator,
 coupling, and chain semantics.
 
 ### Axis-wide aging with `coord_shift`
@@ -606,7 +634,7 @@ just mypy
 just docs    # mkdocs build
 ```
 
-See [docs/development/](docs/development/) for the IR architecture, block
+See [docs/development/](https://github.com/ACCIDDA/op_system/blob/main/docs/development) for the IR architecture, block
 axis plan, and code-style guide.
 
 ## Repository layout
@@ -619,6 +647,6 @@ axis plan, and code-style guide.
 | `docs/` | mkdocs sources; built site published to GitHub Pages. |
 | `scripts/` | Release validation and API-reference generation helpers. |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development and review requirements,
-[SECURITY.md](SECURITY.md) for private vulnerability reporting, and
-[CITATION.cff](CITATION.cff) for attribution.
+See [CONTRIBUTING.md](https://github.com/ACCIDDA/op_system/blob/main/CONTRIBUTING.md) for development and review requirements,
+[SECURITY.md](https://github.com/ACCIDDA/op_system/blob/main/SECURITY.md) for private vulnerability reporting, and
+[CITATION.cff](https://github.com/ACCIDDA/op_system/blob/main/CITATION.cff) for attribution.

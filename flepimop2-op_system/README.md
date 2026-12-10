@@ -1,8 +1,18 @@
 # flepimop2-op_system
 
+[![Core/provider CI](https://github.com/ACCIDDA/op_system/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/ACCIDDA/op_system/actions/workflows/ci.yaml)
+[![Provider PyPI](https://img.shields.io/pypi/v/flepimop2-op-system)](https://pypi.org/project/flepimop2-op-system/)
+[![Docs](https://img.shields.io/badge/docs-provider-blue)](https://accidda.github.io/op_system/dev/)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/ACCIDDA/op_system/blob/main/flepimop2-op_system/LICENSE)
+
+Published provider `0.12.0` requires `op-system==0.12.0`. Use
+[release documentation](https://accidda.github.io/op_system/latest/) for the
+published pair; development links below can describe newer source interfaces.
+
+
 `flepimop2-op_system` provides the `flepimop2` system adapter for `op_system`.
 Provider-specific release notes are maintained in the
-[provider changelog](CHANGELOG.md). Core `op-system` releases have an
+[provider changelog](https://github.com/ACCIDDA/op_system/blob/main/flepimop2-op_system/CHANGELOG.md). Core `op-system` releases have an
 independent lifecycle and do not publish this provider.
 
 It packages the `flepimop2.system.op_system` provider so `flepimop2` can load
@@ -33,7 +43,7 @@ protocol. The provider performs no state conversion: NumPy, JAX, and other
 supported array namespaces are selected by the state supplied by the numerical
 engine. `module: op_system` selects this system provider; it does not select an
 array namespace. There is no `array_backend` configuration field. See the
-[terminology guide](../docs/guides/array-namespaces.md) for legacy compiler
+[terminology guide](https://accidda.github.io/op_system/dev/guides/array-namespaces/) for legacy compiler
 keyword compatibility.
 
 The wheel ships `py.typed` for downstream type checking. Repository quality
@@ -86,6 +96,14 @@ parameter:
 
 Off-support entries are zero. `SparseTableParameter.support(axes)` returns
 the support positions for inference.
+
+Development source also supports an explicit edge-buffer representation with
+`SparseTableParameter(..., edge_axis="edge")` and a matching `sparse_routing`
+compiler declaration. This changes the input shape; the default mode above
+still returns a dense matrix. See
+[static routing support](https://accidda.github.io/op_system/dev/guides/static-sparse-routing/)
+for exact support/order restrictions and the manufactured checks. Smaller
+parameter storage does not establish a runtime speedup.
 
 For an `erfc` mixing kernel on numeric coordinates, declare `axes: [age, age]`
 and `params: {scale: 1.0, sigma: 2.0}`. The provider constructs the float64 host

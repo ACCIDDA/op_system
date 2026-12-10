@@ -1,5 +1,9 @@
 # Examples
 
+Return to the [repository overview](../README.md),
+[development documentation](https://accidda.github.io/op_system/dev/) or
+[CI checks](https://github.com/ACCIDDA/op_system/actions/workflows/ci.yaml).
+
 These examples exercise `op_system` as a model-specification compiler. The
 compiled artifacts evaluate declared derivatives, hazards, and observables,
 and the compiler can produce export artifacts. It does not integrate a
@@ -35,6 +39,16 @@ Run the core example with:
 ```bash
 uv run python examples/named_kernel_products.py
 ```
+
+## Representations and provider execution
+
+[`model_representations.py`](model_representations.py) checks a positive transfer
+model in physical, log and gauge-fixed coordinates and exports equations, a
+diagram and a source-bound receipt. See
+[one model, several representations](../docs/guides/model-representations.md).
+For an actual published-floor trajectory rather than compiler-only evaluation,
+use the [provider campaign walkthrough](../docs/guides/provider-campaign.md).
+These newer recipes require development source containing the examples.
 
 ## Other specification examples
 
@@ -83,5 +97,7 @@ fixed-state transfer figure, while
 [`illustration_artifacts.py`](illustration_artifacts.py) is the shared artifact
 helper rather than a standalone model example.
 
-`static_sparse_routing.py` compares declared edge buffers with dense routing and
-an independent manufactured linear trajectory; see the static routing guide.
+[`static_sparse_routing.py`](static_sparse_routing.py) compares declared edge
+buffers with dense routing and an independent manufactured linear trajectory;
+see [static routing support](../docs/guides/static-sparse-routing.md). It is a
+development-source representation control, not a measured speedup claim.
