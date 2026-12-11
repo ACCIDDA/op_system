@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a reproducible compiler or provider problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first and read [contributor/support guidance](https://github.com/ACCIDDA/op_system/blob/main/CONTRIBUTING.md#support-and-bug-reports).
+        Use a small synthetic example. Do not upload confidential data, credentials or private configurations. No large or expensive run is required.
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions and execution context
+      description: Include Python, op-system, backend and OS versions. For provider problems, include flepimop2-op-system and flepimop2. Unknown or not applicable is fine.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal reproducer
+      description: Include the expression/transition specification and commands or Python code. Give state/parameter shapes, dtypes, evaluator layout and backend. Explain if you cannot yet isolate the problem.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Give the independently expected equation, result or error and relevant tolerance, if known. State unknown when you do not have a reference.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and traceback
+      description: Include the result or complete traceback, removing private paths and secrets. For provider problems, distinguish compiler evaluation from integration failure.
+      render: text
+    validations:
+      required: true
