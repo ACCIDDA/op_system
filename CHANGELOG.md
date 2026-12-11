@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Type the history IR-lifting callback and validated state indexing boundary
+  without converting native arrays or tracing-time values.
+
 - Export the structural `HistoryProvider` protocol and use it at core/provider
   history evaluation boundaries, preserving native values and caller-owned storage.
 
