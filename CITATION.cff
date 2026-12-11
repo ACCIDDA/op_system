@@ -19,11 +19,11 @@ authors:
   - family-names: Willard
     given-names: Timothy
     email: twillard@unc.edu
-version: "0.12.0"
-date-released: "2026-12-09"
+version: "0.13.0"
+date-released: "2026-12-11"
 license: MIT
 repository-code: "https://github.com/ACCIDDA/op_system"
-repository-artifact: "https://github.com/ACCIDDA/op_system/releases/tag/v0.12.0"
+repository-artifact: "https://github.com/ACCIDDA/op_system/releases/tag/v0.13.0"
 url: "https://accidda.github.io/op_system/"
 keywords:
   - differential equations

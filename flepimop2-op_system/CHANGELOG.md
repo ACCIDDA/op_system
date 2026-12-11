@@ -6,6 +6,11 @@ provider.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
+- Prepare the matching `op-system==0.13.0` dependency; this pair is not yet
+  published. Publish the core first after a separate maintainer decision.
+
 - Type history-evaluation providers with the public core `HistoryProvider` protocol.
 
 - Add explicit `sparse_table.edge_axis` buffers and `routing_declaration()` for
