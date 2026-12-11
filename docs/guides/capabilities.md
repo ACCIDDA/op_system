@@ -44,7 +44,9 @@ guide covers spatial and nonlocal terms.
 NumPy, JAX and CPU Torch have a required [qualification matrix](backend-qualification.md).
 Array namespace selection happens at evaluation time. GPU execution and other
 Array API implementations need separate qualification for the intended model.
-`convolve_history` has a provider hook; `history` and `delay` remain reserved,
+`convolve_history` accepts the public structural `HistoryProvider` protocol.
+Providers own history storage, interpolation and time conventions; the hook
+does not implement or qualify a delay solver. `history` and `delay` remain reserved,
 unsupported operators. Metadata does not certify positivity or a physical model.
 
 ## Run the combined compiler example

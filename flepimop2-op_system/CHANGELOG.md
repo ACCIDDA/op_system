@@ -6,6 +6,8 @@ provider.
 
 ## [Unreleased]
 
+- Type history-evaluation providers with the public core `HistoryProvider` protocol.
+
 - Add explicit `sparse_table.edge_axis` buffers and `routing_declaration()` for
   core static supports, including nested time-varying values. Parameter-only
   edge axes do not enlarge provider state shapes. Dense mode is unchanged.

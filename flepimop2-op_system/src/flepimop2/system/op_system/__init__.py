@@ -76,6 +76,7 @@ if TYPE_CHECKING:
     from flepimop2.axis import AxisCollection
     from flepimop2.typing import Array
 
+    from op_system import HistoryProvider
     from op_system._operators import OperatorDescriptor
     from op_system.compile import ReactionPropensityFn
 
@@ -442,7 +443,7 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             time: np.float64,
             state_dict: dict[str, Any],
             *,
-            history_provider: object,
+            history_provider: HistoryProvider,
             **kwargs: Any,  # ruff: ignore[any-type]
         ) -> dict[str, Any]:
             params = OpSystemSystem._merged_params(mixing_kernels, kwargs)
@@ -499,7 +500,7 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             time: np.float64,
             state_dict: dict[str, Any],
             *,
-            history_provider: object,
+            history_provider: HistoryProvider,
             **kwargs: Any,  # ruff: ignore[any-type]
         ) -> dict[str, Any]:
             params = OpSystemSystem._merged_params(mixing_kernels, kwargs)

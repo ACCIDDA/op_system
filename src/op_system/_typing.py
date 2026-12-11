@@ -46,4 +46,36 @@ class Array(Protocol):
     def item(self) -> Any: ...  # ruff: ignore[any-type]
 
 
-__all__ = ["Array"]
+class HistoryProvider(Protocol):
+    """Caller-owned history query boundary used by compiled history expressions.
+
+    The compiler forwards a normalized integer signal identifier, the current
+    signal body and declared history options without maintaining a history
+    buffer. Providers own storage, interpolation, time conventions and any
+    state updates. Implementing this protocol does not qualify a delay solver.
+
+    ``body`` and the result deliberately use ``object``: scalar bodies and
+    native NumPy, JAX and Torch values are supported, including arrays that do
+    not implement :class:`Array`. A provider must return a value compatible
+    with the enclosing expression's shape, dtype and array namespace.
+    """
+
+    def query(self, signal_id: int, body: object, **options: object) -> object:
+        """Evaluate a declared history query for one signal.
+
+        Args:
+            signal_id: Compiler-assigned identifier within this compiled model.
+            body: Current signal value; passed without copying or conversion.
+            **options: Declared history settings, such as kernel and window.
+
+        Returns:
+            Historical contribution compatible with the compiled expression.
+            Units and approximation accuracy are the provider's responsibility.
+
+        Raises:
+            Exception: Provider failures propagate without compiler recovery.
+        """
+        ...
+
+
+__all__ = ["Array", "HistoryProvider"]

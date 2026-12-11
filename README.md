@@ -589,7 +589,7 @@ Each history requirement record currently includes: `scope`, `kind`,
 ```python
 import numpy as np
 
-from op_system import compile_spec
+from op_system import HistoryProvider, compile_spec
 
 spec = {
     "kind": "expr",
@@ -606,15 +606,16 @@ print(compiled.history_requirements)
 
 class ZeroHistoryProvider:
     def query(self, signal_id: int, body: object, **options: object) -> object:
-        # Runtime contract from lowering: __hist_query(signal_id, body, **options)
+        # Implements the public structural protocol; no inheritance is needed.
         return np.zeros_like(body)
 
 
+provider: HistoryProvider = ZeroHistoryProvider()
 state = {"x": np.array([1.0, 2.0], dtype=np.float64)}
 out = compiled.history_eval_fn(
     0.0,
     state,
-    history_provider=ZeroHistoryProvider(),
+    history_provider=provider,
     inflow=np.array([0.2, 0.4], dtype=np.float64),
 )
 print(out["x"])  # [0. 0.]
