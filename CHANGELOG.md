@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Document every equation-export record field and execute the natural/declared
+  coordinate guide with annotation and view-identity controls.
+
 - Add a prominent worked-vignette route for model representations, routing
   controls, equation export and provider walkthroughs.
 

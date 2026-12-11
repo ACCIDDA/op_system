@@ -8,6 +8,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pytest
+
+from op_system import latex
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -53,3 +56,29 @@ def test_readme_history_provider_example_is_executable() -> None:
     namespace: dict[str, Any] = {}
     exec(blocks[-1], namespace)  # ruff: ignore[exec-builtin] - trusted repository documentation
     np.testing.assert_array_equal(namespace["out"]["x"], [0.0, 0.0])
+
+
+@pytest.mark.parametrize("record_name", ["LatexEquation", "LatexSymbol", "LatexExport"])
+def test_latex_reference_covers_record_fields(record_name: str) -> None:
+    """A new record field must have an entry in the rendered reference notes."""
+    notes = (ROOT / "scripts/api_reference_notes/latex.md").read_text()
+    section = notes.split(f"### {record_name}\n", 1)[1].split("\n### ", 1)[0]
+    documented = re.findall(r"^\| `([^`]+)` \|", section, re.MULTILINE)
+    assert documented == list(getattr(latex, record_name)._fields)
+
+
+def test_latex_guide_executes_actual_natural_and_declared_views() -> None:
+    """The published blocks retain annotations and explicit coordinate scope."""
+    blocks = re.findall(
+        r"```python\n(.*?)\n```",
+        (ROOT / "docs/guides/latex-export.md").read_text(),
+        re.DOTALL,
+    )
+    namespace: dict[str, Any] = {}
+    for block in blocks:
+        exec(block, namespace)  # ruff: ignore[exec-builtin] - trusted guide
+    assert namespace["artifact"].model == namespace["transformed"].model
+    assert (
+        namespace["artifact"].coordinate_system
+        != namespace["transformed"].coordinate_system
+    )
