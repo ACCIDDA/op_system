@@ -2271,6 +2271,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#equation-export-record-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Equation export record fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Equation export record fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#latexequation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LatexEquation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#latexsymbol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LatexSymbol
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#latexexport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LatexExport
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2559,6 +2609,56 @@
     <span class="md-ellipsis">
       
         export_latex
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#equation-export-record-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Equation export record fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Equation export record fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#latexequation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LatexEquation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#latexsymbol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LatexSymbol
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#latexexport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LatexExport
       
     </span>
   </a>
@@ -3225,7 +3325,119 @@ contributions raise NotImplementedError rather than being omitted.</p>
 
     </div>
 
-</div>
+</div><h2 id="equation-export-record-fields">Equation export record fields<a class="headerlink" href="#equation-export-record-fields" title="Permanent link">&para;</a></h2>
+<p>These immutable tuples contain strings, other immutable records and tuples; they
+retain no solver state arrays or fitted parameter buffers. Names refer to the
+compiled expanded layout. The export records expressions and annotations, not
+numerical solutions, uncertainty estimates or dimensional verification.</p>
+<h3 id="latexequation">LatexEquation<a class="headerlink" href="#latexequation" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Compiled name of the state, alias or observable described by this equation.</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>Entry category: state, alias or observable.</td>
+</tr>
+<tr>
+<td><code>left</code></td>
+<td>LaTeX left-hand fragment: a time derivative for a state, or its bound symbol for an alias or observable.</td>
+</tr>
+<tr>
+<td><code>right</code></td>
+<td>LaTeX expression after the requested coordinate substitution and any explicit compiled gauge anchors. No algebraic simplification is performed.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="latexsymbol">LatexSymbol<a class="headerlink" href="#latexsymbol" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Compiled binding name. Added log coordinates use an internal name; retain their definitions to interpret them.</td>
+</tr>
+<tr>
+<td><code>symbol</code></td>
+<td>LaTeX math fragment used in the equations. Caller overrides are trusted commands, not sanitized text.</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>Binding category, including state, alias, parameter, observable, time or an added coordinate.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>Declared annotation, or None when absent. No conversion or dimensional checking is performed.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>Optional literal annotation; the assembled fragment escapes annotation text.</td>
+</tr>
+<tr>
+<td><code>scale</code></td>
+<td>Declared state scale when available, or None. This annotation alone does not request transformed equations.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="latexexport">LatexExport<a class="headerlink" href="#latexexport" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>StructuralModelIdentity of the compiled source. It does not separately identify the requested rendered coordinate view.</td>
+</tr>
+<tr>
+<td><code>equations</code></td>
+<td>Ordered tuple of LatexEquation records for the bounded supported model. Unsupported contributions raise rather than being silently omitted.</td>
+</tr>
+<tr>
+<td><code>symbols</code></td>
+<td>Ordered tuple of LatexSymbol records, including added coordinate bindings when requested.</td>
+</tr>
+<tr>
+<td><code>gauge_actions</code></td>
+<td>LaTeX fragments for the original declared positive scalings; these are not residual symmetries of anchored equations or an identifiability certificate.</td>
+</tr>
+<tr>
+<td><code>latex</code></td>
+<td>Assembled LaTeX fragment requiring amsmath, including equations, declarations and symbol table. It is not a standalone document.</td>
+</tr>
+<tr>
+<td><code>coordinate_system</code></td>
+<td>Natural by default, or declared when explicitly requested. The actual string values are "natural" and "declared".</td>
+</tr>
+<tr>
+<td><code>coordinate_definitions</code></td>
+<td>Tuple of declared positive-state log definitions, empty for the natural view. These state the domain without certifying trajectory positivity.</td>
+</tr>
+<tr>
+<td><code>gauge_anchors</code></td>
+<td>Tuple of explicit anchors already bound by compilation, empty when absent; no anchor is selected by the renderer.</td>
+</tr>
+</tbody>
+</table>
+<p>See the <a href="../../guides/latex-export/">executed equation export guide</a> for natural
+and declared-coordinate examples and the full refusal contract. Retain the whole
+artifact when recording which coordinate and anchor view was rendered.</p>
 
 
 
