@@ -77,6 +77,7 @@ if TYPE_CHECKING:
     from op_system._parameter_meta import ParameterDeclaration
     from op_system._reactions import ReactionArtifactIR, ReactionReactantIR
     from op_system._scientific_meta import AxisDeclaration, StateDeclaration
+    from op_system._typing import HistoryProvider
     from op_system.coordinates import StateCoordinateView
     from op_system.gauges import GaugeFixMap, GaugeInfo
 
@@ -260,7 +261,12 @@ class HistoryEvalFn(Protocol):
     """
 
     def __call__(  # ruff: ignore[undocumented-public-method]
-        self, t: object, y: StateDict, *, history_provider: object, **params: object
+        self,
+        t: object,
+        y: StateDict,
+        *,
+        history_provider: HistoryProvider,
+        **params: object,
     ) -> StateDict: ...
 
 
@@ -1837,9 +1843,9 @@ def _make_history_eval_fn(pytree_eval_fn: PytreeEvalFn) -> HistoryEvalFn:
     """
 
     def history_eval_fn(
-        t: object, y: StateDict, *, history_provider: object, **params: object
+        t: object, y: StateDict, *, history_provider: HistoryProvider, **params: object
     ) -> StateDict:
-        query_fn = cast("Any", history_provider).query
+        query_fn = history_provider.query
         return pytree_eval_fn(t, y, __hist_query=query_fn, **params)
 
     return history_eval_fn

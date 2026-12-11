@@ -46,7 +46,7 @@ from op_system._jump_integral import (
 from op_system._operators import OperatorDescriptor
 from op_system._reactions import ReactionGap
 from op_system._state_string import StateString
-from op_system._typing import Array
+from op_system._typing import Array, HistoryProvider
 from op_system._validate import ShapeGroup, ValidationReport, validate_spec
 
 from .actions import NativeStateActions, state_actions
@@ -239,6 +239,7 @@ __all__ = [
     "GaugeFixMap",
     "GaugeInfo",
     "GaugeVerification",
+    "HistoryProvider",
     "IRRecord",
     "IdentifierString",
     "ImpulseUpdate",

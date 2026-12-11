@@ -11,10 +11,17 @@ from pathlib import Path
 
 _CONSUMER = """
 from typing import assert_type
+from op_system import HistoryProvider
 import numpy as np
 import numpy.typing as npt
 from flepimop2.system.op_system import OpSystemSystem
 from flepimop2.typing import Array, StateChangeEnum, SystemProtocol
+
+class EchoHistory:
+    def query(self, signal_id: int, body: object, **options: object) -> object:
+        return body
+
+history: HistoryProvider = EchoHistory()
 
 def consume(
     provider: OpSystemSystem, state: npt.NDArray[np.float64]
@@ -29,9 +36,22 @@ def invalid(provider: OpSystemSystem) -> Array:
 """
 
 
-def _check(directory: Path, *, valid: bool) -> bool:
+_INVALID_HISTORY = """
+class BadHistory:
+    def query(self, signal_id: str, body: object) -> object:
+        return body
+
+def consume_history(provider: HistoryProvider) -> None:
+    pass
+
+consume_history(BadHistory())
+"""
+
+
+def _check(directory: Path, *, valid: bool, history: bool = False) -> bool:
     path = directory / "consumer.py"
-    path.write_text(_CONSUMER + ("" if valid else _INVALID_CONSUMER), encoding="utf-8")
+    invalid = _INVALID_HISTORY if history else _INVALID_CONSUMER
+    path.write_text(_CONSUMER + ("" if valid else invalid), encoding="utf-8")
     process = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true]
         [sys.executable, "-m", "mypy", "--strict", "--no-incremental", str(path)],
         check=False,
@@ -68,12 +88,15 @@ def main() -> int:
         print("Installed provider is missing its py.typed marker", file=sys.stderr)
         return 1
     with tempfile.TemporaryDirectory(prefix="op-system-provider-types-") as directory:
-        if not _check(Path(directory), valid=True) or not _check(
-            Path(directory), valid=False
+        if (
+            not _check(Path(directory), valid=True)
+            or not _check(Path(directory), valid=False)
+            or not _check(Path(directory), valid=False, history=True)
         ):
             return 1
     print(
-        "Installed provider typing qualified: valid consumer and rejected invalid state"
+        "Installed provider typing qualified: valid consumers and "
+        "rejected invalid state/history"
     )
     return 0
 

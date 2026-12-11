@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Export the structural `HistoryProvider` protocol and use it at core/provider
+  history evaluation boundaries, preserving native values and caller-owned storage.
+
 - Document every equation-export record field and execute the natural/declared
   coordinate guide with annotation and view-identity controls.
 
