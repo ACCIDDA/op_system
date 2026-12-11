@@ -27,7 +27,9 @@ work through `array-api-compat`, but should be qualified before production use.
 - Python: 3.11 – 3.13
 
 
-Published core and provider versions are both `0.12.0`. They are separate
+Published core and provider versions remain `0.12.0`. Source prepares the
+unpublished `0.13.0` pair; a version in source does not establish publication.
+They are separate
 distributions; the provider pins its matching core exactly. Read
 [stable documentation](https://accidda.github.io/op_system/latest/) for the
 published release and [development documentation](https://accidda.github.io/op_system/dev/)

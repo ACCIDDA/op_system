@@ -5,7 +5,9 @@
 [![Docs](https://img.shields.io/badge/docs-provider-blue)](https://accidda.github.io/op_system/dev/)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/ACCIDDA/op_system/blob/main/flepimop2-op_system/LICENSE)
 
-Published provider `0.12.0` requires `op-system==0.12.0`. Use
+Published provider `0.12.0` requires `op-system==0.12.0`. This source prepares
+unpublished provider `0.13.0`, which requires `op-system==0.13.0`; publication
+remains a separate maintainer decision. Use
 [release documentation](https://accidda.github.io/op_system/latest/) for the
 published pair; development links below can describe newer source interfaces.
 

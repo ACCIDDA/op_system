@@ -9,6 +9,8 @@ loosely follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
 - Type the history IR-lifting callback and validated state indexing boundary
   without converting native arrays or tracing-time values.
 
