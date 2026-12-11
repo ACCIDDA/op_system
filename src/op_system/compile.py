@@ -91,8 +91,21 @@ _SAFE_BUILTINS = {"__import__": __import__}
 _NUMERIC_DTYPE_KINDS = frozenset({"b", "i", "u", "f", "c"})
 
 
+# Numerical values enter through object because optional native arrays and
+# tracers do not share one static Array protocol. Namespace/dtype/shape guards
+# validate them without coercion; narrow only the operation needed after that
+# boundary. Expression environments also contain scalars, callbacks and options.
 class _Indexable(Protocol):
     def __getitem__(self, idx: int | slice) -> object: ...
+
+
+class _HistoryLifter(Protocol):
+    def __call__(
+        self,
+        expr: Expr,
+        *,
+        cell_to_template: Mapping[str, tuple[str, tuple[str, ...]]],
+    ) -> Expr: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,7 +114,7 @@ class _HistoryCollectContext:
 
     seen_by_key: dict[tuple[str, str, tuple[tuple[str, str], ...]], int]
     cell_to_template: Mapping[str, tuple[str, tuple[str, ...]]] | None
-    lift_cell_ir_to_template: Any
+    lift_cell_ir_to_template: _HistoryLifter | None
 
 
 def _check_numeric_dtype(xp: Any, dtype: object) -> None:  # ruff: ignore[any-type]
@@ -1041,18 +1054,18 @@ def _resolve_aliases(
     )
 
 
-def _validate_state_vector(y_arr: object, *, n_state: int) -> object:
+def _validate_state_vector(y_arr: object, *, n_state: int) -> _Indexable:
     """Validate shape of the state vector.
 
     Returns:
-        State vector coerced to shape (n_state,).
+        The original native state vector after shape validation; no coercion.
     """
     expected_shape = (n_state,)
     shape = getattr(y_arr, "shape", None)
     shape_tuple = tuple(shape) if shape is not None else None
     if shape_tuple != expected_shape:
         _raise_state_shape_error(expected=f"(n_state={n_state},)", got=shape)
-    return y_arr
+    return cast("_Indexable", y_arr)
 
 
 def _evaluate_equations(
@@ -1127,7 +1140,7 @@ def _make_eval_fn(
         t_val = _time_like(t, y_arr)
         env: dict[str, object] = {"np": xp, "t": t_val}
         for s, i in name_to_idx.items():
-            env[s] = cast("_Indexable", y_arr)[i]
+            env[s] = y_arr[i]
         env.update(params)
 
         def _sum_state() -> object:
@@ -1210,7 +1223,7 @@ def _normalize_history_node(
     node: HistoryOp,
     *,
     cell_to_template: Mapping[str, tuple[str, tuple[str, ...]]] | None,
-    lift_cell_ir_to_template: Any,  # ruff: ignore[any-type]
+    lift_cell_ir_to_template: _HistoryLifter | None,
 ) -> HistoryOp:
     """Lift a per-cell history node to template form when mappings exist.
 
@@ -1343,7 +1356,7 @@ def _history_requirements_from_ir(
         Tuple of requirement records, each containing helper kind, body,
         signal_id, and normalized option expressions.
     """
-    lift_cell_ir_to_template = None
+    lift_cell_ir_to_template: _HistoryLifter | None = None
     if cell_to_template:
         from op_system._ir_lower import (  # ruff: ignore[import-outside-top-level]
             lift_cell_ir_to_template as _lift_cell_ir,

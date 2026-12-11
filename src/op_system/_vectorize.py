@@ -53,7 +53,6 @@ from op_system._state_helpers import _bind_quadrature_weights, _bind_sum_state
 from op_system.compile import (
     _check_numeric_dtype,
     _compile_bound_expr,
-    _Indexable,
     _validate_state_vector,
 )
 from op_system.compile import (
@@ -1209,7 +1208,7 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
         xp = array_namespace(y)
         _check_numeric_dtype(xp, getattr(y, "dtype", None))
         y_arr = _validate_state_vector(y, n_state=n_state)
-        y_idx = cast("_Indexable", y_arr)
+        y_idx = y_arr
 
         t_val: object = _asarray(t, xp)
         env: dict[str, object] = {"np": xp, "t": t_val}
