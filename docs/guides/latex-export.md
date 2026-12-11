@@ -22,7 +22,14 @@ artifact = export_latex(model, symbols={"q": "K_{1}"})
 assert artifact.coordinate_system == "natural"
 assert artifact.model.digest in artifact.latex
 assert artifact.equations[0].kind == "state"
+assert artifact.equations[0].name == "x"
+assert artifact.equations[0].left.startswith(r"\frac{d x}")
+assert next(item for item in artifact.symbols if item.name == "k").units == "1/day"
+assert artifact.coordinate_definitions == artifact.gauge_anchors == ()
 ```
+
+The [reference field tables](../api-reference/latex.md#equation-export-record-fields)
+describe every field in the three returned record types.
 
 Include `artifact.latex` in a document using `amsmath`. The fragment has one
 `aligned` equation per state, alias and observable, followed by declared positive
