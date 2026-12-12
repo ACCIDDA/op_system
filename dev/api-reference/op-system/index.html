@@ -3620,6 +3620,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#constants-and-shared-aliases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants and shared aliases
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5825,6 +5836,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constants-and-shared-aliases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants and shared aliases
+      
+    </span>
+  </a>
   
 </li>
       
@@ -23399,7 +23421,87 @@ orchestration boundary, not inside a traced numerical solve.</p>
 
     </div>
 
-</div>
+</div><h2 id="constants-and-shared-aliases">Constants and shared aliases<a class="headerlink" href="#constants-and-shared-aliases" title="Permanent link">&para;</a></h2>
+<p>These entries supplement the generated callable and class reference. They are
+module bindings, not configuration objects to mutate. No entry certifies model
+accuracy, physical units, a solver or a backend performance advantage.</p>
+<table>
+<thead>
+<tr>
+<th>Public name</th>
+<th>Value and meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span id="op_system.SUPPORTED_RHS_KINDS"></span><code>SUPPORTED_RHS_KINDS</code></td>
+<td>Immutable tuple <code>("expr", "transitions")</code>: accepted RHS declaration kinds.</td>
+</tr>
+<tr>
+<td><span id="op_system.DEFAULT_ARRAY_BACKEND"></span><code>DEFAULT_ARRAY_BACKEND</code></td>
+<td>Legacy default string <code>"numpy"</code>. The deprecated compilation selector does not choose the evaluator namespace; runtime input arrays do. This is not the list of qualified backends.</td>
+</tr>
+<tr>
+<td><span id="op_system.EXPERIMENTAL_FEATURES"></span><code>EXPERIMENTAL_FEATURES</code></td>
+<td>Empty immutable set of advertised experimental feature names. It does not enable features.</td>
+</tr>
+<tr>
+<td><span id="op_system.AXIS_KERNEL_FORMS"></span><code>AXIS_KERNEL_FORMS</code></td>
+<td>Immutable set <code>{"generator", "stochastic"}</code> of axis-kernel forms; matrix validation and orientation still apply.</td>
+</tr>
+<tr>
+<td><span id="op_system.JUMP_INTEGRAL_BOUNDARIES"></span><code>JUMP_INTEGRAL_BOUNDARIES</code></td>
+<td>Immutable set <code>{"reflecting"}</code> of supported jump-integral boundary declarations.</td>
+</tr>
+<tr>
+<td><span id="op_system.JUMP_INTEGRAL_DIRECTIONS"></span><code>JUMP_INTEGRAL_DIRECTIONS</code></td>
+<td>Immutable set <code>{"both", "down", "up"}</code> of jump-integral directions.</td>
+</tr>
+<tr>
+<td><span id="op_system.JUMP_INTEGRAL_FORMS"></span><code>JUMP_INTEGRAL_FORMS</code></td>
+<td>Immutable set <code>{"matrix"}</code> of jump-integral kernel forms.</td>
+</tr>
+<tr>
+<td><span id="op_system.__version__"></span><code>__version__</code></td>
+<td>Installed core distribution version string; provider distribution versions are independent.</td>
+</tr>
+<tr>
+<td><span id="op_system.NormalizedRhs"></span><code>NormalizedRhs</code></td>
+<td>Shared union alias <code>ExprRhs \| TransitionsRhs</code>, returned by normalization. Inspect the selected record's fields; it is not a separate runtime constructor.</td>
+</tr>
+<tr>
+<td><span id="op_system.StateDict"></span><code>StateDict</code></td>
+<td>Shared dictionary type alias mapping state-template names to their natural shaped arrays. It declares no copying, immutability, dtype conversion or additional leading batch dimension. Evaluator contracts determine accepted native arrays.</td>
+</tr>
+</tbody>
+</table>
+<p>The following example reads the actual bindings and evaluates a compiled model.
+It leaves shared typing objects and constants unchanged. A derivative has state
+units per unit time when the caller's state, time and rate units are consistent;
+the compiler does not establish that consistency.</p>
+<pre><code class="language-python">import numpy as np
+import op_system as ops
+
+assert ops.SUPPORTED_RHS_KINDS == (&quot;expr&quot;, &quot;transitions&quot;)
+assert ops.DEFAULT_ARRAY_BACKEND == &quot;numpy&quot;
+assert ops.EXPERIMENTAL_FEATURES == frozenset()
+assert ops.AXIS_KERNEL_FORMS == frozenset({&quot;generator&quot;, &quot;stochastic&quot;})
+assert ops.JUMP_INTEGRAL_BOUNDARIES == frozenset({&quot;reflecting&quot;})
+assert ops.JUMP_INTEGRAL_DIRECTIONS == frozenset({&quot;both&quot;, &quot;down&quot;, &quot;up&quot;})
+assert ops.JUMP_INTEGRAL_FORMS == frozenset({&quot;matrix&quot;})
+assert isinstance(ops.__version__, str) and ops.__version__
+
+normalized: ops.NormalizedRhs = ops.normalize_rhs({
+    &quot;kind&quot;: &quot;expr&quot;,
+    &quot;state&quot;: [&quot;x&quot;],
+    &quot;equations&quot;: {&quot;x&quot;: &quot;-k*x&quot;},
+})
+compiled = ops.compile_rhs(normalized)
+state: ops.StateDict = {&quot;x&quot;: np.asarray(4.0)}
+derivative = compiled.pytree_eval_fn(0.0, state, k=0.5)
+np.testing.assert_allclose(derivative[&quot;x&quot;], -2.0)
+np.testing.assert_allclose(state[&quot;x&quot;], 4.0)
+</code></pre>
 
 
 
