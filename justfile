@@ -191,6 +191,7 @@ build-test-core:
 	cp docs/guides/latex-export.md "${CLEANROOM}/docs/guides/latex-export.md"
 	cp docs/guides/latent-observables.md "${CLEANROOM}/docs/guides/latent-observables.md"
 	cp docs/guides/impulses.md "${CLEANROOM}/docs/guides/impulses.md"
+	cp docs/guides/*.md "${CLEANROOM}/docs/guides/"
 	cd "${CLEANROOM}"
 	"${CLEANROOM}/venv/bin/pytest" --import-mode=importlib tests --quiet --exitfirst
 
@@ -212,6 +213,7 @@ build-test-provider:
 	cp {{provider_dir}}/pyproject.toml "${CLEANROOM}/pyproject.toml"
 	cp -R {{provider_dir}}/src "${CLEANROOM}/src"
 	cp -R {{provider_dir}}/tests "${CLEANROOM}/tests"
+	cp -R {{provider_dir}}/examples "${CLEANROOM}/examples"
 	cp scripts/qualify_provider_types.py "${CLEANROOM}/qualify_provider_types.py"
 	cd "${CLEANROOM}"
 	export PATH="${CLEANROOM}/venv/bin:${PATH}"
@@ -248,6 +250,7 @@ api-reference:
 [group('docs')]
 docs: api-reference figures-check
 	{{run}} mkdocs build --verbose --strict
+	{{run}} python scripts/check_api_reference.py
 
 # Verify generated vignette inputs and export identity; no plotting dependency.
 figures-check:

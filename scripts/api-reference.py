@@ -4,6 +4,7 @@
 # ///
 """Generate API reference documentation for op_system."""
 
+import json
 from pathlib import Path
 
 
@@ -195,6 +196,56 @@ def main() -> None:
     # Find all public packages and modules
     generated_docs = []
     generate_api_index_doc(output_dir)
+    provider = output_dir / "provider.md"
+    provider.write_text(
+        "# Separate GPL provider reference\n\n"
+        "These development interfaces belong to flepimop2-op_system, not the "
+        "standalone MIT core. Install the exact matching released provider/core "
+        "pair; development documentation may describe unreleased changes.\n\n"
+        "::: flepimop2.system.op_system\n\n"
+        "::: flepimop2.parameter.sparse_table\n\n"
+        + (Path(__file__).with_name("api_reference_notes") / "provider.md").read_text()
+    )
+    generated_docs.append("provider")
+    inventory = json.loads((repo_root / "scripts/api_inventory.json").read_text())
+    rows = [
+        "# Public API and example inventory",
+        "",
+        (
+            "This development inventory lists explicit exports, directly owned methods "
+            "and returned-record fields. Typing interfaces use concrete "
+            "implementations; optional/compiler/provider boundaries are explicit. "
+            "Inherited framework utilities retain upstream contracts. See the "
+            "[coverage policy](../development/api-coverage.md)."
+        ),
+        "",
+        "| Import | Scope | Owned methods | Fields / owned configuration | Workflows |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for entry in inventory["entries"]:
+        page, anchor = entry["reference"].split("#")
+        target = (
+            page.removeprefix("api-reference/").removesuffix("/index.html")
+            + ".md#"
+            + anchor
+        )
+        workflows = ", ".join(
+            f"[{Path(path).stem}](../{path.removeprefix('docs/')})"
+            if path.startswith("docs/")
+            else f"Source: {path}"
+            for path in entry["workflows"]
+        )
+        rows.append(
+            f"| [{entry['import']}]({target}) | {entry['scope']} | "
+            + ", ".join(entry["owned_methods"])
+            + " | "
+            + ", ".join(entry["fields"])
+            + " | "
+            + workflows
+            + " |"
+        )
+    (output_dir / "inventory.md").write_text("\n".join(rows) + "\n")
+    generated_docs.append("inventory")
     for item in sorted(op_system_root.iterdir()):
         if item.name == "py.typed":
             continue

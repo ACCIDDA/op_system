@@ -20,8 +20,15 @@ plugins:
   - mkdocstrings:
       handlers:
         python:
+          paths:
+            - src
+            - flepimop2-op_system/src
           options:
             docstring_style: google
+            filters:
+              - '!^_'
+            inherited_members:
+              - observables_ir
             show_source: true
             show_root_heading: true
             show_root_full_path: false
@@ -93,6 +100,7 @@ nav:
       - Execution Roadmap: development/execution-roadmap.md
       - Contributing: development/contributing.md
       - Coverage Audit: development/coverage-audit.md
+      - Public API coverage: development/api-coverage.md
       - Cache Lifetimes: development/cache-lifetimes.md
       - Code Style: development/code-style.md
       - Creating A Release: development/creating-a-release.md
@@ -108,10 +116,12 @@ nav:
       - Gauges: api-reference/gauges.md
       - Identity: api-reference/identity.md
       - Impulses: api-reference/impulses.md
+      - Inventory: api-reference/inventory.md
       - Latex: api-reference/latex.md
       - Numba: api-reference/numba.md
       - Observables: api-reference/observables.md
       - Portable: api-reference/portable.md
+      - Provider: api-reference/provider.md
       - Qualification: api-reference/qualification.md
       - Specs: api-reference/specs.md
       - Symbolic: api-reference/symbolic.md

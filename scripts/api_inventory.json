@@ -1,0 +1,3601 @@
+{
+  "schema_version": 1,
+  "surface_rule": "Explicit __all__; otherwise owned public classes/functions/assignments. Imported implementation dependencies are not supported exports. Public methods/properties inherited from another op_system class are included; inherited upstream utilities and generated tuple/dataclass machinery are excluded. Public record fields are included.",
+  "entries": [
+    {
+      "import": "op_system.AXIS_KERNEL_FORMS",
+      "reference": "api-reference/op-system/index.html#op_system.AXIS_KERNEL_FORMS",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.DEFAULT_ARRAY_BACKEND",
+      "reference": "api-reference/op-system/index.html#op_system.DEFAULT_ARRAY_BACKEND",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.EXPERIMENTAL_FEATURES",
+      "reference": "api-reference/op-system/index.html#op_system.EXPERIMENTAL_FEATURES",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.JUMP_INTEGRAL_BOUNDARIES",
+      "reference": "api-reference/op-system/index.html#op_system.JUMP_INTEGRAL_BOUNDARIES",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.JUMP_INTEGRAL_DIRECTIONS",
+      "reference": "api-reference/op-system/index.html#op_system.JUMP_INTEGRAL_DIRECTIONS",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.JUMP_INTEGRAL_FORMS",
+      "reference": "api-reference/op-system/index.html#op_system.JUMP_INTEGRAL_FORMS",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.SUPPORTED_RHS_KINDS",
+      "reference": "api-reference/op-system/index.html#op_system.SUPPORTED_RHS_KINDS",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.Array",
+      "reference": "api-reference/op-system/index.html#op_system.Array",
+      "fields": [],
+      "owned_methods": [
+        "shape",
+        "dtype",
+        "item"
+      ],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.AxisDeclaration",
+      "reference": "api-reference/op-system/index.html#op_system.AxisDeclaration",
+      "fields": [
+        "units",
+        "measure"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.AxisMeasure",
+      "reference": "api-reference/op-system/index.html#op_system.AxisMeasure",
+      "fields": [
+        "kind",
+        "weights",
+        "units"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.BalanceCoverageGap",
+      "reference": "api-reference/op-system/index.html#op_system.BalanceCoverageGap",
+      "fields": [
+        "origin",
+        "reason",
+        "name",
+        "reaction_gap"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.BlockAxisInfo",
+      "reference": "api-reference/op-system/index.html#op_system.BlockAxisInfo",
+      "fields": [
+        "name",
+        "size",
+        "state_axis_pos",
+        "param_axis_pos"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.BlockStructure",
+      "reference": "api-reference/op-system/index.html#op_system.BlockStructure",
+      "fields": [
+        "name",
+        "size",
+        "state_axis_positions",
+        "parameter_axis_positions"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/dependency-structure.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.BodyEvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.BodyEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.CompiledImpulse",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledImpulse",
+      "fields": [
+        "time",
+        "updates",
+        "parameter_axes",
+        "parameter_shapes",
+        "eval_fn",
+        "pytree_eval_fn"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.CompiledObservable",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledObservable",
+      "fields": [
+        "definition",
+        "output_shape",
+        "coordinates",
+        "state_dependencies",
+        "parameter_shapes",
+        "time_dependent",
+        "measure_requirements",
+        "eval_fn",
+        "pytree_eval_fn"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.CompiledReactant",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledReactant",
+      "fields": [
+        "state_base",
+        "state_axes",
+        "full_axes",
+        "pinned",
+        "order"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.CompiledReaction",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledReaction",
+      "fields": [
+        "name",
+        "from_base",
+        "from_axes",
+        "full_axes",
+        "to_base",
+        "to_axes",
+        "sum_axes",
+        "pinned",
+        "from_pinned",
+        "propensity_fn",
+        "reactants",
+        "reactants_complete",
+        "offsets",
+        "to_full_axes",
+        "routed_axes",
+        "dependencies",
+        "propensity_order",
+        "dependencies_complete",
+        "resolved_propensity_fn",
+        "time_varying_params",
+        "independent_axes",
+        "uses_time"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.CompiledRhs",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledRhs",
+      "fields": [
+        "state_names",
+        "param_names",
+        "eval_fn",
+        "meta",
+        "operators",
+        "factorize_axes",
+        "block_axes",
+        "pytree_eval_fn",
+        "template_shapes",
+        "block_pytree_eval_fn",
+        "block_template_shapes",
+        "history_requirements",
+        "history_eval_fn",
+        "body_eval_fn",
+        "block_history_eval_fn",
+        "block_body_eval_fn",
+        "reactions",
+        "reaction_gaps",
+        "param_meta",
+        "state_meta",
+        "axis_meta",
+        "observables",
+        "gauges",
+        "gauge_fix",
+        "impulses"
+      ],
+      "owned_methods": [
+        "impulse_times",
+        "coordinate_view",
+        "bind"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.CoordinateResult",
+      "reference": "api-reference/op-system/index.html#op_system.CoordinateResult",
+      "fields": [
+        "state",
+        "valid"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/log-state-coordinates.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.DependencyRows",
+      "reference": "api-reference/op-system/index.html#op_system.DependencyRows",
+      "fields": [
+        "output_names",
+        "output_shapes",
+        "input_names",
+        "rows",
+        "time_dependent"
+      ],
+      "owned_methods": [
+        "edge_count",
+        "to_dict"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/dependency-structure.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.DependencyStructure",
+      "reference": "api-reference/op-system/index.html#op_system.DependencyStructure",
+      "fields": [
+        "model",
+        "status",
+        "reasons",
+        "state",
+        "parameters",
+        "observable_state",
+        "observable_parameters",
+        "parameter_axes",
+        "block_axes",
+        "limits"
+      ],
+      "owned_methods": [
+        "to_json"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/dependency-structure.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.DerivativeValues",
+      "reference": "api-reference/op-system/index.html#op_system.DerivativeValues",
+      "fields": [
+        "state",
+        "parameters",
+        "observable_state",
+        "observable_parameters"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.DiagramTransition",
+      "reference": "api-reference/op-system/index.html#op_system.DiagramTransition",
+      "fields": [
+        "source",
+        "target",
+        "rate",
+        "name",
+        "rate_kind"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/transition-diagrams.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.EvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.EvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.ExprRhs",
+      "reference": "api-reference/op-system/index.html#op_system.ExprRhs",
+      "fields": [
+        "state_names",
+        "equations",
+        "aliases",
+        "param_names",
+        "all_symbols",
+        "meta",
+        "state_templates",
+        "shaped_params",
+        "time_varying_params",
+        "aliases_ir",
+        "equations_ir",
+        "aliases_ir_reduce",
+        "equations_ir_reduce",
+        "alias_templates"
+      ],
+      "owned_methods": [
+        "observables_ir"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ExpressionString",
+      "reference": "api-reference/op-system/index.html#op_system.ExpressionString",
+      "fields": [
+        "source",
+        "ast",
+        "names"
+      ],
+      "owned_methods": [
+        "as_ir",
+        "as_lowered_ir"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.GaugeCoordinates",
+      "reference": "api-reference/op-system/index.html#op_system.GaugeCoordinates",
+      "fields": [
+        "state",
+        "parameters",
+        "log_scales",
+        "valid"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.GaugeFixMap",
+      "reference": "api-reference/op-system/index.html#op_system.GaugeFixMap",
+      "fields": [
+        "fixed_values",
+        "generators",
+        "state_weights",
+        "inverse_anchor_matrix"
+      ],
+      "owned_methods": [
+        "encode",
+        "decode"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.GaugeInfo",
+      "reference": "api-reference/op-system/index.html#op_system.GaugeInfo",
+      "fields": [
+        "declared",
+        "detected",
+        "generators",
+        "rank",
+        "parameter_rank",
+        "parameter_names",
+        "invariant_coordinates",
+        "verification",
+        "detection_requested"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.GaugeVerification",
+      "reference": "api-reference/op-system/index.html#op_system.GaugeVerification",
+      "fields": [
+        "seed",
+        "n_probes",
+        "scales",
+        "rtol",
+        "atol",
+        "max_absolute_error",
+        "observables",
+        "structural"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.HistoryProvider",
+      "reference": "api-reference/op-system/index.html#op_system.HistoryProvider",
+      "fields": [],
+      "owned_methods": [
+        "query"
+      ],
+      "scope": "typing",
+      "workflows": [
+        "README.md"
+      ],
+      "execution": "tests/op_system/test_documentation.py::test_readme_history_provider_example_is_executable",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.IRRecord",
+      "reference": "api-reference/op-system/index.html#op_system.IRRecord",
+      "fields": [
+        "type_name",
+        "fields"
+      ],
+      "owned_methods": [
+        "field"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.IdentifierString",
+      "reference": "api-reference/op-system/index.html#op_system.IdentifierString",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.ImpulseUpdate",
+      "reference": "api-reference/op-system/index.html#op_system.ImpulseUpdate",
+      "fields": [
+        "target",
+        "operation",
+        "expression"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.InvariantCheck",
+      "reference": "api-reference/op-system/index.html#op_system.InvariantCheck",
+      "fields": [
+        "name",
+        "callback",
+        "condition",
+        "atol"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.InvariantCoordinate",
+      "reference": "api-reference/op-system/index.html#op_system.InvariantCoordinate",
+      "fields": [
+        "exponents"
+      ],
+      "owned_methods": [
+        "evaluate"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "src/op_system/gauges.py::InvariantCoordinate.evaluate doctest and existing gauge source example",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.JuliaExport",
+      "reference": "api-reference/op-system/index.html#op_system.JuliaExport",
+      "fields": [
+        "model",
+        "state_names",
+        "parameter_names",
+        "observable_names",
+        "code",
+        "rational",
+        "emitter_schema_version"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.LatexEquation",
+      "reference": "api-reference/op-system/index.html#op_system.LatexEquation",
+      "fields": [
+        "name",
+        "kind",
+        "left",
+        "right"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latex-export.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.LatexExport",
+      "reference": "api-reference/op-system/index.html#op_system.LatexExport",
+      "fields": [
+        "model",
+        "equations",
+        "symbols",
+        "gauge_actions",
+        "latex",
+        "coordinate_system",
+        "coordinate_definitions",
+        "gauge_anchors"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latex-export.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.LatexSymbol",
+      "reference": "api-reference/op-system/index.html#op_system.LatexSymbol",
+      "fields": [
+        "name",
+        "symbol",
+        "kind",
+        "units",
+        "description",
+        "scale"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latex-export.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.NativeStateActions",
+      "reference": "api-reference/op-system/index.html#op_system.NativeStateActions",
+      "fields": [
+        "model",
+        "backend",
+        "observable",
+        "state_names",
+        "parameter_names",
+        "output_shape"
+      ],
+      "owned_methods": [
+        "jvp",
+        "vjp"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/native-actions.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.NormalizedRhs",
+      "reference": "api-reference/op-system/index.html#op_system.NormalizedRhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.ObservableDefinition",
+      "reference": "api-reference/op-system/index.html#op_system.ObservableDefinition",
+      "fields": [
+        "name",
+        "expression",
+        "axes",
+        "reduction",
+        "units",
+        "description"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ObservableEvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.ObservableEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.ObservablePytreeEvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.ObservablePytreeEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.ObservableReduction",
+      "reference": "api-reference/op-system/index.html#op_system.ObservableReduction",
+      "fields": [
+        "kind",
+        "axes"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.OperatorDescriptor",
+      "reference": "api-reference/op-system/index.html#op_system.OperatorDescriptor",
+      "fields": [
+        "axis",
+        "kind",
+        "bc",
+        "velocity",
+        "rate",
+        "kernel",
+        "name",
+        "apply_to",
+        "direction"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ParameterDeclaration",
+      "reference": "api-reference/op-system/index.html#op_system.ParameterDeclaration",
+      "fields": [
+        "support",
+        "units",
+        "description",
+        "fixed"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ParameterSupport",
+      "reference": "api-reference/op-system/index.html#op_system.ParameterSupport",
+      "fields": [
+        "kind",
+        "lower",
+        "upper"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.PortableIR",
+      "reference": "api-reference/op-system/index.html#op_system.PortableIR",
+      "fields": [
+        "manifest",
+        "identity"
+      ],
+      "owned_methods": [
+        "decode",
+        "to_json",
+        "from_json"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.PytreeEvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.PytreeEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.QualificationConfig",
+      "reference": "api-reference/op-system/index.html#op_system.QualificationConfig",
+      "fields": [
+        "rtol",
+        "atol",
+        "derivative_step",
+        "derivative_rtol",
+        "derivative_atol"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.QualificationFixture",
+      "reference": "api-reference/op-system/index.html#op_system.QualificationFixture",
+      "fields": [
+        "name",
+        "state",
+        "params",
+        "time",
+        "direction"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.QualificationReport",
+      "reference": "api-reference/op-system/index.html#op_system.QualificationReport",
+      "fields": [
+        "fixtures"
+      ],
+      "owned_methods": [
+        "ok",
+        "to_dict"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ReactionBalanceLaw",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionBalanceLaw",
+      "fields": [
+        "name",
+        "coefficients",
+        "reaction_names",
+        "sources",
+        "assumptions",
+        "origin"
+      ],
+      "owned_methods": [
+        "closed"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ReactionBalanceReport",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionBalanceReport",
+      "fields": [
+        "state_names",
+        "laws",
+        "coverage_gaps",
+        "state_meta",
+        "axis_meta",
+        "assumptions",
+        "scope"
+      ],
+      "owned_methods": [
+        "fully_covered"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ReactionBalanceSource",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionBalanceSource",
+      "fields": [
+        "reaction_name",
+        "coefficient",
+        "target_state"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ReactionGap",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionGap",
+      "fields": [
+        "origin",
+        "name",
+        "source",
+        "target",
+        "reason"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ReactionPropensityFn",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionPropensityFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.ScalingGauge",
+      "reference": "api-reference/op-system/index.html#op_system.ScalingGauge",
+      "fields": [
+        "name",
+        "states",
+        "parameters"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ShapeGroup",
+      "reference": "api-reference/op-system/index.html#op_system.ShapeGroup",
+      "fields": [
+        "cells",
+        "example_cell",
+        "example_expression"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.StateCoordinateView",
+      "reference": "api-reference/op-system/index.html#op_system.StateCoordinateView",
+      "fields": [
+        "natural",
+        "log_indices",
+        "log_bases",
+        "eval_fn",
+        "pytree_eval_fn",
+        "block_pytree_eval_fn",
+        "observables"
+      ],
+      "owned_methods": [
+        "state_names",
+        "param_names",
+        "encode_native",
+        "encode",
+        "decode_native",
+        "decode",
+        "decode_checked",
+        "encode_pytree_native",
+        "decode_pytree_native",
+        "bind"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/log-state-coordinates.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.StateDeclaration",
+      "reference": "api-reference/op-system/index.html#op_system.StateDeclaration",
+      "fields": [
+        "representation",
+        "units",
+        "description",
+        "measure_axes",
+        "scale"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.StateDict",
+      "reference": "api-reference/op-system/index.html#op_system.StateDict",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.StateString",
+      "reference": "api-reference/op-system/index.html#op_system.StateString",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.StructuralModelIdentity",
+      "reference": "api-reference/op-system/index.html#op_system.StructuralModelIdentity",
+      "fields": [
+        "schema_version",
+        "digest"
+      ],
+      "owned_methods": [
+        "from_compiled",
+        "to_json",
+        "from_json"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/structural-identity.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.SymbolicDerivatives",
+      "reference": "api-reference/op-system/index.html#op_system.SymbolicDerivatives",
+      "fields": [
+        "model",
+        "state_names",
+        "parameter_names",
+        "observable_names",
+        "expressions",
+        "state_dependencies",
+        "block_axes"
+      ],
+      "owned_methods": [
+        "evaluate",
+        "jvp",
+        "vjp"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.TransitionDiagram",
+      "reference": "api-reference/op-system/index.html#op_system.TransitionDiagram",
+      "fields": [
+        "states",
+        "transitions",
+        "structure_digest",
+        "dot"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/transition-diagrams.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.TransitionsRhs",
+      "reference": "api-reference/op-system/index.html#op_system.TransitionsRhs",
+      "fields": [
+        "state_names",
+        "equations",
+        "aliases",
+        "param_names",
+        "all_symbols",
+        "meta",
+        "state_templates",
+        "shaped_params",
+        "time_varying_params",
+        "aliases_ir",
+        "equations_ir",
+        "aliases_ir_reduce",
+        "equations_ir_reduce",
+        "alias_templates",
+        "reactions_ir",
+        "reaction_gaps_ir"
+      ],
+      "owned_methods": [
+        "observables_ir"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.ValidationReport",
+      "reference": "api-reference/op-system/index.html#op_system.ValidationReport",
+      "fields": [
+        "stages",
+        "errors",
+        "cost",
+        "parameters",
+        "shape_groups",
+        "gauges"
+      ],
+      "owned_methods": [
+        "ok"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.__version__",
+      "reference": "api-reference/op-system/index.html#op_system.__version__",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.array_namespace",
+      "reference": "api-reference/op-system/index.html#op_system.array_namespace",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.axis_kernel_generator_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.axis_kernel_generator_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.axis_kernel_redistribute",
+      "reference": "api-reference/op-system/index.html#op_system.axis_kernel_redistribute",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.compile_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.compile_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.compile_spec",
+      "reference": "api-reference/op-system/index.html#op_system.compile_spec",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.dependency_structure",
+      "reference": "api-reference/op-system/index.html#op_system.dependency_structure",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/dependency-structure.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.export_ir",
+      "reference": "api-reference/op-system/index.html#op_system.export_ir",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.export_julia",
+      "reference": "api-reference/op-system/index.html#op_system.export_julia",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.export_latex",
+      "reference": "api-reference/op-system/index.html#op_system.export_latex",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latex-export.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.export_transition_diagram",
+      "reference": "api-reference/op-system/index.html#op_system.export_transition_diagram",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/transition-diagrams.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.julia_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.julia_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.jump_integral_generator",
+      "reference": "api-reference/op-system/index.html#op_system.jump_integral_generator",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.jump_integral_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.jump_integral_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.normalize_expr_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.normalize_expr_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.normalize_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.normalize_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.normalize_transitions_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.normalize_transitions_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualify_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.qualify_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.reaction_balances",
+      "reference": "api-reference/op-system/index.html#op_system.reaction_balances",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.state_actions",
+      "reference": "api-reference/op-system/index.html#op_system.state_actions",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/native-actions.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.structural_model_json",
+      "reference": "api-reference/op-system/index.html#op_system.structural_model_json",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/structural-identity.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.symbolic_derivatives",
+      "reference": "api-reference/op-system/index.html#op_system.symbolic_derivatives",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.validate_axis_kernel_matrix",
+      "reference": "api-reference/op-system/index.html#op_system.validate_axis_kernel_matrix",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.validate_jump_integral_kernel",
+      "reference": "api-reference/op-system/index.html#op_system.validate_jump_integral_kernel",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.validate_spec",
+      "reference": "api-reference/op-system/index.html#op_system.validate_spec",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/operators.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.actions.NativeStateActions",
+      "reference": "api-reference/op-system/index.html#op_system.NativeStateActions",
+      "fields": [
+        "model",
+        "backend",
+        "observable",
+        "state_names",
+        "parameter_names",
+        "output_shape"
+      ],
+      "owned_methods": [
+        "jvp",
+        "vjp"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/native-actions.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.actions.state_actions",
+      "reference": "api-reference/op-system/index.html#op_system.state_actions",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/native-actions.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.balances.BalanceCoverageGap",
+      "reference": "api-reference/op-system/index.html#op_system.BalanceCoverageGap",
+      "fields": [
+        "origin",
+        "reason",
+        "name",
+        "reaction_gap"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.balances.ReactionBalanceSource",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionBalanceSource",
+      "fields": [
+        "reaction_name",
+        "coefficient",
+        "target_state"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.balances.ReactionBalanceLaw",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionBalanceLaw",
+      "fields": [
+        "name",
+        "coefficients",
+        "reaction_names",
+        "sources",
+        "assumptions",
+        "origin"
+      ],
+      "owned_methods": [
+        "closed"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.balances.ReactionBalanceReport",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionBalanceReport",
+      "fields": [
+        "state_names",
+        "laws",
+        "coverage_gaps",
+        "state_meta",
+        "axis_meta",
+        "assumptions",
+        "scope"
+      ],
+      "owned_methods": [
+        "fully_covered"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.balances.reaction_balances",
+      "reference": "api-reference/op-system/index.html#op_system.reaction_balances",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/reaction-balances.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.compile.EvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.EvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.compile.PytreeEvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.PytreeEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.compile.ReactionPropensityFn",
+      "reference": "api-reference/op-system/index.html#op_system.ReactionPropensityFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.compile.HistoryEvalFn",
+      "reference": "api-reference/compile/index.html#op_system.compile.HistoryEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.compile.BodyEvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.BodyEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.compile.CompiledReactant",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledReactant",
+      "fields": [
+        "state_base",
+        "state_axes",
+        "full_axes",
+        "pinned",
+        "order"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.compile.CompiledReaction",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledReaction",
+      "fields": [
+        "name",
+        "from_base",
+        "from_axes",
+        "full_axes",
+        "to_base",
+        "to_axes",
+        "sum_axes",
+        "pinned",
+        "from_pinned",
+        "propensity_fn",
+        "reactants",
+        "reactants_complete",
+        "offsets",
+        "to_full_axes",
+        "routed_axes",
+        "dependencies",
+        "propensity_order",
+        "dependencies_complete",
+        "resolved_propensity_fn",
+        "time_varying_params",
+        "independent_axes",
+        "uses_time"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.compile.CompiledRhs",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledRhs",
+      "fields": [
+        "state_names",
+        "param_names",
+        "eval_fn",
+        "meta",
+        "operators",
+        "factorize_axes",
+        "block_axes",
+        "pytree_eval_fn",
+        "template_shapes",
+        "block_pytree_eval_fn",
+        "block_template_shapes",
+        "history_requirements",
+        "history_eval_fn",
+        "body_eval_fn",
+        "block_history_eval_fn",
+        "block_body_eval_fn",
+        "reactions",
+        "reaction_gaps",
+        "param_meta",
+        "state_meta",
+        "axis_meta",
+        "observables",
+        "gauges",
+        "gauge_fix",
+        "impulses"
+      ],
+      "owned_methods": [
+        "impulse_times",
+        "coordinate_view",
+        "bind"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.compile.compile_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.compile_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.compile.Float64Array",
+      "reference": "api-reference/compile/index.html#op_system.compile.Float64Array",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.compile.StateDict",
+      "reference": "api-reference/op-system/index.html#op_system.StateDict",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/time-indexed-parameters.md",
+        "docs/guides/impulses.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.coordinates.CoordinateResult",
+      "reference": "api-reference/op-system/index.html#op_system.CoordinateResult",
+      "fields": [
+        "state",
+        "valid"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/log-state-coordinates.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.coordinates.StateCoordinateView",
+      "reference": "api-reference/op-system/index.html#op_system.StateCoordinateView",
+      "fields": [
+        "natural",
+        "log_indices",
+        "log_bases",
+        "eval_fn",
+        "pytree_eval_fn",
+        "block_pytree_eval_fn",
+        "observables"
+      ],
+      "owned_methods": [
+        "state_names",
+        "param_names",
+        "encode_native",
+        "encode",
+        "decode_native",
+        "decode",
+        "decode_checked",
+        "encode_pytree_native",
+        "decode_pytree_native",
+        "bind"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/log-state-coordinates.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.dependencies.BlockStructure",
+      "reference": "api-reference/op-system/index.html#op_system.BlockStructure",
+      "fields": [
+        "name",
+        "size",
+        "state_axis_positions",
+        "parameter_axis_positions"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/dependency-structure.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.dependencies.DependencyRows",
+      "reference": "api-reference/op-system/index.html#op_system.DependencyRows",
+      "fields": [
+        "output_names",
+        "output_shapes",
+        "input_names",
+        "rows",
+        "time_dependent"
+      ],
+      "owned_methods": [
+        "edge_count",
+        "to_dict"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/dependency-structure.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.dependencies.DependencyStructure",
+      "reference": "api-reference/op-system/index.html#op_system.DependencyStructure",
+      "fields": [
+        "model",
+        "status",
+        "reasons",
+        "state",
+        "parameters",
+        "observable_state",
+        "observable_parameters",
+        "parameter_axes",
+        "block_axes",
+        "limits"
+      ],
+      "owned_methods": [
+        "to_json"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/dependency-structure.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.dependencies.dependency_structure",
+      "reference": "api-reference/op-system/index.html#op_system.dependency_structure",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/dependency-structure.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.diagram.DiagramTransition",
+      "reference": "api-reference/op-system/index.html#op_system.DiagramTransition",
+      "fields": [
+        "source",
+        "target",
+        "rate",
+        "name",
+        "rate_kind"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/transition-diagrams.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.diagram.TransitionDiagram",
+      "reference": "api-reference/op-system/index.html#op_system.TransitionDiagram",
+      "fields": [
+        "states",
+        "transitions",
+        "structure_digest",
+        "dot"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/transition-diagrams.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.diagram.export_transition_diagram",
+      "reference": "api-reference/op-system/index.html#op_system.export_transition_diagram",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/transition-diagrams.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.gauges.GaugeCoordinates",
+      "reference": "api-reference/op-system/index.html#op_system.GaugeCoordinates",
+      "fields": [
+        "state",
+        "parameters",
+        "log_scales",
+        "valid"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.gauges.GaugeFixMap",
+      "reference": "api-reference/op-system/index.html#op_system.GaugeFixMap",
+      "fields": [
+        "fixed_values",
+        "generators",
+        "state_weights",
+        "inverse_anchor_matrix"
+      ],
+      "owned_methods": [
+        "encode",
+        "decode"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.gauges.GaugeInfo",
+      "reference": "api-reference/op-system/index.html#op_system.GaugeInfo",
+      "fields": [
+        "declared",
+        "detected",
+        "generators",
+        "rank",
+        "parameter_rank",
+        "parameter_names",
+        "invariant_coordinates",
+        "verification",
+        "detection_requested"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.gauges.GaugeVerification",
+      "reference": "api-reference/op-system/index.html#op_system.GaugeVerification",
+      "fields": [
+        "seed",
+        "n_probes",
+        "scales",
+        "rtol",
+        "atol",
+        "max_absolute_error",
+        "observables",
+        "structural"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.gauges.InvariantCoordinate",
+      "reference": "api-reference/op-system/index.html#op_system.InvariantCoordinate",
+      "fields": [
+        "exponents"
+      ],
+      "owned_methods": [
+        "evaluate"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "src/op_system/gauges.py::InvariantCoordinate.evaluate doctest and existing gauge source example",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.gauges.ScalingGauge",
+      "reference": "api-reference/op-system/index.html#op_system.ScalingGauge",
+      "fields": [
+        "name",
+        "states",
+        "parameters"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/scaling-gauges.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.identity.StructuralModelIdentity",
+      "reference": "api-reference/op-system/index.html#op_system.StructuralModelIdentity",
+      "fields": [
+        "schema_version",
+        "digest"
+      ],
+      "owned_methods": [
+        "from_compiled",
+        "to_json",
+        "from_json"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/structural-identity.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.identity.structural_model_json",
+      "reference": "api-reference/op-system/index.html#op_system.structural_model_json",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/structural-identity.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.impulses.CompiledImpulse",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledImpulse",
+      "fields": [
+        "time",
+        "updates",
+        "parameter_axes",
+        "parameter_shapes",
+        "eval_fn",
+        "pytree_eval_fn"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.impulses.ImpulseUpdate",
+      "reference": "api-reference/op-system/index.html#op_system.ImpulseUpdate",
+      "fields": [
+        "target",
+        "operation",
+        "expression"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/impulses.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.latex.LatexEquation",
+      "reference": "api-reference/op-system/index.html#op_system.LatexEquation",
+      "fields": [
+        "name",
+        "kind",
+        "left",
+        "right"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latex-export.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.latex.LatexSymbol",
+      "reference": "api-reference/op-system/index.html#op_system.LatexSymbol",
+      "fields": [
+        "name",
+        "symbol",
+        "kind",
+        "units",
+        "description",
+        "scale"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latex-export.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.latex.LatexExport",
+      "reference": "api-reference/op-system/index.html#op_system.LatexExport",
+      "fields": [
+        "model",
+        "equations",
+        "symbols",
+        "gauge_actions",
+        "latex",
+        "coordinate_system",
+        "coordinate_definitions",
+        "gauge_anchors"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latex-export.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.latex.export_latex",
+      "reference": "api-reference/op-system/index.html#op_system.export_latex",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latex-export.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.numba.BufferLayout",
+      "reference": "api-reference/numba/index.html#op_system.numba.BufferLayout",
+      "fields": [
+        "name",
+        "shape",
+        "offset"
+      ],
+      "owned_methods": [
+        "size"
+      ],
+      "scope": "numba",
+      "workflows": [
+        "docs/guides/numba.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.numba.CompilationSeconds",
+      "reference": "api-reference/numba/index.html#op_system.numba.CompilationSeconds",
+      "fields": [
+        "generation",
+        "optional_import",
+        "native_compilation"
+      ],
+      "owned_methods": [],
+      "scope": "numba",
+      "workflows": [
+        "docs/guides/numba.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.numba.NumbaRhs",
+      "reference": "api-reference/numba/index.html#op_system.numba.NumbaRhs",
+      "fields": [
+        "model",
+        "dtype",
+        "state_names",
+        "state_layout",
+        "parameter_layout",
+        "source",
+        "compilation_seconds",
+        "kernel"
+      ],
+      "owned_methods": [
+        "pack_state",
+        "pack_parameters",
+        "evaluate"
+      ],
+      "scope": "numba",
+      "workflows": [
+        "docs/guides/numba.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.numba.compile_numba",
+      "reference": "api-reference/numba/index.html#op_system.numba.compile_numba",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "numba",
+      "workflows": [
+        "docs/guides/numba.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.observables.CompiledObservable",
+      "reference": "api-reference/op-system/index.html#op_system.CompiledObservable",
+      "fields": [
+        "definition",
+        "output_shape",
+        "coordinates",
+        "state_dependencies",
+        "parameter_shapes",
+        "time_dependent",
+        "measure_requirements",
+        "eval_fn",
+        "pytree_eval_fn"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latent-observables.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.observables.ObservableDefinition",
+      "reference": "api-reference/op-system/index.html#op_system.ObservableDefinition",
+      "fields": [
+        "name",
+        "expression",
+        "axes",
+        "reduction",
+        "units",
+        "description"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latent-observables.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.observables.ObservableEvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.ObservableEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/latent-observables.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.observables.ObservablePytreeEvalFn",
+      "reference": "api-reference/op-system/index.html#op_system.ObservablePytreeEvalFn",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/latent-observables.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.observables.ObservableReduction",
+      "reference": "api-reference/op-system/index.html#op_system.ObservableReduction",
+      "fields": [
+        "kind",
+        "axes"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/latent-observables.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.portable.IRRecord",
+      "reference": "api-reference/op-system/index.html#op_system.IRRecord",
+      "fields": [
+        "type_name",
+        "fields"
+      ],
+      "owned_methods": [
+        "field"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.portable.PortableIR",
+      "reference": "api-reference/op-system/index.html#op_system.PortableIR",
+      "fields": [
+        "manifest",
+        "identity"
+      ],
+      "owned_methods": [
+        "decode",
+        "to_json",
+        "from_json"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.portable.export_ir",
+      "reference": "api-reference/op-system/index.html#op_system.export_ir",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualification.ArrayComparison",
+      "reference": "api-reference/qualification/index.html#op_system.qualification.ArrayComparison",
+      "fields": [
+        "state",
+        "shape",
+        "reference_shape",
+        "input_dtype",
+        "output_dtype",
+        "reference_dtype",
+        "finite",
+        "passed",
+        "max_abs_error",
+        "max_relative_error",
+        "errors"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualification.FixtureQualification",
+      "reference": "api-reference/qualification/index.html#op_system.qualification.FixtureQualification",
+      "fields": [
+        "fixture",
+        "evaluator",
+        "backend",
+        "time",
+        "rtol",
+        "atol",
+        "arrays",
+        "invariants",
+        "derivative",
+        "errors"
+      ],
+      "owned_methods": [
+        "ok"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualification.InvariantCheck",
+      "reference": "api-reference/op-system/index.html#op_system.InvariantCheck",
+      "fields": [
+        "name",
+        "callback",
+        "condition",
+        "atol"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualification.NumericalCheck",
+      "reference": "api-reference/qualification/index.html#op_system.qualification.NumericalCheck",
+      "fields": [
+        "name",
+        "passed",
+        "max_abs_error",
+        "errors",
+        "condition",
+        "rtol",
+        "atol",
+        "step"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualification.QualificationConfig",
+      "reference": "api-reference/op-system/index.html#op_system.QualificationConfig",
+      "fields": [
+        "rtol",
+        "atol",
+        "derivative_step",
+        "derivative_rtol",
+        "derivative_atol"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualification.QualificationFixture",
+      "reference": "api-reference/op-system/index.html#op_system.QualificationFixture",
+      "fields": [
+        "name",
+        "state",
+        "params",
+        "time",
+        "direction"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualification.QualificationReport",
+      "reference": "api-reference/op-system/index.html#op_system.QualificationReport",
+      "fields": [
+        "fixtures"
+      ],
+      "owned_methods": [
+        "ok",
+        "to_dict"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.qualification.qualify_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.qualify_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/numerical-qualification.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.AxisDeclaration",
+      "reference": "api-reference/op-system/index.html#op_system.AxisDeclaration",
+      "fields": [
+        "units",
+        "measure"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.AxisMeasure",
+      "reference": "api-reference/op-system/index.html#op_system.AxisMeasure",
+      "fields": [
+        "kind",
+        "weights",
+        "units"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.ExprRhs",
+      "reference": "api-reference/op-system/index.html#op_system.ExprRhs",
+      "fields": [
+        "state_names",
+        "equations",
+        "aliases",
+        "param_names",
+        "all_symbols",
+        "meta",
+        "state_templates",
+        "shaped_params",
+        "time_varying_params",
+        "aliases_ir",
+        "equations_ir",
+        "aliases_ir_reduce",
+        "equations_ir_reduce",
+        "alias_templates"
+      ],
+      "owned_methods": [
+        "observables_ir"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.ExpressionString",
+      "reference": "api-reference/op-system/index.html#op_system.ExpressionString",
+      "fields": [
+        "source",
+        "ast",
+        "names"
+      ],
+      "owned_methods": [
+        "as_ir",
+        "as_lowered_ir"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.NormalizedRhs",
+      "reference": "api-reference/op-system/index.html#op_system.NormalizedRhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py",
+        "scripts/api_reference_notes/op-system.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.specs.ObservableDefinition",
+      "reference": "api-reference/op-system/index.html#op_system.ObservableDefinition",
+      "fields": [
+        "name",
+        "expression",
+        "axes",
+        "reduction",
+        "units",
+        "description"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.ObservableReduction",
+      "reference": "api-reference/op-system/index.html#op_system.ObservableReduction",
+      "fields": [
+        "kind",
+        "axes"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.ParameterDeclaration",
+      "reference": "api-reference/op-system/index.html#op_system.ParameterDeclaration",
+      "fields": [
+        "support",
+        "units",
+        "description",
+        "fixed"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.ParameterSupport",
+      "reference": "api-reference/op-system/index.html#op_system.ParameterSupport",
+      "fields": [
+        "kind",
+        "lower",
+        "upper"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.PinnedToken",
+      "reference": "api-reference/specs/index.html#op_system.specs.PinnedToken",
+      "fields": [
+        "axis",
+        "coord"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.SelectorToken",
+      "reference": "api-reference/specs/index.html#op_system.specs.SelectorToken",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Typing contracts are exercised by concrete callback/array implementations; no protocol stub is executed."
+    },
+    {
+      "import": "op_system.specs.StateDeclaration",
+      "reference": "api-reference/op-system/index.html#op_system.StateDeclaration",
+      "fields": [
+        "representation",
+        "units",
+        "description",
+        "measure_axes",
+        "scale"
+      ],
+      "owned_methods": [
+        "from_mapping"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.StateTemplate",
+      "reference": "api-reference/specs/index.html#op_system.specs.StateTemplate",
+      "fields": [
+        "base",
+        "axes",
+        "shape",
+        "expanded_names",
+        "coord_assignments",
+        "offset"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.TransitionsRhs",
+      "reference": "api-reference/op-system/index.html#op_system.TransitionsRhs",
+      "fields": [
+        "state_names",
+        "equations",
+        "aliases",
+        "param_names",
+        "all_symbols",
+        "meta",
+        "state_templates",
+        "shaped_params",
+        "time_varying_params",
+        "aliases_ir",
+        "equations_ir",
+        "aliases_ir_reduce",
+        "equations_ir_reduce",
+        "alias_templates",
+        "reactions_ir",
+        "reaction_gaps_ir"
+      ],
+      "owned_methods": [
+        "observables_ir"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.WildcardToken",
+      "reference": "api-reference/specs/index.html#op_system.specs.WildcardToken",
+      "fields": [
+        "axis"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.normalize_expr_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.normalize_expr_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.normalize_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.normalize_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.specs.normalize_transitions_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.normalize_transitions_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "docs/guides/parameter-declarations.md",
+        "docs/guides/state-representations.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.symbolic.DerivativeValues",
+      "reference": "api-reference/op-system/index.html#op_system.DerivativeValues",
+      "fields": [
+        "state",
+        "parameters",
+        "observable_state",
+        "observable_parameters"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.symbolic.JuliaExport",
+      "reference": "api-reference/op-system/index.html#op_system.JuliaExport",
+      "fields": [
+        "model",
+        "state_names",
+        "parameter_names",
+        "observable_names",
+        "code",
+        "rational",
+        "emitter_schema_version"
+      ],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.symbolic.SymbolicDerivatives",
+      "reference": "api-reference/op-system/index.html#op_system.SymbolicDerivatives",
+      "fields": [
+        "model",
+        "state_names",
+        "parameter_names",
+        "observable_names",
+        "expressions",
+        "state_dependencies",
+        "block_axes"
+      ],
+      "owned_methods": [
+        "evaluate",
+        "jvp",
+        "vjp"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.symbolic.export_julia",
+      "reference": "api-reference/op-system/index.html#op_system.export_julia",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.symbolic.julia_rhs",
+      "reference": "api-reference/op-system/index.html#op_system.julia_rhs",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.symbolic.symbolic_derivatives",
+      "reference": "api-reference/op-system/index.html#op_system.symbolic_derivatives",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/portable-ir.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.validate.specs_from_file",
+      "reference": "api-reference/validate/index.html#op_system.validate.specs_from_file",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.validate.main",
+      "reference": "api-reference/validate/index.html#op_system.validate.main",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md",
+        "examples/public_api.py"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py; existing module doctests and guide-specific controls",
+      "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
+    },
+    {
+      "import": "op_system.compile.ScalarLike",
+      "reference": "api-reference/compile/index.html#op_system.compile.ScalarLike",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "typing",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "op_system.compile.INVALID_EXPRESSION_PREFIX",
+      "reference": "api-reference/compile/index.html#op_system.compile.INVALID_EXPRESSION_PREFIX",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "diagnostic vocabulary",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "op_system.compile.COMPILATION_FAILED_PREFIX",
+      "reference": "api-reference/compile/index.html#op_system.compile.COMPILATION_FAILED_PREFIX",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "diagnostic vocabulary",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "op_system.compile.INVALID_STATE_SHAPE_PREFIX",
+      "reference": "api-reference/compile/index.html#op_system.compile.INVALID_STATE_SHAPE_PREFIX",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "diagnostic vocabulary",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "op_system.compile.INVALID_PARAMETERS_PREFIX",
+      "reference": "api-reference/compile/index.html#op_system.compile.INVALID_PARAMETERS_PREFIX",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "diagnostic vocabulary",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "op_system.compile.UNSUPPORTED_FEATURE_PREFIX",
+      "reference": "api-reference/compile/index.html#op_system.compile.UNSUPPORTED_FEATURE_PREFIX",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "diagnostic vocabulary",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "op_system.compile.DISALLOWED_ATTRIBUTE_ACCESS",
+      "reference": "api-reference/compile/index.html#op_system.compile.DISALLOWED_ATTRIBUTE_ACCESS",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "diagnostic vocabulary",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "op_system.compile.ONLY_ATTRIBUTE_CALLS_ALLOWED",
+      "reference": "api-reference/compile/index.html#op_system.compile.ONLY_ATTRIBUTE_CALLS_ALLOWED",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "diagnostic vocabulary",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "op_system.compile.DISALLOWED_FUNCTION_CALL",
+      "reference": "api-reference/compile/index.html#op_system.compile.DISALLOWED_FUNCTION_CALL",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "diagnostic vocabulary",
+      "workflows": [
+        "scripts/api_reference_notes/compile.md"
+      ],
+      "execution": "tests/op_system/test_api_inventory.py::test_compile_reference_vocabulary",
+      "note": "Existing diagnostic strings/legacy conversion annotation; not a new runtime input or error-recovery contract."
+    },
+    {
+      "import": "flepimop2.system.op_system.OpSystemSystem",
+      "fields": [
+        "state_change",
+        "spec"
+      ],
+      "owned_methods": [
+        "model_post_init",
+        "requested_parameters",
+        "model_state"
+      ],
+      "reference": "api-reference/provider/index.html#flepimop2.system.op_system.OpSystemSystem",
+      "scope": "provider",
+      "workflows": [
+        "docs/guides/provider-campaign.md",
+        "flepimop2-op_system/examples/public_api.py"
+      ],
+      "execution": "flepimop2-op_system/tests/test_api_documentation.py",
+      "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+    },
+    {
+      "import": "flepimop2.system.op_system.__version__",
+      "fields": [],
+      "owned_methods": [],
+      "reference": "api-reference/provider/index.html#flepimop2.system.op_system.__version__",
+      "scope": "provider",
+      "workflows": [
+        "docs/guides/provider-campaign.md",
+        "flepimop2-op_system/examples/public_api.py"
+      ],
+      "execution": "flepimop2-op_system/tests/test_api_documentation.py",
+      "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+    },
+    {
+      "import": "flepimop2.parameter.sparse_table.SparseTableEntry",
+      "fields": [
+        "index",
+        "value"
+      ],
+      "owned_methods": [],
+      "reference": "api-reference/provider/index.html#flepimop2.parameter.sparse_table.SparseTableEntry",
+      "scope": "provider",
+      "workflows": [
+        "docs/guides/provider-campaign.md",
+        "flepimop2-op_system/examples/public_api.py"
+      ],
+      "execution": "flepimop2-op_system/tests/test_api_documentation.py",
+      "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+    },
+    {
+      "import": "flepimop2.parameter.sparse_table.SparseTableParameter",
+      "fields": [
+        "indices",
+        "entries",
+        "edge_axis"
+      ],
+      "owned_methods": [
+        "routing_declaration",
+        "support",
+        "sample"
+      ],
+      "reference": "api-reference/provider/index.html#flepimop2.parameter.sparse_table.SparseTableParameter",
+      "scope": "provider",
+      "workflows": [
+        "docs/guides/provider-campaign.md",
+        "flepimop2-op_system/examples/public_api.py"
+      ],
+      "execution": "flepimop2-op_system/tests/test_api_documentation.py",
+      "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+    }
+  ]
+}

@@ -85,13 +85,15 @@ def main() -> int:
                 "tests/op_system/test_paired_evaluator.py",
             ]
         )
+        if args.backend in {"jax", "numba"}:
+            selected.append("tests/op_system/test_api_inventory.py")
         process = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true]
             [
                 sys.executable,
                 "-m",
                 "pytest",
                 *selected,
-                *([] if args.backend in {"numba", "cupy"} else ["-k", args.backend]),
+                *([] if args.backend == "cupy" else ["-k", args.backend]),
                 "-q",
                 "--tb=short",
                 f"--junitxml={report}",

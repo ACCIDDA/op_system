@@ -11,6 +11,21 @@ permissions:
   contents: 'read'
 
 jobs:
+  engine-guide:
+    name: 'published engine coordinate guide (3.12)'
+    runs-on: 'ubuntu-latest'
+    steps:
+      - uses: 'actions/checkout@v6'
+        with:
+          persist-credentials: false
+      - uses: 'astral-sh/setup-uv@v7'
+        with:
+          python-version: '3.12'
+      - name: 'Execute actual guide against its declared published consumer'
+        run: |
+          uv sync --dev
+          uv run --with 'op-engine==0.8.0' python -c 'import op_engine'
+          uv run --with 'op-engine==0.8.0' pytest tests/op_system/test_api_inventory.py -k engine_coordinate
   numba-optional:
     name: 'optional Numba (${{ matrix.contract }}, ${{ matrix.python }})'
     runs-on: 'ubuntu-latest'
