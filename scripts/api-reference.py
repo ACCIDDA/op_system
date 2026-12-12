@@ -6,8 +6,6 @@
 
 from pathlib import Path
 
-from ruamel.yaml import YAML  # type: ignore[import-not-found, unused-ignore]
-
 
 def get_module_name(file_path: Path, src_root: Path) -> str:
     """Convert a file path to a Python module name.
@@ -125,7 +123,11 @@ def generate_api_doc(item_path: Path, src_root: Path, output_dir: Path) -> str:
 def generate_api_index_doc(output_dir: Path) -> None:
     """Generate the top-level API index page for the package."""
     output_file = output_dir / "op-system.md"
-    output_file.write_text("# OP System\n\n## ::: op_system\n")
+    content = "# OP System\n\n## ::: op_system\n"
+    notes = Path(__file__).with_name("api_reference_notes") / "op-system.md"
+    if notes.is_file():
+        content += "\n" + notes.read_text()
+    output_file.write_text(content)
     print(f"Generated: {output_file}")
 
 
@@ -138,6 +140,8 @@ def update_mkdocs_nav(mkdocs_path: Path, api_docs: list[str]) -> None:
         mkdocs_path: Path to the mkdocs.yml file.
         api_docs: List of API document names (without .md extension).
     """
+    from ruamel.yaml import YAML  # type: ignore[import-not-found, unused-ignore]  # ruff: ignore[import-outside-top-level]
+
     yaml = YAML()
     yaml.preserve_quotes = True
     yaml.width = 4096
