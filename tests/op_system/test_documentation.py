@@ -10,9 +10,37 @@ from typing import Any
 import numpy as np
 import pytest
 
+import op_system
 from op_system import latex
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_root_reference_constants_and_aliases_execute() -> None:
+    """The actual reference supplement exercises constants and shared aliases."""
+    notes = (ROOT / "scripts/api_reference_notes/op-system.md").read_text()
+    documented = re.findall(r'<span id="op_system\.([^\"]+)"></span>', notes)
+    expected = {
+        name
+        for name in op_system.__all__
+        if name.isupper() or name in {"__version__", "NormalizedRhs", "StateDict"}
+    }
+    assert set(documented) == expected
+    assert len(documented) == len(expected)
+    namespace: dict[str, Any] = {}
+    for block in re.findall(r"```python\n(.*?)\n```", notes, re.DOTALL):
+        exec(block, namespace)  # ruff: ignore[exec-builtin] - trusted reference
+    assert "derivative" in namespace
+
+
+def test_root_reference_generator_keeps_supplement(tmp_path: Path) -> None:
+    """Regeneration retains the checked constant and alias reference text."""
+    generator = runpy.run_path(str(ROOT / "scripts/api-reference.py"))
+    generator["generate_api_index_doc"](tmp_path)
+    page = (tmp_path / "op-system.md").read_text()
+    notes = (ROOT / "scripts/api_reference_notes/op-system.md").read_text()
+    assert "## ::: op_system" in page
+    assert notes in page
 
 
 def test_dependency_guide_keeps_pinned_and_global_reads() -> None:
