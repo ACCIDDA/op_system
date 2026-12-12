@@ -21,7 +21,7 @@ def test_root_reference_constants_and_aliases_execute() -> None:
     """The actual reference supplement exercises constants and shared aliases."""
     notes = (ROOT / "scripts/api_reference_notes/op-system.md").read_text()
     documented = re.findall(r'<span id="op_system\.([^\"]+)"></span>', notes)
-    expected: dict[str, float | list[float]] = {
+    expected = {
         name
         for name in op_system.__all__
         if name.isupper() or name in {"__version__", "NormalizedRhs", "StateDict"}
@@ -90,7 +90,7 @@ def test_observable_guide_measures_against_independent_totals() -> None:
         "mass": np.asarray([0.11, 0.45, 1.44]),
         "counter": np.asarray(7.0),
     }
-    expected = {
+    expected: dict[str, float | list[float]] = {
         "physical_total": 4.0,
         "extensive_total": 2.0,
         "counter_value": 7.0,
