@@ -2221,6 +2221,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#recorded-state-map-record-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recorded state-map record fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Recorded state-map record fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#impulseupdate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ImpulseUpdate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compiledimpulse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CompiledImpulse
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2526,6 +2565,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#recorded-state-map-record-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recorded state-map record fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Recorded state-map record fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#impulseupdate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ImpulseUpdate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compiledimpulse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CompiledImpulse
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2809,7 +2887,75 @@
 
     </div>
 
-</div>
+</div><h2 id="recorded-state-map-record-fields">Recorded state-map record fields<a class="headerlink" href="#recorded-state-map-record-fields" title="Permanent link">&para;</a></h2>
+<p>These immutable tuple records describe a fixed event schedule and its compiled
+maps. All updates read the same pre-event state. Evaluators leave their input
+state unchanged and return the complete post-event state; callers must not assume
+that every returned buffer is a new allocation. No integration, uncertainty
+estimate, event detection or derivative with respect to event time is supplied.</p>
+<h3 id="impulseupdate">ImpulseUpdate<a class="headerlink" href="#impulseupdate" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>target</code></td>
+<td>Existing state selector with every template axis specified; coordinates may be pinned. Update selections within one event must be disjoint.</td>
+</tr>
+<tr>
+<td><code>operation</code></td>
+<td><code>add</code>, <code>multiply</code> or <code>set</code>, applied to the selected pre-event values.</td>
+</tr>
+<tr>
+<td><code>expression</code></td>
+<td>Restricted pointwise arithmetic expression, evaluated against the common pre-event state.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="compiledimpulse">CompiledImpulse<a class="headerlink" href="#compiledimpulse" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time</code></td>
+<td>Finite recorded time, fixed before solving or differentiation. Compiled schedules are strictly increasing. Time units are caller-owned.</td>
+</tr>
+<tr>
+<td><code>updates</code></td>
+<td>Immutable tuple of disjoint ImpulseUpdate definitions. Conservation is not inferred or certified.</td>
+</tr>
+<tr>
+<td><code>parameter_axes</code></td>
+<td>Required <code>(parameter name, axis-name tuple)</code> pairs for the map, separate from continuous RHS requirements.</td>
+</tr>
+<tr>
+<td><code>parameter_shapes</code></td>
+<td>Required <code>(parameter name, complete input shape)</code> pairs, in the declared model layout. Scalars have shape <code>()</code>.</td>
+</tr>
+<tr>
+<td><code>eval_fn</code></td>
+<td><code>(t, y, **params)</code> on the complete flat pre-event state, returning the same-shaped post-event state in its native namespace. Calling the map does not schedule it.</td>
+</tr>
+<tr>
+<td><code>pytree_eval_fn</code></td>
+<td>Equivalent map on complete named state buffers with their natural shapes.</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="../../guides/impulses/">executed recorded-map guide</a> checks a pinned update
+against explicit post-event values. It also states the shape/normalization
+refusals, right-continuous observation convention, provider handshake and
+unsupported coordinate/gauge composition. The consuming solver owns step
+splitting, endpoint policy and invalidation of cached integration history.</p>
 
 
 

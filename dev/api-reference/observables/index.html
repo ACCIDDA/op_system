@@ -2355,6 +2355,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#observable-record-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Observable record fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Observable record fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#observablereduction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservableReduction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observabledefinition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservableDefinition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compiledobservable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CompiledObservable
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2615,6 +2665,56 @@
     <span class="md-ellipsis">
       
         ObservableReduction
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observable-record-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Observable record fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Observable record fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#observablereduction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservableReduction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#observabledefinition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObservableDefinition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compiledobservable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CompiledObservable
       
     </span>
   </a>
@@ -3390,7 +3490,118 @@ Scalars have empty shapes; these are separate from RHS requirements.</p>
 
     </div>
 
-</div>
+</div><h2 id="observable-record-fields">Observable record fields<a class="headerlink" href="#observable-record-fields" title="Permanent link">&para;</a></h2>
+<p>These immutable tuple records describe instantaneous quantities. They do not
+contain fitted values, uncertainty estimates, observation noise or trajectory
+history. Definitions and coordinate/measure tuples are detached metadata.
+Evaluator closures retain the compiled layout; their returned native arrays may
+be views. Treat input and output arrays as immutable rather than assuming a copy.</p>
+<h3 id="observablereduction">ObservableReduction<a class="headerlink" href="#observablereduction" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kind</code></td>
+<td><code>sum</code> uses unit weights; <code>integral</code> uses explicitly declared physical measures, once per reduced axis. No inferred geometry or legacy equation quadrature.</td>
+</tr>
+<tr>
+<td><code>axes</code></td>
+<td>Nonempty tuple of distinct declared axes removed by reduction, disjoint from the output axes.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="observabledefinition">ObservableDefinition<a class="headerlink" href="#observabledefinition" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Output identifier, unique within the compiled model.</td>
+</tr>
+<tr>
+<td><code>expression</code></td>
+<td>Restricted pointwise expression in state, parameters and time. A declared coordinate selects a node; it does not interpolate.</td>
+</tr>
+<tr>
+<td><code>axes</code></td>
+<td>Output axes after reduction, in output order; empty for a scalar.</td>
+</tr>
+<tr>
+<td><code>reduction</code></td>
+<td>ObservableReduction, or None for no reduction.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>Optional declared output-unit string; no dimensional verification or conversion.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>Optional human-readable annotation, not a scientific validity assertion.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="compiledobservable">CompiledObservable<a class="headerlink" href="#compiledobservable" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>definition</code></td>
+<td>Validated backend-neutral ObservableDefinition.</td>
+</tr>
+<tr>
+<td><code>output_shape</code></td>
+<td>Native output shape in definition.axes order; <code>()</code> for a scalar.</td>
+</tr>
+<tr>
+<td><code>coordinates</code></td>
+<td><code>(axis, coordinate-label tuple)</code> entries in output-axis order.</td>
+</tr>
+<tr>
+<td><code>state_dependencies</code></td>
+<td>Sorted referenced state-base names. These are direct expression dependencies, not all solution sensitivities.</td>
+</tr>
+<tr>
+<td><code>parameter_shapes</code></td>
+<td>Required <code>(parameter name, complete input shape)</code> pairs; scalar shape is <code>()</code>. Observable-only requirements remain separate from continuous RHS parameters.</td>
+</tr>
+<tr>
+<td><code>time_dependent</code></td>
+<td>True for an explicit time reference. False does not mean that a state-dependent observable is constant along a trajectory.</td>
+</tr>
+<tr>
+<td><code>measure_requirements</code></td>
+<td><code>(axis, AxisMeasure)</code> pairs for declared physical measures applied by this evaluator. Static measures are not estimated by compilation.</td>
+</tr>
+<tr>
+<td><code>eval_fn</code></td>
+<td><code>(t, y, **params)</code> on a complete flat state of shape <code>(len(state_names),)</code>, returning output_shape in the state namespace/dtype.</td>
+</tr>
+<tr>
+<td><code>pytree_eval_fn</code></td>
+<td>Equivalent evaluator on all state bases at their natural shapes, including zero-dimensional scalar arrays.</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="../../guides/latent-observables/">executed observable guide</a> distinguishes
+RHS parameters from observable-only parameters and gives the evaluator's array
+and failure contracts. Invalid definitions fail during normalization/compilation;
+runtime shape and namespace checks still apply. Compilation establishes neither
+physical dimensional consistency nor numerical accuracy along a solved path.</p>
 
 
 
