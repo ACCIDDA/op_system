@@ -1703,6 +1703,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cache-lifetimes/" class="md-nav__link">
         
   
@@ -2148,6 +2176,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#public-record-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public record contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public record contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#diagramtransition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DiagramTransition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#transitiondiagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TransitionDiagram
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2228,6 +2295,34 @@
     
   
     Impulses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
   
 
     
@@ -2340,6 +2435,34 @@
     
   
     Portable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2537,6 +2660,45 @@
     <span class="md-ellipsis">
       
         export_transition_diagram
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-record-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public record contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public record contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#diagramtransition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DiagramTransition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#transitiondiagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TransitionDiagram
       
     </span>
   </a>
@@ -2954,7 +3116,70 @@ have no complete transition-diagram contract.</p>
 
     </div>
 
-</div>
+</div><h2 id="public-record-contracts">Public record contracts<a class="headerlink" href="#public-record-contracts" title="Permanent link">&para;</a></h2>
+<p>Field order follows the public record. Frozen records are shallow: caller arrays and
+nested mappings are not universally copied or made immutable. Treat compiler-owned
+structures as read-only. Shapes refer to declared layouts, and units remain caller
+responsibilities unless explicitly annotated. Diagnostics retain failures; none of
+these records supplies general scientific validity or uncertainty certification.</p>
+<h3 id="diagramtransition">DiagramTransition<a class="headerlink" href="#diagramtransition" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td>Expanded source state, or None for external input.</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>Expanded target state, or None for a displayed loss.</td>
+</tr>
+<tr>
+<td><code>rate</code></td>
+<td>Symbolic declared rate expression, not a fitted or integrated value.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>Optional declared transition name.</td>
+</tr>
+<tr>
+<td><code>rate_kind</code></td>
+<td>per_capita_hazard for ordinary transfers, absolute_flux for source-only input.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="transitiondiagram">TransitionDiagram<a class="headerlink" href="#transitiondiagram" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>states</code></td>
+<td>Expanded state labels in graph order.</td>
+</tr>
+<tr>
+<td><code>transitions</code></td>
+<td>Declared flow edges; these are not state-dependency edges.</td>
+</tr>
+<tr>
+<td><code>structure_digest</code></td>
+<td>Digest of graph records only, not complete model identity or numerical evidence.</td>
+</tr>
+<tr>
+<td><code>dot</code></td>
+<td>Escaped Graphviz DOT text; rendering requires Graphviz separately.</td>
+</tr>
+</tbody>
+</table>
 
 
 

@@ -1703,6 +1703,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cache-lifetimes/" class="md-nav__link">
         
   
@@ -2100,28 +2128,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#op_system.coordinates.StateCoordinateView.__post_init__" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        __post_init__
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#op_system.coordinates.StateCoordinateView.__reduce__" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        __reduce__
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#op_system.coordinates.StateCoordinateView.bind" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2375,6 +2381,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../latex/" class="md-nav__link">
         
   
@@ -2467,6 +2501,34 @@
     
   
     Portable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2676,28 +2738,6 @@
     <span class="md-ellipsis">
       
         state_names
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#op_system.coordinates.StateCoordinateView.__post_init__" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        __post_init__
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#op_system.coordinates.StateCoordinateView.__reduce__" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        __reduce__
       
     </span>
   </a>
@@ -3142,105 +3182,6 @@ balance laws or original derivative-affinity claims in solver coordinates.</p>
 
 
 
-
-<div class="doc doc-object doc-function">
-
-
-<h4 id="op_system.coordinates.StateCoordinateView.__post_init__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">__post_init__</span><span class="p">()</span></code>
-
-<a href="#op_system.coordinates.StateCoordinateView.__post_init__" class="headerlink" title="Permanent link">&para;</a></h4>
-
-
-    <div class="doc doc-contents ">
-
-        <p>Cache component selection once, independently of execution namespace.</p>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_system/coordinates.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">168</span>
-<span class="normal">169</span>
-<span class="normal">170</span>
-<span class="normal">171</span>
-<span class="normal">172</span>
-<span class="normal">173</span>
-<span class="normal">174</span>
-<span class="normal">175</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Cache component selection once, independently of execution namespace."""</span>
-    <span class="n">selected</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">log_indices</span><span class="p">)</span>
-    <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="s2">"_mask"</span><span class="p">,</span>
-        <span class="nb">tuple</span><span class="p">(</span><span class="n">index</span> <span class="ow">in</span> <span class="n">selected</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">natural</span><span class="o">.</span><span class="n">state_names</span><span class="p">))),</span>
-    <span class="p">)</span>
-</code></pre></div></td></tr></table></div>
-            </details>
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h4 id="op_system.coordinates.StateCoordinateView.__reduce__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">__reduce__</span><span class="p">()</span></code>
-
-<a href="#op_system.coordinates.StateCoordinateView.__reduce__" class="headerlink" title="Permanent link">&para;</a></h4>
-
-
-    <div class="doc doc-contents ">
-
-        <p>Rebuild evaluators from the retained natural source when unpickling.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="tuple">tuple</span>[<span title="object">object</span>, <span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="CompiledRhs(state_names, param_names, eval_fn, meta=(lambda: MappingProxyType({}))(), operators=tuple(), factorize_axes=tuple(), block_axes=tuple(), pytree_eval_fn=None, template_shapes=None, block_pytree_eval_fn=None, block_template_shapes=None, history_requirements=tuple(), history_eval_fn=None, body_eval_fn=None, block_history_eval_fn=None, block_body_eval_fn=None, reactions=tuple(), reaction_gaps=tuple(), _rhs=None, param_meta=(lambda: MappingProxyType({}))(), state_meta=(lambda: MappingProxyType({}))(), axis_meta=(lambda: MappingProxyType({}))(), observables=(lambda: MappingProxyType({}))(), gauges=None, gauge_fix=None, impulses=())
-
-  
-      dataclass
-   (op_system.compile.CompiledRhs)" href="../compile/#op_system.compile.CompiledRhs">CompiledRhs</a>]]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Module factory and source model, without serialized closures.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_system/coordinates.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">332</span>
-<span class="normal">333</span>
-<span class="normal">334</span>
-<span class="normal">335</span>
-<span class="normal">336</span>
-<span class="normal">337</span>
-<span class="normal">338</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__reduce__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">object</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">CompiledRhs</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""Rebuild evaluators from the retained natural source when unpickling.</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        Module factory and source model, without serialized closures.</span>
-<span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">_build_state_coordinates</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">natural</span><span class="p">,)</span>
-</code></pre></div></td></tr></table></div>
-            </details>
-    </div>
-
-</div>
 
 <div class="doc doc-object doc-function">
 

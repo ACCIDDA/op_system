@@ -1,0 +1,3956 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://accidda.github.io/op_system/dev/api-reference/inventory/">
+      
+      
+        <link rel="prev" href="../impulses/">
+      
+      
+        <link rel="next" href="../latex/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Inventory - op_system Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#public-api-and-example-inventory" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  You're not viewing the latest version.
+  <a href="../../..">
+    <strong>Click here to go to latest.</strong>
+  </a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="op_system Documentation" class="md-header__button md-logo" aria-label="op_system Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            op_system Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Inventory
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ACCIDDA/op_system" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ACCIDDA/op_system
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="op_system Documentation" class="md-nav__button md-logo" aria-label="op_system Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    op_system Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ACCIDDA/op_system" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ACCIDDA/op_system
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/worked-vignettes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked vignettes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start here
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/array-namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Array Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specify dynamics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specify dynamics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parameter-declarations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter Declarations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/expression-selectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expression Selectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/named-kernel-products/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named Kernel Products
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/global-state-totals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global State Totals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/latent-observables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latent Observables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/time-indexed-parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time-indexed Parameters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/impulses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recorded State Maps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inspect and exchange models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Inspect and exchange models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/structural-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structural Model Identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-representations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One Model, Several Representations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/transition-diagrams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compartment-flow diagrams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/latex-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Equation LaTeX export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/portable-ir/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portable IR and Derivatives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/dependency-structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency Structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/native-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native State Actions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/state-representations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State Representations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scaling-gauges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scaling Gauges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/log-state-coordinates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Log State Coordinates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structured fields and reactions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Structured fields and reactions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/operators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operator Metadata
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reaction-balances/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conditional Reaction Balances
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/renewal-births/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Renewal Births
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/static-sparse-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Static routing support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/aging-chains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aging Chains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/batched-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Independent Batches
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qualify and measure
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Qualify and measure
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/numerical-qualification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numerical Qualification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/backend-qualification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Qualification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cupy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CuPy Device Qualification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/gpu-workstation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU workstation handoff
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/hierarchical-benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hierarchical Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/evaluator-overhead/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluator Overhead
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/numba/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optional Numba
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Framework integration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Framework integration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/provider-campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider Campaign
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/execution-roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Execution Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/coverage-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cache-lifetimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache Lifetimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/code-style/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code Style
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/creating-a-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creating A Release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/citation-and-archiving/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Citation and Archiving
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../op-system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OP System
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../balances/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Balances
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../compile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coordinates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coordinates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../diagram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagram
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gauges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gauges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../impulses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impulses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../latex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../numba/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numba
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../observables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../portable/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qualification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qualification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../symbolic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Symbolic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="public-api-and-example-inventory">Public API and example inventory<a class="headerlink" href="#public-api-and-example-inventory" title="Permanent link">&para;</a></h1>
+<p>This development inventory lists explicit exports, directly owned methods and returned-record fields. Typing interfaces use concrete implementations; optional/compiler/provider boundaries are explicit. Inherited framework utilities retain upstream contracts. See the <a href="../../development/api-coverage/">coverage policy</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Import</th>
+<th>Scope</th>
+<th>Owned methods</th>
+<th>Fields / owned configuration</th>
+<th>Workflows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../op-system/#op_system.AXIS_KERNEL_FORMS">op_system.AXIS_KERNEL_FORMS</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DEFAULT_ARRAY_BACKEND">op_system.DEFAULT_ARRAY_BACKEND</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.EXPERIMENTAL_FEATURES">op_system.EXPERIMENTAL_FEATURES</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.JUMP_INTEGRAL_BOUNDARIES">op_system.JUMP_INTEGRAL_BOUNDARIES</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.JUMP_INTEGRAL_DIRECTIONS">op_system.JUMP_INTEGRAL_DIRECTIONS</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.JUMP_INTEGRAL_FORMS">op_system.JUMP_INTEGRAL_FORMS</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.SUPPORTED_RHS_KINDS">op_system.SUPPORTED_RHS_KINDS</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.Array">op_system.Array</a></td>
+<td>typing</td>
+<td>shape, dtype, item</td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.AxisDeclaration">op_system.AxisDeclaration</a></td>
+<td>core</td>
+<td></td>
+<td>units, measure</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.AxisMeasure">op_system.AxisMeasure</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>kind, weights, units</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.BalanceCoverageGap">op_system.BalanceCoverageGap</a></td>
+<td>core</td>
+<td></td>
+<td>origin, reason, name, reaction_gap</td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.BlockAxisInfo">op_system.BlockAxisInfo</a></td>
+<td>core</td>
+<td></td>
+<td>name, size, state_axis_pos, param_axis_pos</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.BlockStructure">op_system.BlockStructure</a></td>
+<td>core</td>
+<td></td>
+<td>name, size, state_axis_positions, parameter_axis_positions</td>
+<td><a href="../../guides/dependency-structure/">dependency-structure</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.BodyEvalFn">op_system.BodyEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledImpulse">op_system.CompiledImpulse</a></td>
+<td>core</td>
+<td></td>
+<td>time, updates, parameter_axes, parameter_shapes, eval_fn, pytree_eval_fn</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledObservable">op_system.CompiledObservable</a></td>
+<td>core</td>
+<td></td>
+<td>definition, output_shape, coordinates, state_dependencies, parameter_shapes, time_dependent, measure_requirements, eval_fn, pytree_eval_fn</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledReactant">op_system.CompiledReactant</a></td>
+<td>core</td>
+<td></td>
+<td>state_base, state_axes, full_axes, pinned, order</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledReaction">op_system.CompiledReaction</a></td>
+<td>core</td>
+<td></td>
+<td>name, from_base, from_axes, full_axes, to_base, to_axes, sum_axes, pinned, from_pinned, propensity_fn, reactants, reactants_complete, offsets, to_full_axes, routed_axes, dependencies, propensity_order, dependencies_complete, resolved_propensity_fn, time_varying_params, independent_axes, uses_time</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledRhs">op_system.CompiledRhs</a></td>
+<td>core</td>
+<td>impulse_times, coordinate_view, bind</td>
+<td>state_names, param_names, eval_fn, meta, operators, factorize_axes, block_axes, pytree_eval_fn, template_shapes, block_pytree_eval_fn, block_template_shapes, history_requirements, history_eval_fn, body_eval_fn, block_history_eval_fn, block_body_eval_fn, reactions, reaction_gaps, param_meta, state_meta, axis_meta, observables, gauges, gauge_fix, impulses</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CoordinateResult">op_system.CoordinateResult</a></td>
+<td>core</td>
+<td></td>
+<td>state, valid</td>
+<td><a href="../../guides/log-state-coordinates/">log-state-coordinates</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DependencyRows">op_system.DependencyRows</a></td>
+<td>core</td>
+<td>edge_count, to_dict</td>
+<td>output_names, output_shapes, input_names, rows, time_dependent</td>
+<td><a href="../../guides/dependency-structure/">dependency-structure</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DependencyStructure">op_system.DependencyStructure</a></td>
+<td>core</td>
+<td>to_json</td>
+<td>model, status, reasons, state, parameters, observable_state, observable_parameters, parameter_axes, block_axes, limits</td>
+<td><a href="../../guides/dependency-structure/">dependency-structure</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DerivativeValues">op_system.DerivativeValues</a></td>
+<td>core</td>
+<td></td>
+<td>state, parameters, observable_state, observable_parameters</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DiagramTransition">op_system.DiagramTransition</a></td>
+<td>core</td>
+<td></td>
+<td>source, target, rate, name, rate_kind</td>
+<td><a href="../../guides/transition-diagrams/">transition-diagrams</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.EvalFn">op_system.EvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ExprRhs">op_system.ExprRhs</a></td>
+<td>core</td>
+<td>observables_ir</td>
+<td>state_names, equations, aliases, param_names, all_symbols, meta, state_templates, shaped_params, time_varying_params, aliases_ir, equations_ir, aliases_ir_reduce, equations_ir_reduce, alias_templates</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ExpressionString">op_system.ExpressionString</a></td>
+<td>core</td>
+<td>as_ir, as_lowered_ir</td>
+<td>source, ast, names</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.GaugeCoordinates">op_system.GaugeCoordinates</a></td>
+<td>core</td>
+<td></td>
+<td>state, parameters, log_scales, valid</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.GaugeFixMap">op_system.GaugeFixMap</a></td>
+<td>core</td>
+<td>encode, decode</td>
+<td>fixed_values, generators, state_weights, inverse_anchor_matrix</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.GaugeInfo">op_system.GaugeInfo</a></td>
+<td>core</td>
+<td></td>
+<td>declared, detected, generators, rank, parameter_rank, parameter_names, invariant_coordinates, verification, detection_requested</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.GaugeVerification">op_system.GaugeVerification</a></td>
+<td>core</td>
+<td></td>
+<td>seed, n_probes, scales, rtol, atol, max_absolute_error, observables, structural</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.HistoryProvider">op_system.HistoryProvider</a></td>
+<td>typing</td>
+<td>query</td>
+<td></td>
+<td>Source: README.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.IRRecord">op_system.IRRecord</a></td>
+<td>core</td>
+<td>field</td>
+<td>type_name, fields</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.IdentifierString">op_system.IdentifierString</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ImpulseUpdate">op_system.ImpulseUpdate</a></td>
+<td>core</td>
+<td></td>
+<td>target, operation, expression</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.InvariantCheck">op_system.InvariantCheck</a></td>
+<td>core</td>
+<td></td>
+<td>name, callback, condition, atol</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.InvariantCoordinate">op_system.InvariantCoordinate</a></td>
+<td>core</td>
+<td>evaluate</td>
+<td>exponents</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.JuliaExport">op_system.JuliaExport</a></td>
+<td>core</td>
+<td></td>
+<td>model, state_names, parameter_names, observable_names, code, rational, emitter_schema_version</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.LatexEquation">op_system.LatexEquation</a></td>
+<td>core</td>
+<td></td>
+<td>name, kind, left, right</td>
+<td><a href="../../guides/latex-export/">latex-export</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.LatexExport">op_system.LatexExport</a></td>
+<td>core</td>
+<td></td>
+<td>model, equations, symbols, gauge_actions, latex, coordinate_system, coordinate_definitions, gauge_anchors</td>
+<td><a href="../../guides/latex-export/">latex-export</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.LatexSymbol">op_system.LatexSymbol</a></td>
+<td>core</td>
+<td></td>
+<td>name, symbol, kind, units, description, scale</td>
+<td><a href="../../guides/latex-export/">latex-export</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.NativeStateActions">op_system.NativeStateActions</a></td>
+<td>core</td>
+<td>jvp, vjp</td>
+<td>model, backend, observable, state_names, parameter_names, output_shape</td>
+<td><a href="../../guides/native-actions/">native-actions</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.NormalizedRhs">op_system.NormalizedRhs</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservableDefinition">op_system.ObservableDefinition</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>name, expression, axes, reduction, units, description</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservableEvalFn">op_system.ObservableEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservablePytreeEvalFn">op_system.ObservablePytreeEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservableReduction">op_system.ObservableReduction</a></td>
+<td>core</td>
+<td></td>
+<td>kind, axes</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.OperatorDescriptor">op_system.OperatorDescriptor</a></td>
+<td>core</td>
+<td></td>
+<td>axis, kind, bc, velocity, rate, kernel, name, apply_to, direction</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ParameterDeclaration">op_system.ParameterDeclaration</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>support, units, description, fixed</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ParameterSupport">op_system.ParameterSupport</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>kind, lower, upper</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.PortableIR">op_system.PortableIR</a></td>
+<td>core</td>
+<td>decode, to_json, from_json</td>
+<td>manifest, identity</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.PytreeEvalFn">op_system.PytreeEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.QualificationConfig">op_system.QualificationConfig</a></td>
+<td>core</td>
+<td></td>
+<td>rtol, atol, derivative_step, derivative_rtol, derivative_atol</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.QualificationFixture">op_system.QualificationFixture</a></td>
+<td>core</td>
+<td></td>
+<td>name, state, params, time, direction</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.QualificationReport">op_system.QualificationReport</a></td>
+<td>core</td>
+<td>ok, to_dict</td>
+<td>fixtures</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionBalanceLaw">op_system.ReactionBalanceLaw</a></td>
+<td>core</td>
+<td>closed</td>
+<td>name, coefficients, reaction_names, sources, assumptions, origin</td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionBalanceReport">op_system.ReactionBalanceReport</a></td>
+<td>core</td>
+<td>fully_covered</td>
+<td>state_names, laws, coverage_gaps, state_meta, axis_meta, assumptions, scope</td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionBalanceSource">op_system.ReactionBalanceSource</a></td>
+<td>core</td>
+<td></td>
+<td>reaction_name, coefficient, target_state</td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionGap">op_system.ReactionGap</a></td>
+<td>core</td>
+<td></td>
+<td>origin, name, source, target, reason</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionPropensityFn">op_system.ReactionPropensityFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ScalingGauge">op_system.ScalingGauge</a></td>
+<td>core</td>
+<td></td>
+<td>name, states, parameters</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ShapeGroup">op_system.ShapeGroup</a></td>
+<td>core</td>
+<td></td>
+<td>cells, example_cell, example_expression</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StateCoordinateView">op_system.StateCoordinateView</a></td>
+<td>core</td>
+<td>state_names, param_names, encode_native, encode, decode_native, decode, decode_checked, encode_pytree_native, decode_pytree_native, bind</td>
+<td>natural, log_indices, log_bases, eval_fn, pytree_eval_fn, block_pytree_eval_fn, observables</td>
+<td><a href="../../guides/log-state-coordinates/">log-state-coordinates</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StateDeclaration">op_system.StateDeclaration</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>representation, units, description, measure_axes, scale</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StateDict">op_system.StateDict</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StateString">op_system.StateString</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StructuralModelIdentity">op_system.StructuralModelIdentity</a></td>
+<td>core</td>
+<td>from_compiled, to_json, from_json</td>
+<td>schema_version, digest</td>
+<td><a href="../../guides/structural-identity/">structural-identity</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.SymbolicDerivatives">op_system.SymbolicDerivatives</a></td>
+<td>core</td>
+<td>evaluate, jvp, vjp</td>
+<td>model, state_names, parameter_names, observable_names, expressions, state_dependencies, block_axes</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.TransitionDiagram">op_system.TransitionDiagram</a></td>
+<td>core</td>
+<td></td>
+<td>states, transitions, structure_digest, dot</td>
+<td><a href="../../guides/transition-diagrams/">transition-diagrams</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.TransitionsRhs">op_system.TransitionsRhs</a></td>
+<td>core</td>
+<td>observables_ir</td>
+<td>state_names, equations, aliases, param_names, all_symbols, meta, state_templates, shaped_params, time_varying_params, aliases_ir, equations_ir, aliases_ir_reduce, equations_ir_reduce, alias_templates, reactions_ir, reaction_gaps_ir</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ValidationReport">op_system.ValidationReport</a></td>
+<td>core</td>
+<td>ok</td>
+<td>stages, errors, cost, parameters, shape_groups, gauges</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.__version__">op_system.<strong>version</strong></a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.array_namespace">op_system.array_namespace</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.axis_kernel_generator_rhs">op_system.axis_kernel_generator_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.axis_kernel_redistribute">op_system.axis_kernel_redistribute</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.compile_rhs">op_system.compile_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.compile_spec">op_system.compile_spec</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.dependency_structure">op_system.dependency_structure</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/dependency-structure/">dependency-structure</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.export_ir">op_system.export_ir</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.export_julia">op_system.export_julia</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.export_latex">op_system.export_latex</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/latex-export/">latex-export</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.export_transition_diagram">op_system.export_transition_diagram</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/transition-diagrams/">transition-diagrams</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.julia_rhs">op_system.julia_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.jump_integral_generator">op_system.jump_integral_generator</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.jump_integral_rhs">op_system.jump_integral_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.normalize_expr_rhs">op_system.normalize_expr_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.normalize_rhs">op_system.normalize_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.normalize_transitions_rhs">op_system.normalize_transitions_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.qualify_rhs">op_system.qualify_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.reaction_balances">op_system.reaction_balances</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.state_actions">op_system.state_actions</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/native-actions/">native-actions</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.structural_model_json">op_system.structural_model_json</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/structural-identity/">structural-identity</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.symbolic_derivatives">op_system.symbolic_derivatives</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.validate_axis_kernel_matrix">op_system.validate_axis_kernel_matrix</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.validate_jump_integral_kernel">op_system.validate_jump_integral_kernel</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.validate_spec">op_system.validate_spec</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/operators/">operators</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.NativeStateActions">op_system.actions.NativeStateActions</a></td>
+<td>core</td>
+<td>jvp, vjp</td>
+<td>model, backend, observable, state_names, parameter_names, output_shape</td>
+<td><a href="../../guides/native-actions/">native-actions</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.state_actions">op_system.actions.state_actions</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/native-actions/">native-actions</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.BalanceCoverageGap">op_system.balances.BalanceCoverageGap</a></td>
+<td>core</td>
+<td></td>
+<td>origin, reason, name, reaction_gap</td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionBalanceSource">op_system.balances.ReactionBalanceSource</a></td>
+<td>core</td>
+<td></td>
+<td>reaction_name, coefficient, target_state</td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionBalanceLaw">op_system.balances.ReactionBalanceLaw</a></td>
+<td>core</td>
+<td>closed</td>
+<td>name, coefficients, reaction_names, sources, assumptions, origin</td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionBalanceReport">op_system.balances.ReactionBalanceReport</a></td>
+<td>core</td>
+<td>fully_covered</td>
+<td>state_names, laws, coverage_gaps, state_meta, axis_meta, assumptions, scope</td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.reaction_balances">op_system.balances.reaction_balances</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/reaction-balances/">reaction-balances</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.EvalFn">op_system.compile.EvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.PytreeEvalFn">op_system.compile.PytreeEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ReactionPropensityFn">op_system.compile.ReactionPropensityFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.HistoryEvalFn">op_system.compile.HistoryEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.BodyEvalFn">op_system.compile.BodyEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledReactant">op_system.compile.CompiledReactant</a></td>
+<td>core</td>
+<td></td>
+<td>state_base, state_axes, full_axes, pinned, order</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledReaction">op_system.compile.CompiledReaction</a></td>
+<td>core</td>
+<td></td>
+<td>name, from_base, from_axes, full_axes, to_base, to_axes, sum_axes, pinned, from_pinned, propensity_fn, reactants, reactants_complete, offsets, to_full_axes, routed_axes, dependencies, propensity_order, dependencies_complete, resolved_propensity_fn, time_varying_params, independent_axes, uses_time</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledRhs">op_system.compile.CompiledRhs</a></td>
+<td>core</td>
+<td>impulse_times, coordinate_view, bind</td>
+<td>state_names, param_names, eval_fn, meta, operators, factorize_axes, block_axes, pytree_eval_fn, template_shapes, block_pytree_eval_fn, block_template_shapes, history_requirements, history_eval_fn, body_eval_fn, block_history_eval_fn, block_body_eval_fn, reactions, reaction_gaps, param_meta, state_meta, axis_meta, observables, gauges, gauge_fix, impulses</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.compile_rhs">op_system.compile.compile_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.Float64Array">op_system.compile.Float64Array</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StateDict">op_system.compile.StateDict</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/time-indexed-parameters/">time-indexed-parameters</a>, <a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CoordinateResult">op_system.coordinates.CoordinateResult</a></td>
+<td>core</td>
+<td></td>
+<td>state, valid</td>
+<td><a href="../../guides/log-state-coordinates/">log-state-coordinates</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StateCoordinateView">op_system.coordinates.StateCoordinateView</a></td>
+<td>core</td>
+<td>state_names, param_names, encode_native, encode, decode_native, decode, decode_checked, encode_pytree_native, decode_pytree_native, bind</td>
+<td>natural, log_indices, log_bases, eval_fn, pytree_eval_fn, block_pytree_eval_fn, observables</td>
+<td><a href="../../guides/log-state-coordinates/">log-state-coordinates</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.BlockStructure">op_system.dependencies.BlockStructure</a></td>
+<td>core</td>
+<td></td>
+<td>name, size, state_axis_positions, parameter_axis_positions</td>
+<td><a href="../../guides/dependency-structure/">dependency-structure</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DependencyRows">op_system.dependencies.DependencyRows</a></td>
+<td>core</td>
+<td>edge_count, to_dict</td>
+<td>output_names, output_shapes, input_names, rows, time_dependent</td>
+<td><a href="../../guides/dependency-structure/">dependency-structure</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DependencyStructure">op_system.dependencies.DependencyStructure</a></td>
+<td>core</td>
+<td>to_json</td>
+<td>model, status, reasons, state, parameters, observable_state, observable_parameters, parameter_axes, block_axes, limits</td>
+<td><a href="../../guides/dependency-structure/">dependency-structure</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.dependency_structure">op_system.dependencies.dependency_structure</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/dependency-structure/">dependency-structure</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DiagramTransition">op_system.diagram.DiagramTransition</a></td>
+<td>core</td>
+<td></td>
+<td>source, target, rate, name, rate_kind</td>
+<td><a href="../../guides/transition-diagrams/">transition-diagrams</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.TransitionDiagram">op_system.diagram.TransitionDiagram</a></td>
+<td>core</td>
+<td></td>
+<td>states, transitions, structure_digest, dot</td>
+<td><a href="../../guides/transition-diagrams/">transition-diagrams</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.export_transition_diagram">op_system.diagram.export_transition_diagram</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/transition-diagrams/">transition-diagrams</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.GaugeCoordinates">op_system.gauges.GaugeCoordinates</a></td>
+<td>core</td>
+<td></td>
+<td>state, parameters, log_scales, valid</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.GaugeFixMap">op_system.gauges.GaugeFixMap</a></td>
+<td>core</td>
+<td>encode, decode</td>
+<td>fixed_values, generators, state_weights, inverse_anchor_matrix</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.GaugeInfo">op_system.gauges.GaugeInfo</a></td>
+<td>core</td>
+<td></td>
+<td>declared, detected, generators, rank, parameter_rank, parameter_names, invariant_coordinates, verification, detection_requested</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.GaugeVerification">op_system.gauges.GaugeVerification</a></td>
+<td>core</td>
+<td></td>
+<td>seed, n_probes, scales, rtol, atol, max_absolute_error, observables, structural</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.InvariantCoordinate">op_system.gauges.InvariantCoordinate</a></td>
+<td>core</td>
+<td>evaluate</td>
+<td>exponents</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ScalingGauge">op_system.gauges.ScalingGauge</a></td>
+<td>core</td>
+<td></td>
+<td>name, states, parameters</td>
+<td><a href="../../guides/scaling-gauges/">scaling-gauges</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StructuralModelIdentity">op_system.identity.StructuralModelIdentity</a></td>
+<td>core</td>
+<td>from_compiled, to_json, from_json</td>
+<td>schema_version, digest</td>
+<td><a href="../../guides/structural-identity/">structural-identity</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.structural_model_json">op_system.identity.structural_model_json</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/structural-identity/">structural-identity</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledImpulse">op_system.impulses.CompiledImpulse</a></td>
+<td>core</td>
+<td></td>
+<td>time, updates, parameter_axes, parameter_shapes, eval_fn, pytree_eval_fn</td>
+<td><a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ImpulseUpdate">op_system.impulses.ImpulseUpdate</a></td>
+<td>core</td>
+<td></td>
+<td>target, operation, expression</td>
+<td><a href="../../guides/impulses/">impulses</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.LatexEquation">op_system.latex.LatexEquation</a></td>
+<td>core</td>
+<td></td>
+<td>name, kind, left, right</td>
+<td><a href="../../guides/latex-export/">latex-export</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.LatexSymbol">op_system.latex.LatexSymbol</a></td>
+<td>core</td>
+<td></td>
+<td>name, symbol, kind, units, description, scale</td>
+<td><a href="../../guides/latex-export/">latex-export</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.LatexExport">op_system.latex.LatexExport</a></td>
+<td>core</td>
+<td></td>
+<td>model, equations, symbols, gauge_actions, latex, coordinate_system, coordinate_definitions, gauge_anchors</td>
+<td><a href="../../guides/latex-export/">latex-export</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.export_latex">op_system.latex.export_latex</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/latex-export/">latex-export</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../numba/#op_system.numba.BufferLayout">op_system.numba.BufferLayout</a></td>
+<td>numba</td>
+<td>size</td>
+<td>name, shape, offset</td>
+<td><a href="../../guides/numba/">numba</a></td>
+</tr>
+<tr>
+<td><a href="../numba/#op_system.numba.CompilationSeconds">op_system.numba.CompilationSeconds</a></td>
+<td>numba</td>
+<td></td>
+<td>generation, optional_import, native_compilation</td>
+<td><a href="../../guides/numba/">numba</a></td>
+</tr>
+<tr>
+<td><a href="../numba/#op_system.numba.NumbaRhs">op_system.numba.NumbaRhs</a></td>
+<td>numba</td>
+<td>pack_state, pack_parameters, evaluate</td>
+<td>model, dtype, state_names, state_layout, parameter_layout, source, compilation_seconds, kernel</td>
+<td><a href="../../guides/numba/">numba</a></td>
+</tr>
+<tr>
+<td><a href="../numba/#op_system.numba.compile_numba">op_system.numba.compile_numba</a></td>
+<td>numba</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/numba/">numba</a></td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.CompiledObservable">op_system.observables.CompiledObservable</a></td>
+<td>core</td>
+<td></td>
+<td>definition, output_shape, coordinates, state_dependencies, parameter_shapes, time_dependent, measure_requirements, eval_fn, pytree_eval_fn</td>
+<td><a href="../../guides/latent-observables/">latent-observables</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservableDefinition">op_system.observables.ObservableDefinition</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>name, expression, axes, reduction, units, description</td>
+<td><a href="../../guides/latent-observables/">latent-observables</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservableEvalFn">op_system.observables.ObservableEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/latent-observables/">latent-observables</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservablePytreeEvalFn">op_system.observables.ObservablePytreeEvalFn</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/latent-observables/">latent-observables</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservableReduction">op_system.observables.ObservableReduction</a></td>
+<td>core</td>
+<td></td>
+<td>kind, axes</td>
+<td><a href="../../guides/latent-observables/">latent-observables</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.IRRecord">op_system.portable.IRRecord</a></td>
+<td>core</td>
+<td>field</td>
+<td>type_name, fields</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.PortableIR">op_system.portable.PortableIR</a></td>
+<td>core</td>
+<td>decode, to_json, from_json</td>
+<td>manifest, identity</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.export_ir">op_system.portable.export_ir</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../qualification/#op_system.qualification.ArrayComparison">op_system.qualification.ArrayComparison</a></td>
+<td>core</td>
+<td></td>
+<td>state, shape, reference_shape, input_dtype, output_dtype, reference_dtype, finite, passed, max_abs_error, max_relative_error, errors</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../qualification/#op_system.qualification.FixtureQualification">op_system.qualification.FixtureQualification</a></td>
+<td>core</td>
+<td>ok</td>
+<td>fixture, evaluator, backend, time, rtol, atol, arrays, invariants, derivative, errors</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.InvariantCheck">op_system.qualification.InvariantCheck</a></td>
+<td>core</td>
+<td></td>
+<td>name, callback, condition, atol</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../qualification/#op_system.qualification.NumericalCheck">op_system.qualification.NumericalCheck</a></td>
+<td>core</td>
+<td></td>
+<td>name, passed, max_abs_error, errors, condition, rtol, atol, step</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.QualificationConfig">op_system.qualification.QualificationConfig</a></td>
+<td>core</td>
+<td></td>
+<td>rtol, atol, derivative_step, derivative_rtol, derivative_atol</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.QualificationFixture">op_system.qualification.QualificationFixture</a></td>
+<td>core</td>
+<td></td>
+<td>name, state, params, time, direction</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.QualificationReport">op_system.qualification.QualificationReport</a></td>
+<td>core</td>
+<td>ok, to_dict</td>
+<td>fixtures</td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.qualify_rhs">op_system.qualification.qualify_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/numerical-qualification/">numerical-qualification</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.AxisDeclaration">op_system.specs.AxisDeclaration</a></td>
+<td>core</td>
+<td></td>
+<td>units, measure</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.AxisMeasure">op_system.specs.AxisMeasure</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>kind, weights, units</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ExprRhs">op_system.specs.ExprRhs</a></td>
+<td>core</td>
+<td>observables_ir</td>
+<td>state_names, equations, aliases, param_names, all_symbols, meta, state_templates, shaped_params, time_varying_params, aliases_ir, equations_ir, aliases_ir_reduce, equations_ir_reduce, alias_templates</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ExpressionString">op_system.specs.ExpressionString</a></td>
+<td>core</td>
+<td>as_ir, as_lowered_ir</td>
+<td>source, ast, names</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.NormalizedRhs">op_system.specs.NormalizedRhs</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py, Source: scripts/api_reference_notes/op-system.md</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservableDefinition">op_system.specs.ObservableDefinition</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>name, expression, axes, reduction, units, description</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ObservableReduction">op_system.specs.ObservableReduction</a></td>
+<td>core</td>
+<td></td>
+<td>kind, axes</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ParameterDeclaration">op_system.specs.ParameterDeclaration</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>support, units, description, fixed</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.ParameterSupport">op_system.specs.ParameterSupport</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>kind, lower, upper</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../specs/#op_system.specs.PinnedToken">op_system.specs.PinnedToken</a></td>
+<td>core</td>
+<td></td>
+<td>axis, coord</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../specs/#op_system.specs.SelectorToken">op_system.specs.SelectorToken</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.StateDeclaration">op_system.specs.StateDeclaration</a></td>
+<td>core</td>
+<td>from_mapping</td>
+<td>representation, units, description, measure_axes, scale</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../specs/#op_system.specs.StateTemplate">op_system.specs.StateTemplate</a></td>
+<td>core</td>
+<td></td>
+<td>base, axes, shape, expanded_names, coord_assignments, offset</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.TransitionsRhs">op_system.specs.TransitionsRhs</a></td>
+<td>core</td>
+<td>observables_ir</td>
+<td>state_names, equations, aliases, param_names, all_symbols, meta, state_templates, shaped_params, time_varying_params, aliases_ir, equations_ir, aliases_ir_reduce, equations_ir_reduce, alias_templates, reactions_ir, reaction_gaps_ir</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../specs/#op_system.specs.WildcardToken">op_system.specs.WildcardToken</a></td>
+<td>core</td>
+<td></td>
+<td>axis</td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.normalize_expr_rhs">op_system.specs.normalize_expr_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.normalize_rhs">op_system.specs.normalize_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.normalize_transitions_rhs">op_system.specs.normalize_transitions_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, <a href="../../guides/parameter-declarations/">parameter-declarations</a>, <a href="../../guides/state-representations/">state-representations</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.DerivativeValues">op_system.symbolic.DerivativeValues</a></td>
+<td>core</td>
+<td></td>
+<td>state, parameters, observable_state, observable_parameters</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.JuliaExport">op_system.symbolic.JuliaExport</a></td>
+<td>core</td>
+<td></td>
+<td>model, state_names, parameter_names, observable_names, code, rational, emitter_schema_version</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.SymbolicDerivatives">op_system.symbolic.SymbolicDerivatives</a></td>
+<td>core</td>
+<td>evaluate, jvp, vjp</td>
+<td>model, state_names, parameter_names, observable_names, expressions, state_dependencies, block_axes</td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.export_julia">op_system.symbolic.export_julia</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.julia_rhs">op_system.symbolic.julia_rhs</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../op-system/#op_system.symbolic_derivatives">op_system.symbolic.symbolic_derivatives</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/portable-ir/">portable-ir</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../validate/#op_system.validate.specs_from_file">op_system.validate.specs_from_file</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../validate/#op_system.validate.main">op_system.validate.main</a></td>
+<td>core</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/getting-started/">getting-started</a>, Source: examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.ScalarLike">op_system.compile.ScalarLike</a></td>
+<td>typing</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.INVALID_EXPRESSION_PREFIX">op_system.compile.INVALID_EXPRESSION_PREFIX</a></td>
+<td>diagnostic vocabulary</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.COMPILATION_FAILED_PREFIX">op_system.compile.COMPILATION_FAILED_PREFIX</a></td>
+<td>diagnostic vocabulary</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.INVALID_STATE_SHAPE_PREFIX">op_system.compile.INVALID_STATE_SHAPE_PREFIX</a></td>
+<td>diagnostic vocabulary</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.INVALID_PARAMETERS_PREFIX">op_system.compile.INVALID_PARAMETERS_PREFIX</a></td>
+<td>diagnostic vocabulary</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.UNSUPPORTED_FEATURE_PREFIX">op_system.compile.UNSUPPORTED_FEATURE_PREFIX</a></td>
+<td>diagnostic vocabulary</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.DISALLOWED_ATTRIBUTE_ACCESS">op_system.compile.DISALLOWED_ATTRIBUTE_ACCESS</a></td>
+<td>diagnostic vocabulary</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.ONLY_ATTRIBUTE_CALLS_ALLOWED">op_system.compile.ONLY_ATTRIBUTE_CALLS_ALLOWED</a></td>
+<td>diagnostic vocabulary</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../compile/#op_system.compile.DISALLOWED_FUNCTION_CALL">op_system.compile.DISALLOWED_FUNCTION_CALL</a></td>
+<td>diagnostic vocabulary</td>
+<td></td>
+<td></td>
+<td>Source: scripts/api_reference_notes/compile.md</td>
+</tr>
+<tr>
+<td><a href="../provider/#flepimop2.system.op_system.OpSystemSystem">flepimop2.system.op_system.OpSystemSystem</a></td>
+<td>provider</td>
+<td>model_post_init, requested_parameters, model_state</td>
+<td>state_change, spec</td>
+<td><a href="../../guides/provider-campaign/">provider-campaign</a>, Source: flepimop2-op_system/examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../provider/#flepimop2.system.op_system.__version__">flepimop2.system.op_system.<strong>version</strong></a></td>
+<td>provider</td>
+<td></td>
+<td></td>
+<td><a href="../../guides/provider-campaign/">provider-campaign</a>, Source: flepimop2-op_system/examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../provider/#flepimop2.parameter.sparse_table.SparseTableEntry">flepimop2.parameter.sparse_table.SparseTableEntry</a></td>
+<td>provider</td>
+<td></td>
+<td>index, value</td>
+<td><a href="../../guides/provider-campaign/">provider-campaign</a>, Source: flepimop2-op_system/examples/public_api.py</td>
+</tr>
+<tr>
+<td><a href="../provider/#flepimop2.parameter.sparse_table.SparseTableParameter">flepimop2.parameter.sparse_table.SparseTableParameter</a></td>
+<td>provider</td>
+<td>routing_declaration, support, sample</td>
+<td>indices, entries, edge_axis</td>
+<td><a href="../../guides/provider-campaign/">provider-campaign</a>, Source: flepimop2-op_system/examples/public_api.py</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
+      
+    
+  </body>
+</html>

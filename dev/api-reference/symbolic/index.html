@@ -1703,6 +1703,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cache-lifetimes/" class="md-nav__link">
         
   
@@ -2151,6 +2179,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../latex/" class="md-nav__link">
         
   
@@ -2243,6 +2299,34 @@
     
   
     Portable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2500,6 +2584,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#public-record-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public record contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public record contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#derivativevalues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DerivativeValues
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#symbolicderivatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SymbolicDerivatives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#juliaexport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JuliaExport
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2681,6 +2815,56 @@
     <span class="md-ellipsis">
       
         symbolic_derivatives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-record-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public record contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public record contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#derivativevalues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DerivativeValues
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#symbolicderivatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SymbolicDerivatives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#juliaexport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JuliaExport
       
     </span>
   </a>
@@ -3665,7 +3849,117 @@ fail explicitly; numerical or AD fallbacks remain a caller choice.</p>
 
     </div>
 
-</div>
+</div><h2 id="public-record-contracts">Public record contracts<a class="headerlink" href="#public-record-contracts" title="Permanent link">&para;</a></h2>
+<p>Field order follows the public record. Frozen records are shallow: caller arrays and
+nested mappings are not universally copied or made immutable. Treat compiler-owned
+structures as read-only. Shapes refer to declared layouts, and units remain caller
+responsibilities unless explicitly annotated. Diagnostics retain failures; none of
+these records supplies general scientific validity or uncertainty certification.</p>
+<h3 id="derivativevalues">DerivativeValues<a class="headerlink" href="#derivativevalues" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>state</code></td>
+<td>Native dense df/dy matrix, shape (states, states).</td>
+</tr>
+<tr>
+<td><code>parameters</code></td>
+<td>Native dense df/dtheta matrix, shape (states, parameters).</td>
+</tr>
+<tr>
+<td><code>observable_state</code></td>
+<td>Native dense dg/dy matrix, shape (observables, states).</td>
+</tr>
+<tr>
+<td><code>observable_parameters</code></td>
+<td>Native dense dg/dtheta matrix, shape (observables, parameters).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="symbolicderivatives">SymbolicDerivatives<a class="headerlink" href="#symbolicderivatives" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>Structural source identity.</td>
+</tr>
+<tr>
+<td><code>state_names</code></td>
+<td>Ordered derivative-state coordinates.</td>
+</tr>
+<tr>
+<td><code>parameter_names</code></td>
+<td>Ordered scalar derivative parameters, including observable-only parameters.</td>
+</tr>
+<tr>
+<td><code>observable_names</code></td>
+<td>Ordered measured-output names.</td>
+</tr>
+<tr>
+<td><code>expressions</code></td>
+<td>Flattened symbolic expressions for the four dense derivative blocks; evaluation exposes the shaped matrices.</td>
+</tr>
+<tr>
+<td><code>state_dependencies</code></td>
+<td>Conservative boolean state dependency matrix, independent of current values.</td>
+</tr>
+<tr>
+<td><code>block_axes</code></td>
+<td>Existing compiler-checked independent axes; not statistical independence.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="juliaexport">JuliaExport<a class="headerlink" href="#juliaexport" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>Structural identity of the source model, not emitted code.</td>
+</tr>
+<tr>
+<td><code>state_names</code></td>
+<td>Ordered expanded states.</td>
+</tr>
+<tr>
+<td><code>parameter_names</code></td>
+<td>Ordered scalar parameters expected by emitted code.</td>
+</tr>
+<tr>
+<td><code>observable_names</code></td>
+<td>Ordered observable outputs.</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>Generated bounded Julia source text; emitting text does not execute or validate an external tool.</td>
+</tr>
+<tr>
+<td><code>rational</code></td>
+<td>Whether all emitted expressions lie in the supported rational subset.</td>
+</tr>
+<tr>
+<td><code>emitter_schema_version</code></td>
+<td>Version of the emitter contract.</td>
+</tr>
+</tbody>
+</table>
 
 
 

@@ -14,7 +14,7 @@
         <link rel="prev" href="../observables/">
       
       
-        <link rel="next" href="../qualification/">
+        <link rel="next" href="../provider/">
       
       
         
@@ -1703,6 +1703,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cache-lifetimes/" class="md-nav__link">
         
   
@@ -2151,6 +2179,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../latex/" class="md-nav__link">
         
   
@@ -2347,17 +2403,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#op_system.portable.PortableIR.__post_init__" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        __post_init__
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#op_system.portable.PortableIR.decode" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2411,10 +2456,77 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#public-record-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public record contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public record contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#irrecord" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IRRecord
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#portableir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PortableIR
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2618,17 +2730,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#op_system.portable.PortableIR.__post_init__" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        __post_init__
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#op_system.portable.PortableIR.decode" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2671,6 +2772,45 @@
     <span class="md-ellipsis">
       
         export_ir
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-record-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public record contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public record contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#irrecord" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IRRecord
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#portableir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PortableIR
       
     </span>
   </a>
@@ -2926,88 +3066,6 @@ A digest detects changes against that expectation; it is not authentication.</p>
 
 
 
-
-<div class="doc doc-object doc-function">
-
-
-<h4 id="op_system.portable.PortableIR.__post_init__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">__post_init__</span><span class="p">()</span></code>
-
-<a href="#op_system.portable.PortableIR.__post_init__" class="headerlink" title="Permanent link">&para;</a></h4>
-
-
-    <div class="doc doc-contents ">
-
-        <p>Validate canonical format, bounds and a non-executable typed DAG.</p>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="ValueError">ValueError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Format, bounds or identity disagree.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-            <details class="mkdocstrings-source">
-              <summary>Source code in <code>src/op_system/portable.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">67</span>
-<span class="normal">68</span>
-<span class="normal">69</span>
-<span class="normal">70</span>
-<span class="normal">71</span>
-<span class="normal">72</span>
-<span class="normal">73</span>
-<span class="normal">74</span>
-<span class="normal">75</span>
-<span class="normal">76</span>
-<span class="normal">77</span>
-<span class="normal">78</span>
-<span class="normal">79</span>
-<span class="normal">80</span>
-<span class="normal">81</span>
-<span class="normal">82</span>
-<span class="normal">83</span>
-<span class="normal">84</span>
-<span class="normal">85</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Validate canonical format, bounds and a non-executable typed DAG.</span>
-
-<span class="sd">    Raises:</span>
-<span class="sd">        ValueError: Format, bounds or identity disagree.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="p">(</span>
-        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">manifest</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">manifest</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span> <span class="o">&gt;</span> <span class="n">_MAX_PAYLOAD_BYTES</span>
-    <span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Portable IR manifest must be bounded UTF-8 JSON text"</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">source</span> <span class="o">=</span> <span class="n">_load_json</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">manifest</span><span class="p">)</span>
-    <span class="n">canonical</span> <span class="o">=</span> <span class="n">_json</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
-    <span class="n">expected</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"sha256:</span><span class="si">{</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">canonical</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
-    <span class="k">if</span> <span class="n">canonical</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">manifest</span> <span class="ow">or</span> <span class="n">expected</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">identity</span><span class="o">.</span><span class="n">digest</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Portable IR canonical bytes differ from structural model identity"</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">_decode</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
-</code></pre></div></td></tr></table></div>
-            </details>
-    </div>
-
-</div>
 
 <div class="doc doc-object doc-function">
 
@@ -3316,7 +3374,50 @@ every IR operation or that different tools use the same rank definition.</p>
 
     </div>
 
-</div>
+</div><h2 id="public-record-contracts">Public record contracts<a class="headerlink" href="#public-record-contracts" title="Permanent link">&para;</a></h2>
+<p>Field order follows the public record. Frozen records are shallow: caller arrays and
+nested mappings are not universally copied or made immutable. Treat compiler-owned
+structures as read-only. Shapes refer to declared layouts, and units remain caller
+responsibilities unless explicitly annotated. Diagnostics retain failures; none of
+these records supplies general scientific validity or uncertainty certification.</p>
+<h3 id="irrecord">IRRecord<a class="headerlink" href="#irrecord" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type_name</code></td>
+<td>Portable type label; decoding does not import this Python class.</td>
+</tr>
+<tr>
+<td><code>fields</code></td>
+<td>Ordered (field name, readonly decoded value) pairs.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="portableir">PortableIR<a class="headerlink" href="#portableir" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest</code></td>
+<td>Canonical bounded typed-DAG JSON text; not executable closures or fitted arrays.</td>
+</tr>
+<tr>
+<td><code>identity</code></td>
+<td>Expected structural source identity against which canonical bytes are checked; a digest is not authentication.</td>
+</tr>
+</tbody>
+</table>
 
 
 

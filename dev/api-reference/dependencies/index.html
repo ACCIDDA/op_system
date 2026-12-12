@@ -1703,6 +1703,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cache-lifetimes/" class="md-nav__link">
         
   
@@ -2176,6 +2204,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#public-record-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public record contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public record contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#blockstructure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlockStructure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependencyrows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DependencyRows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependencystructure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DependencyStructure
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2304,6 +2382,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../latex/" class="md-nav__link">
         
   
@@ -2396,6 +2502,34 @@
     
   
     Portable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2649,6 +2783,56 @@
     <span class="md-ellipsis">
       
         dependency_structure
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-record-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public record contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public record contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#blockstructure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlockStructure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependencyrows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DependencyRows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependencystructure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DependencyStructure
       
     </span>
   </a>
@@ -3538,7 +3722,121 @@ and zero runtime coefficients. Only existing checked block axes are copied.</p>
 
     </div>
 
-</div>
+</div><h2 id="public-record-contracts">Public record contracts<a class="headerlink" href="#public-record-contracts" title="Permanent link">&para;</a></h2>
+<p>Field order follows the public record. Frozen records are shallow: caller arrays and
+nested mappings are not universally copied or made immutable. Treat compiler-owned
+structures as read-only. Shapes refer to declared layouts, and units remain caller
+responsibilities unless explicitly annotated. Diagnostics retain failures; none of
+these records supplies general scientific validity or uncertainty certification.</p>
+<h3 id="blockstructure">BlockStructure<a class="headerlink" href="#blockstructure" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Checked block-axis name.</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>Number of coordinates on that axis.</td>
+</tr>
+<tr>
+<td><code>state_axis_positions</code></td>
+<td>(state base, axis position) entries in natural state buffers.</td>
+</tr>
+<tr>
+<td><code>parameter_axis_positions</code></td>
+<td>(parameter base, axis position or None) entries; scalar parameters broadcast.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dependencyrows">DependencyRows<a class="headerlink" href="#dependencyrows" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output_names</code></td>
+<td>Ordered output groups: expanded scalar derivatives or complete named observables.</td>
+</tr>
+<tr>
+<td><code>output_shapes</code></td>
+<td>One shape per output group; scalar shape is ().</td>
+</tr>
+<tr>
+<td><code>input_names</code></td>
+<td>Ordered input columns; parameter columns identify complete runtime buffers.</td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td>Conservative input-column indices for each output; an edge may have zero derivative at a particular point.</td>
+</tr>
+<tr>
+<td><code>time_dependent</code></td>
+<td>Per-output explicit time-read flags; not a trajectory-constancy statement.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dependencystructure">DependencyStructure<a class="headerlink" href="#dependencystructure" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>Structural source identity, excluding fitted values.</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>reported or unsupported; unsupported is not an empty dependency pattern.</td>
+</tr>
+<tr>
+<td><code>reasons</code></td>
+<td>Coverage/refusal explanations.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>RHS-to-state DependencyRows, or None when unsupported.</td>
+</tr>
+<tr>
+<td><code>parameters</code></td>
+<td>RHS-to-parameter DependencyRows, or None when unsupported.</td>
+</tr>
+<tr>
+<td><code>observable_state</code></td>
+<td>Observable-to-state DependencyRows, or None when unsupported.</td>
+</tr>
+<tr>
+<td><code>observable_parameters</code></td>
+<td>Observable-to-parameter DependencyRows, or None when unsupported.</td>
+</tr>
+<tr>
+<td><code>parameter_axes</code></td>
+<td>Named runtime parameter-buffer axes.</td>
+</tr>
+<tr>
+<td><code>block_axes</code></td>
+<td>Snapshots of existing checked block proofs; no second separability analysis.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>(maximum states, maximum edges, maximum IR nodes) construction bounds.</td>
+</tr>
+</tbody>
+</table>
 
 
 

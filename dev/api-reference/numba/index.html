@@ -1703,6 +1703,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../development/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../development/cache-lifetimes/" class="md-nav__link">
         
   
@@ -2151,6 +2179,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../latex/" class="md-nav__link">
         
   
@@ -2355,6 +2411,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#additional-public-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Additional public records
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Additional public records">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bufferlayout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BufferLayout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compilationseconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CompilationSeconds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#numbarhs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NumbaRhs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2407,6 +2513,34 @@
     
   
     Portable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
   
 
     
@@ -2671,6 +2805,56 @@
     <span class="md-ellipsis">
       
         compile_numba
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#additional-public-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Additional public records
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Additional public records">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bufferlayout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BufferLayout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compilationseconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CompilationSeconds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#numbarhs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NumbaRhs
       
     </span>
   </a>
@@ -3477,7 +3661,100 @@ generated source at 100000 characters. Runtime input values are not captured.</p
 
     </div>
 
-</div>
+</div><h2 id="additional-public-records">Additional public records<a class="headerlink" href="#additional-public-records" title="Permanent link">&para;</a></h2>
+<p>Packed compiler inputs are explicitly copied as described in the Numba guide.
+Normalization metadata and lazy sequences are compiler-owned diagnostic structures;
+treat them as read-only. They contain no solver result or uncertainty estimate.</p>
+<h3 id="bufferlayout">BufferLayout<a class="headerlink" href="#bufferlayout" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>State or parameter buffer base name.</td>
+</tr>
+<tr>
+<td><code>shape</code></td>
+<td>Complete unpacked shape; () for a scalar.</td>
+</tr>
+<tr>
+<td><code>offset</code></td>
+<td>Starting offset in the packed flat array; size is the product of shape.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="compilationseconds">CompilationSeconds<a class="headerlink" href="#compilationseconds" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generation</code></td>
+<td>Measured source-generation wall seconds.</td>
+</tr>
+<tr>
+<td><code>optional_import</code></td>
+<td>Measured optional-compiler import wall seconds.</td>
+</tr>
+<tr>
+<td><code>native_compilation</code></td>
+<td>Measured eager native compilation wall seconds; not warm execution time.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="numbarhs">NumbaRhs<a class="headerlink" href="#numbarhs" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning and contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>Structural source identity.</td>
+</tr>
+<tr>
+<td><code>dtype</code></td>
+<td>The single float32 or float64 precision for this artifact.</td>
+</tr>
+<tr>
+<td><code>state_names</code></td>
+<td>Expanded state order for native flat evaluation.</td>
+</tr>
+<tr>
+<td><code>state_layout</code></td>
+<td>Ordered BufferLayout entries for packing complete natural state buffers.</td>
+</tr>
+<tr>
+<td><code>parameter_layout</code></td>
+<td>Ordered BufferLayout entries for complete runtime parameter buffers.</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>Generated bounded source text, not a general Python compiler interface.</td>
+</tr>
+<tr>
+<td><code>compilation_seconds</code></td>
+<td>Separate generation, optional-import and native-compilation costs.</td>
+</tr>
+<tr>
+<td><code>kernel</code></td>
+<td>The eagerly compiled native signature. Direct callers own dtype/layout validation; evaluate adds Python-side checks.</td>
+</tr>
+</tbody>
+</table>
+<p>The executed optional Numba guide covers packing, evaluation and their refusal/ownership contracts; the qualification job requires the compiler and rejects skipped selected cases.</p>
 
 
 
