@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Check observable and recorded-state-map reference fields against their public
+  records and execute the actual guides against independent values.
+
 - Document root constants and shared aliases on the generated API page, with
   stable anchors and an executed model-evaluation example.
 

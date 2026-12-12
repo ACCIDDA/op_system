@@ -189,6 +189,8 @@ build-test-core:
 	cp docs/guides/dependency-structure.md "${CLEANROOM}/docs/guides/dependency-structure.md"
 	cp docs/guides/native-actions.md "${CLEANROOM}/docs/guides/native-actions.md"
 	cp docs/guides/latex-export.md "${CLEANROOM}/docs/guides/latex-export.md"
+	cp docs/guides/latent-observables.md "${CLEANROOM}/docs/guides/latent-observables.md"
+	cp docs/guides/impulses.md "${CLEANROOM}/docs/guides/impulses.md"
 	cd "${CLEANROOM}"
 	"${CLEANROOM}/venv/bin/pytest" --import-mode=importlib tests --quiet --exitfirst
 

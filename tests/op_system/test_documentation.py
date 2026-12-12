@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+import yaml  # type: ignore[import-untyped]
 
 import op_system
 from op_system import latex
@@ -20,7 +21,7 @@ def test_root_reference_constants_and_aliases_execute() -> None:
     """The actual reference supplement exercises constants and shared aliases."""
     notes = (ROOT / "scripts/api_reference_notes/op-system.md").read_text()
     documented = re.findall(r'<span id="op_system\.([^\"]+)"></span>', notes)
-    expected = {
+    expected: dict[str, float | list[float]] = {
         name
         for name in op_system.__all__
         if name.isupper() or name in {"__version__", "NormalizedRhs", "StateDict"}
@@ -41,6 +42,83 @@ def test_root_reference_generator_keeps_supplement(tmp_path: Path) -> None:
     notes = (ROOT / "scripts/api_reference_notes/op-system.md").read_text()
     assert "## ::: op_system" in page
     assert notes in page
+
+
+@pytest.mark.parametrize(
+    ("module_name", "record_name"),
+    [
+        ("observables", "ObservableReduction"),
+        ("observables", "ObservableDefinition"),
+        ("observables", "CompiledObservable"),
+        ("impulses", "ImpulseUpdate"),
+        ("impulses", "CompiledImpulse"),
+    ],
+)
+def test_observable_and_map_reference_fields(
+    module_name: str, record_name: str
+) -> None:
+    """Missing, stale or reordered record-field rows fail the reference check."""
+    notes = (ROOT / f"scripts/api_reference_notes/{module_name}.md").read_text()
+    section = notes.split(f"### {record_name}\n", 1)[1].split("\n### ", 1)[0]
+    documented = re.findall(r"^\| `([^`]+)` \|", section, re.MULTILINE)
+    assert documented == list(getattr(op_system, record_name)._fields)
+
+
+def test_observable_guide_against_independent_values() -> None:
+    """The actual guide separates RHS and instantaneous observable requirements."""
+    notes = (ROOT / "docs/guides/latent-observables.md").read_text()
+    namespace: dict[str, Any] = {}
+    for block in re.findall(r"```python\n(.*?)\n```", notes, re.DOTALL):
+        exec(block, namespace)  # ruff: ignore[exec-builtin] - trusted guide
+    np.testing.assert_allclose(namespace["rhs_value"], [-1.0])
+    np.testing.assert_allclose(namespace["observed"], 11.0)
+    np.testing.assert_array_equal(namespace["y"], [2.0])
+    observable = namespace["observable"]
+    assert observable.definition.units == "declared-output"
+    assert observable.state_dependencies == ("x",)
+    assert observable.time_dependent
+    assert "gain" not in namespace["compiled"].param_names
+
+
+def test_observable_guide_measures_against_independent_totals() -> None:
+    """The guide's actual YAML distinguishes physical integration from summing."""
+    notes = (ROOT / "docs/guides/latent-observables.md").read_text()
+    block = re.findall(r"```yaml\n(.*?)\n```", notes, re.DOTALL)[0]
+    compiled = op_system.compile_spec(yaml.safe_load(block))
+    state = {
+        "rho": np.asarray([1.1, 1.5, 2.4]),
+        "mass": np.asarray([0.11, 0.45, 1.44]),
+        "counter": np.asarray(7.0),
+    }
+    expected = {
+        "physical_total": 4.0,
+        "extensive_total": 2.0,
+        "counter_value": 7.0,
+        "center_sample": 1.5,
+        "field": [2.2, 3.0, 4.8],
+    }
+    for name, value in expected.items():
+        observed = compiled.observables[name].pytree_eval_fn(0.0, state, gain=2.0)
+        np.testing.assert_allclose(np.asarray(observed), value)
+    definition = compiled.observables["physical_total"].definition
+    assert definition.reduction == op_system.ObservableReduction("integral", ("x",))
+    assert definition.units == "items"
+    assert compiled.observables["field"].output_shape == (3,)
+    assert compiled.observables["field"].coordinates == (
+        ("x", ("0.05", "0.25", "0.7")),
+    )
+
+
+def test_recorded_map_guide_against_independent_values() -> None:
+    """The published map updates only its selected cell without mutating input."""
+    notes = (ROOT / "docs/guides/impulses.md").read_text()
+    namespace: dict[str, Any] = {}
+    for block in re.findall(r"```python\n(.*?)\n```", notes, re.DOTALL):
+        exec(block, namespace)  # ruff: ignore[exec-builtin] - trusted guide
+    np.testing.assert_array_equal(namespace["post"], [7.0, 3.0])
+    np.testing.assert_array_equal(namespace["state"], [2.0, 3.0])
+    assert namespace["event"].parameter_shapes == (("amount", (2,)),)
+    assert "amount" not in namespace["model"].param_names
 
 
 def test_dependency_guide_keeps_pinned_and_global_reads() -> None:
