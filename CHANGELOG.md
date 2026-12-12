@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Inventory core/provider exports, owned methods and public records; enforce
+  complete reference fields, actual guide execution and rendered public filtering.
+
 - Check observable and recorded-state-map reference fields against their public
   records and execute the actual guides against independent values.
 

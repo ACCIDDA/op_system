@@ -46,3 +46,19 @@ derivative = compiled.pytree_eval_fn(0.0, state, k=0.5)
 np.testing.assert_allclose(derivative["x"], -2.0)
 np.testing.assert_allclose(state["x"], 4.0)
 ```
+
+## Public record contracts
+
+Field order follows the public record. Frozen records are shallow: caller arrays and
+nested mappings are not universally copied or made immutable. Treat compiler-owned
+structures as read-only. Shapes refer to declared layouts, and units remain caller
+responsibilities unless explicitly annotated. Diagnostics retain failures; none of
+these records supplies general scientific validity or uncertainty certification.
+
+### ShapeGroup
+
+| Field | Meaning and contract |
+| --- | --- |
+| `cells` | Count of cells sharing an expression shape. |
+| `example_cell` | One representative expanded state name. |
+| `example_expression` | Representative source expression; not a numerical solve. |

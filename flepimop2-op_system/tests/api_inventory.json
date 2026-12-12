@@ -1,0 +1,72 @@
+[
+  {
+    "import": "flepimop2.system.op_system.OpSystemSystem",
+    "fields": [
+      "state_change",
+      "spec"
+    ],
+    "owned_methods": [
+      "model_post_init",
+      "requested_parameters",
+      "model_state"
+    ],
+    "reference": "api-reference/provider/index.html#flepimop2.system.op_system.OpSystemSystem",
+    "scope": "provider",
+    "workflows": [
+      "docs/guides/provider-campaign.md",
+      "flepimop2-op_system/examples/public_api.py"
+    ],
+    "execution": "flepimop2-op_system/tests/test_api_documentation.py",
+    "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+  },
+  {
+    "import": "flepimop2.system.op_system.__version__",
+    "fields": [],
+    "owned_methods": [],
+    "reference": "api-reference/provider/index.html#flepimop2.system.op_system.__version__",
+    "scope": "provider",
+    "workflows": [
+      "docs/guides/provider-campaign.md",
+      "flepimop2-op_system/examples/public_api.py"
+    ],
+    "execution": "flepimop2-op_system/tests/test_api_documentation.py",
+    "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+  },
+  {
+    "import": "flepimop2.parameter.sparse_table.SparseTableEntry",
+    "fields": [
+      "index",
+      "value"
+    ],
+    "owned_methods": [],
+    "reference": "api-reference/provider/index.html#flepimop2.parameter.sparse_table.SparseTableEntry",
+    "scope": "provider",
+    "workflows": [
+      "docs/guides/provider-campaign.md",
+      "flepimop2-op_system/examples/public_api.py"
+    ],
+    "execution": "flepimop2-op_system/tests/test_api_documentation.py",
+    "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+  },
+  {
+    "import": "flepimop2.parameter.sparse_table.SparseTableParameter",
+    "fields": [
+      "indices",
+      "entries",
+      "edge_axis"
+    ],
+    "owned_methods": [
+      "routing_declaration",
+      "support",
+      "sample"
+    ],
+    "reference": "api-reference/provider/index.html#flepimop2.parameter.sparse_table.SparseTableParameter",
+    "scope": "provider",
+    "workflows": [
+      "docs/guides/provider-campaign.md",
+      "flepimop2-op_system/examples/public_api.py"
+    ],
+    "execution": "flepimop2-op_system/tests/test_api_documentation.py",
+    "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+  }
+]
