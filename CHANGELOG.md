@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Accept `np.logaddexp(a, b)` in compiled expressions, retaining the native
+  array backend's stable log-sum evaluation and derivatives.
+
 - Inventory core/provider exports, owned methods and public records; enforce
   complete reference fields, actual guide execution and rendered public filtering.
 
