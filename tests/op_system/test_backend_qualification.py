@@ -588,7 +588,9 @@ def test_torch_autograd_matches_independent_finite_differences(
     params["local"].requires_grad_()
     compiled = compile_spec(model_spec(3, 2, coupled=coupled))
     result = _evaluate(compiled, evaluator, state, params)
-    sum(value.square().sum() for value in result.values()).backward()
+    torch.stack(
+        tuple(value.square().sum() for value in result.values())
+    ).sum().backward()
     assert all(value.grad is not None for value in state.values())
     assert params["gain"].grad is not None
     assert params["local"].grad is not None

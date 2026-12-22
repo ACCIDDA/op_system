@@ -117,7 +117,7 @@ def seropositive(z: np.ndarray, lam: float, rho: float, age: float) -> np.ndarra
         ``P(a) = lam z / (lam z + rho) (1 - exp(-(lam z + rho) a))``.
     """
     total = lam * z + rho
-    return lam * z / total * (1.0 - np.exp(-total * age))
+    return np.asarray(lam * z / total * (1.0 - np.exp(-total * age)))
 
 
 def closed_form_marginal(
