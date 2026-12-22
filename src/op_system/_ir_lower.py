@@ -1543,9 +1543,12 @@ def _lower_apply(  # ruff: ignore[too-many-arguments, too-many-return-statements
             body=lower(expr.args[1]),
             orelse=lower(expr.args[2]),
         )
-    if expr.op == "np.where" and len(expr.args) == 3:
+    native_arities = {"np.where": 3, "np.logaddexp": 2}
+    if expr.op in native_arities and len(expr.args) == native_arities[expr.op]:
         return ast.Call(
-            func=ast.Attribute(value=_name("np"), attr="where", ctx=ast.Load()),
+            func=ast.Attribute(
+                value=_name("np"), attr=expr.op.removeprefix("np."), ctx=ast.Load()
+            ),
             args=[lower(arg) for arg in expr.args],
             keywords=[],
         )
@@ -1553,7 +1556,7 @@ def _lower_apply(  # ruff: ignore[too-many-arguments, too-many-return-statements
     msg = (
         f"Apply op {expr.op!r} (arity {len(expr.args)}) is outside the "
         "v1 lowering subset — only arithmetic, comparison, boolean, and "
-        "ifelse operators are supported"
+        "ifelse, where and logaddexp operators are supported"
     )
     raise UnsupportedIRLoweringError(msg)
 

@@ -748,6 +748,7 @@ _ALLOWED_CALL_FUNCS: frozenset[str] = frozenset({
     "expm1",
     "log",
     "log1p",
+    "logaddexp",
     "log2",
     "log10",
     "sqrt",
