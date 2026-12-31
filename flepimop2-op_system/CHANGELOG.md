@@ -6,10 +6,10 @@ provider.
 
 ## [Unreleased]
 
-## [0.13.0] - 2026-12-11
+## [0.13.0] - 2026-12-31
 
-- Prepare the matching `op-system==0.13.0` dependency; this pair is not yet
-  published. Publish the core first after a separate maintainer decision.
+- Require the matching `op-system==0.13.0` core release. Publish this provider
+  separately after the core.
 
 - Type history-evaluation providers with the public core `HistoryProvider` protocol.
 

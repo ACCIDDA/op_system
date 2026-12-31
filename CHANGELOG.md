@@ -9,6 +9,8 @@ loosely follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-31
+
 - Accept `np.logaddexp(a, b)` in compiled expressions, retaining the native
   array backend's stable log-sum evaluation and derivatives.
 
@@ -20,8 +22,6 @@ loosely follows
 
 - Document root constants and shared aliases on the generated API page, with
   stable anchors and an executed model-evaluation example.
-
-## [0.13.0] - 2026-12-11
 
 - Type the history IR-lifting callback and validated state indexing boundary
   without converting native arrays or tracing-time values.

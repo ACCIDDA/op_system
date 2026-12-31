@@ -27,9 +27,8 @@ work through `array-api-compat`, but should be qualified before production use.
 - Python: 3.11 – 3.13
 
 
-Published core and provider versions remain `0.12.0`. Source prepares the
-unpublished `0.13.0` pair; a version in source does not establish publication.
-They are separate
+Core and provider source metadata is `0.13.0`; check PyPI for the versions
+currently published. They are separate
 distributions; the provider pins its matching core exactly. Read
 [stable documentation](https://accidda.github.io/op_system/latest/) for the
 published release and [development documentation](https://accidda.github.io/op_system/dev/)
@@ -72,8 +71,8 @@ reaction independence/resolved-forcing contracts, runnable examples and CI check
 | Find runnable specifications and controls | [Example index](https://github.com/ACCIDDA/op_system/blob/main/examples/README.md) |
 
 The representation, explicit static-routing and provider walkthrough additions
-are available on development source. Their documented scope remains distinct
-from the published 0.12.0 interfaces and from scientific model assessment.
+are available from 0.13.0. Their documented scope remains distinct
+from interfaces before 0.13.0 and from scientific model assessment.
 
 ## Model definitions and evaluators
 
