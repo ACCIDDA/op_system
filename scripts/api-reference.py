@@ -199,7 +199,7 @@ def main() -> None:
     provider = output_dir / "provider.md"
     provider.write_text(
         "# Separate GPL provider reference\n\n"
-        "These development interfaces belong to flepimop2-op_system, not the "
+        "These interfaces belong to flepimop2-op_system, not the "
         "standalone MIT core. Install the exact matching released provider/core "
         "pair; development documentation may describe unreleased changes.\n\n"
         "::: flepimop2.system.op_system\n\n"

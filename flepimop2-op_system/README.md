@@ -98,7 +98,7 @@ parameter:
 Off-support entries are zero. `SparseTableParameter.support(axes)` returns
 the support positions for inference.
 
-Development source also supports an explicit edge-buffer representation with
+From 0.13.0, the provider also supports an explicit edge-buffer representation with
 `SparseTableParameter(..., edge_axis="edge")` and a matching `sparse_routing`
 compiler declaration. This changes the input shape; the default mode above
 still returns a dense matrix. See

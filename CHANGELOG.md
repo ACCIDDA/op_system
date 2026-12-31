@@ -47,6 +47,9 @@ loosely follows
 - Connect natural, log and gauge-fixed model views in an executable, independently
   checked representation guide; expose rendering and routing in task navigation.
 
+- Accept fixed declared coordinates in shaped-parameter references, such as
+  `K[age,g:v]`. These previously failed to compile.
+
 - Add opt-in ordered static routing supports with exact edge-buffer shapes,
   retained structural identity and NumPy/JAX/Torch equation/AD controls. Dense
   routing remains the default; bounded linear routes use existing masks.
