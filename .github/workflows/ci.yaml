@@ -11,6 +11,18 @@ permissions:
   contents: 'read'
 
 jobs:
+  array-api-strict:
+    name: 'compiler strict Array API (CPU, 3.12)'
+    runs-on: 'ubuntu-latest'
+    steps:
+      - uses: 'actions/checkout@v6'
+        with:
+          persist-credentials: false
+      - uses: 'astral-sh/setup-uv@v7'
+        with:
+          python-version: '3.12'
+      - run: 'uv sync --dev --group strict'
+      - run: 'uv run --no-sync python scripts/qualify_backend.py strict'
   engine-guide:
     name: 'published engine coordinate guide (3.12)'
     runs-on: 'ubuntu-latest'

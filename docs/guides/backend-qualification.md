@@ -152,3 +152,17 @@ and 1.051 respectively. This is a small eager scalar-RHS cost for the reusable
 compiler boundary, not an eager speedup claim. The record preserves raw samples,
 source snapshots/hashes, construction times and reproduction code. These paired
 workers do not measure observation latency, complete integration or training.
+
+## Strict Array API conformance slice
+
+`just qualify-strict` installs the pinned, test-only `strict` dependency group
+and requires four CPU cases without skips. They cover float32/float64 and the
+2024.12/2025.12 standard revisions, with optional extensions, boolean indexing
+and data-dependent shapes disabled. A shaped two-group transfer model checks
+flat and structured RHS values, shaped parameters, field/summed observables,
+namespace, dtype, device and unchanged inputs against independent equations.
+The flat assembly uses standard `concat`, which strict namespaces provide.
+
+This is a bounded standard-conformance check, not a general backend, automatic
+differentiation, tracing, accelerator or performance qualification. NumPy, JAX
+and CPU Torch retain their separate required suites.

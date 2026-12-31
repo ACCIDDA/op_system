@@ -19,7 +19,7 @@ citation:
 
 # Qualify the core compiler separately from provider tests.
 [group('ci')]
-qualify: qualify-numpy qualify-jax qualify-torch
+qualify: qualify-numpy qualify-jax qualify-torch qualify-strict
 
 # Optional suitable-CUDA-device qualification; CPU skips cannot pass this target.
 [group('dev')]
@@ -287,3 +287,8 @@ example-reactions:
 # Optional real external-runtime expression check; no skipped or downloaded Julia.
 qualify-julia executable="julia":
 	uv run --no-sync python examples/portable_julia.py --julia {{quote(executable)}}
+
+# CPU standard-conformance slice; strict is only a test dependency.
+qualify-strict:
+	uv sync --dev --group strict
+	uv run --no-sync python scripts/qualify_backend.py strict

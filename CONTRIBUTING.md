@@ -60,7 +60,11 @@ with strict link/warning checks. `just build-all` builds both wheels, validates
 metadata, and tests installed wheels in clean environments. When iterating, use
 focused tests, then run the full checks above once the change is ready.
 
-`just qualify` installs and tests NumPy, JAX, and CPU Torch explicitly. It rejects
+`just qualify` installs and tests NumPy, JAX, and CPU Torch explicitly, then runs
+the bounded CPU strict Array API slice with its pinned test-only dependency.
+Use `just qualify-strict` for that slice alone. It covers the standard revisions,
+precisions and restrictions in the backend qualification guide; it establishes
+no AD, JIT or accelerator support. Qualification rejects
 missing backends and skipped selected tests; do not count baseline
 `importorskip` results as backend qualification. These commands refresh the
 root environment between backends, so use the target appropriate to a rerun or
