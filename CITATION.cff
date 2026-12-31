@@ -20,7 +20,7 @@ authors:
     given-names: Timothy
     email: twillard@unc.edu
 version: "0.13.0"
-date-released: "2026-12-11"
+date-released: "2026-12-31"
 license: MIT
 repository-code: "https://github.com/ACCIDDA/op_system"
 repository-artifact: "https://github.com/ACCIDDA/op_system/releases/tag/v0.13.0"

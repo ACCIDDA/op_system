@@ -9,6 +9,8 @@ loosely follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-31
+
 - Accept `np.logaddexp(a, b)` in compiled expressions, retaining the native
   array backend's stable log-sum evaluation and derivatives.
 
@@ -20,8 +22,6 @@ loosely follows
 
 - Document root constants and shared aliases on the generated API page, with
   stable anchors and an executed model-evaluation example.
-
-## [0.13.0] - 2026-12-11
 
 - Type the history IR-lifting callback and validated state indexing boundary
   without converting native arrays or tracing-time values.
@@ -46,6 +46,9 @@ loosely follows
 
 - Connect natural, log and gauge-fixed model views in an executable, independently
   checked representation guide; expose rendering and routing in task navigation.
+
+- Accept fixed declared coordinates in shaped-parameter references, such as
+  `K[age,g:v]`. These previously failed to compile.
 
 - Add opt-in ordered static routing supports with exact edge-buffer shapes,
   retained structural identity and NumPy/JAX/Torch equation/AD controls. Dense
