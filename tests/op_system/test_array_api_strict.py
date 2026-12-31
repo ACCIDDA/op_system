@@ -57,9 +57,9 @@ def test_strict_shaped_rhs_and_observables(version: str, dtype: str) -> None:
             (total, 11.0),
         ):
             assert array_namespace(value) is strict
-            assert value.dtype == native_dtype
-            assert value.device == state.device
-            assert value.shape == np.shape(expected)
+            assert getattr(value, "dtype", None) == native_dtype
+            assert getattr(value, "device", None) == state.device
+            assert getattr(value, "shape", None) == np.shape(expected)
             np.testing.assert_allclose(np.asarray(value), expected, rtol=3e-6)
         np.testing.assert_array_equal(np.asarray(state), [3.0, 5.0, 1.0, 2.0])
         np.testing.assert_allclose(np.asarray(params["beta"]), [0.4, 0.2], rtol=3e-6)
