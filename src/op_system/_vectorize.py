@@ -1315,7 +1315,7 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
                 whole = xp.permute_dims(stacked, grp.assembly_perm)
             pieces.append(xp.reshape(whole, (-1,)))
 
-        return cast("Float64Array", xp.concatenate(pieces))
+        return cast("Float64Array", xp.concat(pieces))
 
     return eval_fn
 

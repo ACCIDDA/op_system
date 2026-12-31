@@ -9,6 +9,8 @@ loosely follows
 
 ## [Unreleased]
 
+- Assemble shaped flat RHS outputs with the Array API `concat` operation instead of NumPy's `concatenate` name. Add a required test-only strict namespace slice for flat/structured RHS, shaped parameters and observables in float32/float64 under standard revisions 2024.12 and 2025.12; this does not qualify AD, JIT or accelerators (#398).
+
 ## [0.13.0] - 2026-12-31
 
 - Accept `np.logaddexp(a, b)` in compiled expressions, retaining the native

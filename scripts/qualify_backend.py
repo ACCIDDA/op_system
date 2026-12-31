@@ -18,7 +18,9 @@ def main() -> int:
         Zero only when selected tests execute successfully without skips.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=["numpy", "jax", "torch", "numba", "cupy"])
+    parser.add_argument(
+        "backend", choices=["numpy", "jax", "torch", "numba", "cupy", "strict"]
+    )
     parser.add_argument(
         "--junitxml", type=Path, help="Retain the required executed-case report"
     )
@@ -26,7 +28,9 @@ def main() -> int:
     # This is a hard dependency check, not pytest.importorskip: missing
     # backends must fail their required job before test collection.
     try:
-        module = importlib.import_module(args.backend)
+        module = importlib.import_module(
+            "array_api_strict" if args.backend == "strict" else args.backend
+        )
     except ImportError:
         print(
             f"Required backend {args.backend!r} is missing; "
@@ -85,6 +89,8 @@ def main() -> int:
                 "tests/op_system/test_paired_evaluator.py",
             ]
         )
+        if args.backend == "strict":
+            selected = ["tests/op_system/test_array_api_strict.py"]
         if args.backend in {"jax", "numba"}:
             selected.append("tests/op_system/test_api_inventory.py")
         process = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true]

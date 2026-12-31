@@ -64,6 +64,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
+strict = ["array-api-strict==2.6.1"]
 dev = [
     "sympy>=1.14",
     "antlr4-python3-runtime==4.11.1",
