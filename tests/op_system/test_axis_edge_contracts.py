@@ -1,9 +1,12 @@
 """Public axis boundary contracts uncovered by the readiness inventory."""
 
+import re
+
 import numpy as np
 import pytest
 
 from op_system import compile_spec
+from op_system._errors import InvalidRhsSpecError
 from op_system.specs import normalize_rhs
 
 
@@ -28,3 +31,41 @@ def test_no_axes_retains_scalar_model() -> None:
         "equations": {"S": "-2 * S"},
     })
     np.testing.assert_array_equal(compiled.eval_fn(0.0, np.asarray([3.0])), [-6.0])
+
+
+@pytest.mark.parametrize(
+    ("selectors", "detail"),
+    [
+        ({"to": "R[agee]"}, "transitions[1].to references unknown axis 'agee'"),
+        ({"from": "S[agee]"}, "transitions[1].from references unknown axis 'agee'"),
+        (
+            {"from": None, "to": "R[agee]"},
+            "transitions[1].to references unknown axis 'agee'",
+        ),
+        (
+            {"from": "S[agee:s]", "to": "S[agee:t]", "rate": "K[agee:s, agee:t]"},
+            "transitions[1]: unknown routed axis 'agee'",
+        ),
+        (
+            {
+                "from": "S[agee, age:s]",
+                "to": "S[agee, age:t]",
+                "rate": "K[age:s, age:t]",
+            },
+            "transitions[1].from references unknown axis 'agee'",
+        ),
+    ],
+)
+def test_undefined_axis_in_a_transition_selector(
+    selectors: dict[str, object], detail: str
+) -> None:
+    """The error names the transition and the axis, not a bare ``KeyError``."""
+    transition: dict[str, object] = {"from": "S[age]", "to": "R[age]", "rate": "g"}
+    spec = {
+        "kind": "transitions",
+        "axes": [{"name": "age", "coords": ["y", "o"]}],
+        "state": ["S[age]", "R[age]"],
+        "transitions": [transition, transition | selectors],
+    }
+    with pytest.raises(InvalidRhsSpecError, match=re.escape(detail)):
+        normalize_rhs(spec)
