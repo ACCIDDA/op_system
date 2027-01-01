@@ -20,7 +20,18 @@ if TYPE_CHECKING:
 
 from op_system._axes import _normalize_bracket_key
 from op_system._errors import InvalidExpressionError, InvalidRhsSpecError
-from op_system._ir import Expr, Sym, free_symbols, parse_expr_to_ir, unparse_ir, walk
+from op_system._ir import (
+    Apply,
+    Expr,
+    HistoryOp,
+    Reduce,
+    Subscript,
+    Sym,
+    free_symbols,
+    parse_expr_to_ir,
+    unparse_ir,
+    walk,
+)
 from op_system._ir_templates import (
     _detect_alias_cycle,
     _ExpandResultMemo,
@@ -638,6 +649,40 @@ def _collect_template_refs(
             stack.append(cur.body)
 
 
+def _axes_read_and_reduced(expr: Expr, axes: frozenset[str]) -> frozenset[str]:
+    """Find the axes that a sum runs over while its body reads the current cell.
+
+    Such a sum differs between the cells of these axes, as in
+    ``sum_over(w[age, age:a]*I[age:a], age=a)`` for an alias ``f[age]``.
+
+    Args:
+        expr: Expression of a templated alias.
+        axes: Axes of the alias.
+
+    Returns:
+        These axes, with the other axes of the references that read them.
+    """
+    found: set[str] = set()
+
+    def visit(node: Expr, reduced: frozenset[str]) -> None:
+        if isinstance(node, Subscript):
+            bare = {idx.axis for idx in node.indices if idx.coord is None}
+            if bare & reduced:
+                found.update(bare & axes)
+        elif isinstance(node, Apply):
+            for arg in node.args:
+                visit(arg, reduced)
+        elif isinstance(node, HistoryOp):
+            visit(node.body, reduced)
+        elif isinstance(node, Reduce):
+            own = {axis for axis, var in node.bindings if axis != var}
+            hidden = {var for _, var in node.bindings}
+            visit(node.body, (reduced | (own & axes)) - hidden)
+
+    visit(expr, frozenset())
+    return frozenset(found)
+
+
 def _parse_alias_body(  # ruff: ignore[too-many-arguments]
     raw_name: str,
     expr_str: object,
@@ -693,11 +738,9 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
         )
         return
 
-    # Build the Reduce-expanded body ONCE with empty ``lhs_assignment``:
-    # every same-axis-twice subscript that needed the LHS pin would also
-    # have been bound by an enclosing Reduce (otherwise the construct is
-    # ill-formed), so the empty pass produces a template-form body whose
-    # only unresolved positions are the LHS free-axis
+    # Build the Reduce-expanded body once per coordinate of the axes that a sum
+    # both runs over and reads at the current cell, which is usually once in
+    # all. The only unresolved positions are then the other LHS free-axis
     # ``AxisIndex(coord=None)`` slots. The per-coord pin step below
     # collapses those slots via a cheap walk through
     # :func:`expand_inline_templates`, replacing the previous
@@ -705,13 +748,11 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
     # O(reduce-enumeration + coords * pin). For the COVID19_USA
     # continuum (21 age coords * a 6500-node alias body) this is the
     # dominant build cost (issue #145).
-    ir_full_root = expand_reduce_pointwise(
-        ir_raw,
-        axes=list(axes),
-        shaped_params=shaped,
-        lhs_assignment={},
-        axis_coords=ax_lookup,
+    cells = alias_template_map[canonical_name]
+    own_axes = _axes_read_and_reduced(
+        ir_raw, frozenset(axis for _, assignment in cells for axis in assignment)
     )
+    full_roots: dict[tuple[tuple[str, str], ...], Expr] = {}
     # Shared per-subtree free-axes caches: each per-coord pin call would
     # otherwise re-walk the full body even though most subtrees never
     # reference the pinning axis. The memo lets
@@ -733,7 +774,16 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
     fa_raw_result_memo: _ExpandResultMemo = {}
     fa_full_result_memo: _ExpandResultMemo = {}
     ax_positions = _build_axis_positions(ax_lookup)
-    for expanded_name, assignment in alias_template_map[canonical_name]:
+    for expanded_name, assignment in cells:
+        own = tuple((a, c) for a, c in assignment.items() if a in own_axes)
+        if own not in full_roots:
+            full_roots[own] = expand_reduce_pointwise(
+                ir_raw,
+                axes=list(axes),
+                shaped_params=shaped,
+                lhs_assignment=dict(own),
+                axis_coords=ax_lookup,
+            )
         reduce_parsed[expanded_name] = expand_inline_templates(
             ir_raw,
             assignment=assignment,
@@ -743,7 +793,7 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
             _expand_result_memo=fa_raw_result_memo,
         )
         full_parsed[expanded_name] = expand_inline_templates(
-            ir_full_root,
+            full_roots[own],
             assignment=assignment,
             shaped_params=shaped,
             axis_positions=ax_positions,

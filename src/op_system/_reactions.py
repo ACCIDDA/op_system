@@ -825,7 +825,7 @@ def _apply_axis_substitution(expr: Expr, subst: Mapping[str, AxisIndex]) -> Expr
     A ``Reduce`` binding does NOT shadow here: in
     ``apply_along(X[loc], loc=lp)`` the bare ``X[loc]`` still denotes the
     outer free axis (the bound form is ``X[loc:lp]``), which is precisely
-    the co-occurrence ``_ir_lower._binding_collides_with_free_index``
+    the co-occurrence ``_ir_lower._binding_needs_own_label``
     exists to detect. So every FREE occurrence is substituted regardless
     of enclosing bindings.
 

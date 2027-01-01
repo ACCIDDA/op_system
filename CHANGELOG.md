@@ -9,6 +9,16 @@ loosely follows
 
 ## [Unreleased]
 
+- Fix sums whose body reads the current cell of the summed axis in one reference and
+  the summed cell in another, such as `sum_over(k[age]*I[age:a], age=a)`. The current
+  cell was summed as well, as if it were `k[age:a]`. A body that does not vary along
+  the summed axis, such as `sum_over(g, age=a)`, was counted once instead of once per
+  coordinate. Equations, transition rates and reaction propensities were affected.
+  **Results of such models change.** Sums with both indices in one reference, such as
+  `C[age, age:a]*I[age:a]`, were right (#416).
+- Fix the normalized text of templated aliases that sum over one of their own axes. It
+  used the diagonal of a matrix, or the summed cell for the current one. Also keep the
+  parentheses in `a - (b + c)` and `a / (b * c)` (#417).
 - Fix normalized equations that kept a reference to an alias in some cells, at random.
   Cells with a reduction and an alias could be affected, and normalizing the same model
   again could give different text. A cache looked up an expression by the memory

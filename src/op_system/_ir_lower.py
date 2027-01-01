@@ -1098,8 +1098,11 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
             msg = f"Reduce has duplicate axis binding {axis!r}"
             raise UnsupportedIRLoweringError(msg)
         bound_axes_seen.add(axis)
-        needs_synthetic = _binding_collides_with_free_index(
-            expr.body, axis=axis, binding_var=binding
+        needs_synthetic = _binding_needs_own_label(
+            expr.body,
+            axis=axis,
+            binding_var=binding,
+            axis_is_free=axis in target_axes,
         )
         label = binding if needs_synthetic else axis
         if needs_synthetic:
@@ -1150,6 +1153,9 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
             history_signal_id_map=history_signal_id_map,
         )
 
+    unread_labels = [
+        label for label in bound_labels if not _reads_free_index(rebound_body, label)
+    ]
     if (
         len(target_axes) == len(bound_labels) == 1
         and target_axes[0] != bound_labels[0]
@@ -1178,6 +1184,21 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
         axis_alias=child_axis_alias,
         history_signal_id_map=history_signal_id_map,
     )
+
+    # A body that does not vary along a bound axis is still added once per
+    # coordinate, so give it that dimension.
+    for label in unread_labels:
+        size = len(coords_map.get(label_real_axis[label], ()))
+        if not size:
+            msg = f"Reduce over axis {label_real_axis[label]!r} needs its coordinates"
+            raise UnsupportedIRLoweringError(msg)
+        body_ast = ast.BinOp(
+            left=_weight_constant_for_axis(
+                label, weights=(1.0,) * size, extended_target=extended_target
+            ),
+            op=ast.Mult(),
+            right=body_ast,
+        )
 
     # Resolve per-axis filter coord lists to integer indices. The
     # interpretation depends on the axis type carried in ``axis_types``
@@ -1367,19 +1388,38 @@ def _weight_constant_for_axis(
     )
 
 
-def _binding_collides_with_free_index(
-    expr: Expr, *, axis: str, binding_var: str
+def _reads_free_index(expr: Expr, label: str) -> bool:
+    """Tell whether a reference in ``expr`` varies along ``label``.
+
+    Returns:
+        ``False`` also if only an inner reduction over the label itself reads it.
+    """
+    if isinstance(expr, Reduce) and any(label == var for _, var in expr.bindings):
+        return False
+    if isinstance(expr, Subscript):
+        return any(idx.axis == label and idx.coord is None for idx in expr.indices)
+    if isinstance(expr, Apply):
+        return any(_reads_free_index(arg, label) for arg in expr.args)
+    if isinstance(expr, (Reduce, HistoryOp)):
+        return _reads_free_index(expr.body, label)
+    return False
+
+
+def _binding_needs_own_label(
+    expr: Expr, *, axis: str, binding_var: str, axis_is_free: bool
 ) -> bool:
     """Return ``True`` if a synthetic axis label is needed for ``binding_var``.
 
     Two cases require the binding variable to become a synthetic axis label
     in :func:`_lower_reduce`:
 
-    1. **Same-axis-twice**: a ``Subscript`` has both a FREE index and a
-       ``coord=binding_var`` index on the same ``axis`` (e.g.
-       ``K[age, age:ap]`` inside ``apply_along(..., age=ap)``).  The bound
-       position must be renamed so the broadcast pipeline can carry both
-       the outer-free and inner-bound slots as distinct dimensions.
+    1. **Free and bound position**: the body also reads the current cell of the
+       reduced axis, in the same reference (``K[age, age:ap]`` inside
+       ``apply_along(..., age=ap)``) or in another (``k[age] * I[age:ap]``). The
+       bound position must be renamed so the broadcast pipeline can carry both
+       the outer-free and inner-bound slots as distinct dimensions. This needs
+       an axis of the result (``axis_is_free``); without one, a bare axis is the
+       reduced one.
 
     2. **Bare binding label**: a ``Subscript`` uses ``binding_var`` itself
        as a bare axis label (e.g. ``I[ap]``) rather than the ``coord=``
@@ -1397,10 +1437,14 @@ def _binding_collides_with_free_index(
         has_bare_binding = any(
             idx.axis == binding_var and idx.coord is None for idx in expr.indices
         )
+        if binding_var != axis and axis_is_free and has_free:
+            return True
         return (has_free and has_bound) or has_bare_binding
     if isinstance(expr, Apply):
         return any(
-            _binding_collides_with_free_index(a, axis=axis, binding_var=binding_var)
+            _binding_needs_own_label(
+                a, axis=axis, binding_var=binding_var, axis_is_free=axis_is_free
+            )
             for a in expr.args
         )
     if isinstance(expr, Reduce):
@@ -1409,8 +1453,11 @@ def _binding_collides_with_free_index(
         # rebinds the same variable name.
         if any(b == binding_var for _, b in expr.bindings):
             return False
-        return _binding_collides_with_free_index(
-            expr.body, axis=axis, binding_var=binding_var
+        return _binding_needs_own_label(
+            expr.body,
+            axis=axis,
+            binding_var=binding_var,
+            axis_is_free=axis_is_free,
         )
     return False
 

@@ -798,8 +798,15 @@ def _unparse_binary(
     args = expr.args
     left_str = _unparse_ir(args[0], parent_prec=prec, is_right=False, _memo=_memo)
     rendered = left_str
+    # ``a - (b + c)``: an operand of the same precedence needs parentheses too.
+    grouped = op in _LEFT_ASSOC_NEEDS_RIGHT_PARENS
     for nxt in args[1:]:
-        right_str = _unparse_ir(nxt, parent_prec=prec, is_right=True, _memo=_memo)
+        right_str = _unparse_ir(
+            nxt,
+            parent_prec=prec + 1 if grouped else prec,
+            is_right=not grouped,
+            _memo=_memo,
+        )
         rendered = f"{rendered}{sep}{right_str}"
     need_parens = prec < parent_prec or (
         prec == parent_prec and is_right and op in _LEFT_ASSOC_NEEDS_RIGHT_PARENS

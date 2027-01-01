@@ -52,9 +52,9 @@ def expand_reduce_pointwise(
             axis tuple. Multi-axis entries enable integer-indexed
             rewriting when every position is resolved.
         lhs_assignment: Free-axis assignment from the equation's LHS
-            template row (e.g. ``{"age": "a0"}``). Required to
-            disambiguate same-axis-twice references like
-            ``K[age, age:ap]`` inside a templated equation.
+            template row (e.g. ``{"age": "a0"}``). Needed for the current cell
+            of a reduced axis, such as the first index of ``K[age, age:ap]``
+            or ``k[age]`` in ``sum_over(k[age]*I[age:ap], age=ap)``.
         axis_coords: ``{axis_name: [coord, ...]}`` for resolving coord
             names to integer positions on shaped-parameter axes.
 
@@ -304,7 +304,7 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
     return body  # pragma: no cover - exhaustive over Expr union
 
 
-def _rewrite_subscript(  # ruff: ignore[complex-structure, too-many-branches, too-many-arguments, too-many-statements]
+def _rewrite_subscript(  # ruff: ignore[complex-structure, too-many-branches, too-many-arguments]
     sub: Subscript,
     *,
     var_to_coord: Mapping[str, str],
@@ -321,8 +321,9 @@ def _rewrite_subscript(  # ruff: ignore[complex-structure, too-many-branches, to
 
     * ``coord`` indices whose value names a binding variable resolve to
       that binding's current coord (consumed).
-    * Bare ``axis`` tokens consume to ``bound[axis]`` (or, in the
-      same-axis-twice case, to ``lhs_assignment[axis]``).
+    * Bare ``axis`` tokens consume to ``lhs_assignment[axis]``, the current cell,
+      and without one to ``bound[axis]``. A reduction that uses the axis name as
+      its variable binds the bare token too.
     * Literal ``coord`` indices that happen to equal ``bound[axis]`` are
       consumed; otherwise they remain as-is.
 
@@ -338,18 +339,6 @@ def _rewrite_subscript(  # ruff: ignore[complex-structure, too-many-branches, to
         unchanged if no positions were consumed).
     """
     name = sub.name
-
-    # Detect same-axis-twice: an axis appears with both a bare token AND
-    # a coord token that names a binding variable.
-    pinned_axes: set[str] = set()
-    bare_axes: set[str] = set()
-    for idx in sub.indices:
-        if idx.coord is not None:
-            if idx.coord in var_to_coord:
-                pinned_axes.add(idx.axis)
-        elif idx.axis:
-            bare_axes.add(idx.axis)
-    same_axis_twice = pinned_axes & bare_axes
 
     consumed: list[tuple[str, str]] = []
     remaining: list[AxisIndex] = []
@@ -368,7 +357,7 @@ def _rewrite_subscript(  # ruff: ignore[complex-structure, too-many-branches, to
                 remaining.append(idx)
             continue
         # Bare axis token.
-        if idx.axis in same_axis_twice and idx.axis in lhs_assignment:
+        if idx.axis in lhs_assignment and idx.axis not in var_to_coord:
             c = lhs_assignment[idx.axis]
             resolved_full.append((idx.axis, c))
             consumed.append((idx.axis, c))
