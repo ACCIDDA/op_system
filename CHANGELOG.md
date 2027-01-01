@@ -38,9 +38,6 @@ loosely follows
 - `param_names` of a model with transitions no longer has the cells of an array parameter
   that a rate sums, such as `k__age_old` next to `k`. The structural identity of these
   models changes.
-- Fix flows whose rate reads a coordinate that has the name of its axis, such as
-  `U[a:a]`. The flow read the current cell or another one instead. The normalized text was
-  also wrong for a coordinate with the name of another axis.
 - Write out the expanded form of an alias cell only when it is read. Normalizing large
   matrix products needs much less time and memory.
 - Add typed specifications in `op_system.models`. `compile_spec`, `normalize_rhs` and

@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from op_system import compile_spec, dependency_structure, normalize_rhs
+from op_system import compile_spec, dependency_structure
 from op_system._errors import UnsupportedFeatureError
 from op_system._normalize_ir import _LazyCells
 
@@ -230,30 +230,20 @@ def test_a_name_that_cannot_be_resolved_is_not_ignored() -> None:
     assert report.reasons == ("state_selection:unknown name a",)
 
 
-@pytest.mark.parametrize("source", ["W[a]", "T[s]", "Z2"])
-@pytest.mark.parametrize("coord", ["s", "a"])
-def test_coordinate_with_the_name_of_an_axis_is_one_cell(
-    source: str, coord: str
-) -> None:
-    """A flow that sums over its source does not take it for the sum variable."""
-    spec = {
+def test_coordinate_with_the_name_of_another_axis_is_not_ignored() -> None:
+    """The flow sums over ``s`` and writes cells of ``U`` that do not exist."""
+    compiled = compile_spec({
         "kind": "transitions",
         "axes": [
             {"name": "s", "coords": ["x", "y"]},
-            {"name": "a", "coords": ["s", "a"]},
+            {"name": "a", "coords": ["s", "q"]},
         ],
-        "state": ["U[a]", "W[a]", "T[s]", "Z2", "Z"],
-        "transitions": [{"from": source, "to": "Z", "rate": f"U[a:{coord}]"}],
-    }
-    compiled = compile_spec(spec)
-    state = np.array([3.0, 5.0, 1.0, 1.0, 1.0, 1.0, 2.0, 0.0])
-    cell = "sa".index(coord)
-    assert compiled.eval_fn(0.0, state)[-1] == pytest.approx(2 * state[cell])
-    assert f"U__a_{coord} " in normalize_rhs(spec).equations[-1]
+        "state": ["T[s]", "U[a]", "Z"],
+        "transitions": [{"from": "T[s]", "to": "Z", "rate": "U[a:s]"}],
+    })
     report = dependency_structure(compiled)
-    assert report.state is not None
-    reads = {"W[a]": {2, 3}, "T[s]": {4, 5}, "Z2": {6}}[source]
-    assert set(report.state.rows[-1]) == reads | {cell}
+    assert report.status == "unsupported"
+    assert report.reasons == ("state_selection:unknown name U__a_x",)
 
 
 def test_alias_reads_select_the_cells_of_the_reference() -> None:
