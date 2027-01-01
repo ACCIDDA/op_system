@@ -23,13 +23,14 @@ downstream consumers, without changing numerical evaluation.
 
 ### Misspelled keys
 
-A key that `op_system` does not read has no effect on the equations, so `impulse` instead of
+A key that `op_system` does not recognize has no effect on the equations, so `impulse` instead of
 `impulses` would silently drop a scheduled event. `compile_spec` and
 `normalize_rhs` give an `UnknownSpecKeyWarning` that names the location and the
 closest valid key. `validate_spec(spec).warnings` and
 `python -m op_system.validate model.yml` list the same messages. Keys inside the
 free-form `meta` block are not checked, except in `meta.kernels` and
-`meta.operators`.
+`meta.operators`. Names inside kernel `params`, and keys that only another operator
+kind or transition form uses, are not checked either.
 
 A later release will turn this warning into an error. To apply that rule now:
 

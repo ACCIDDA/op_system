@@ -59,7 +59,7 @@ class ValidationReport:
             have more than one expression shape, with each distinct shape's
             count and an example cell. Empty otherwise, because comparing
             every cell's expanded equation is slow on large specs.
-        warnings: Keys the specification contains but op_system does not read,
+        warnings: Keys the specification contains but op_system does not recognize,
             usually misspellings. They do not affect ``ok``.
     """
 

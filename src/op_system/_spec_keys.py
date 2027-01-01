@@ -1,12 +1,13 @@
 """op_system._spec_keys.
 
-Find specification keys that op_system does not read.
+Find specification keys that op_system does not recognize.
 
-An unread key usually means a misspelling, which changes the model without an
+An unrecognized key usually means a misspelling, which changes the model without an
 error: ``impulse`` instead of ``impulses`` drops a scheduled event. Blocks that
 already reject unknown fields while they are parsed (observables, impulses,
 parameters, state metadata, gauges, sparse routing, axis measures and axis-wide
-coordinate shifts) are not repeated here.
+coordinate shifts) are not repeated here. Names inside kernel ``params`` and
+keys that only another operator kind or transition form uses are not checked.
 """
 
 from __future__ import annotations
@@ -34,17 +35,16 @@ _COMMON_KEYS = frozenset({
     "parameters",
     "sources",
     "state",
-    "state_axes",
     "state_metadata",
     "time_axis",
     "time_interpolation",
 })
 _KIND_KEYS = {
-    "expr": frozenset({"equations"}),
+    "expr": frozenset({"equations", "state_axes"}),
     "transitions": frozenset({"sparse_routing", "transitions"}),
 }
-# Raises a migration error of its own while the specification is normalized.
-_REMOVED_KEYS = frozenset({"time_varying"})
+# Normalization raises a specific error for these when they do not apply.
+_SELF_REPORTED_KEYS = frozenset({"sparse_routing", "time_varying"})
 
 _ENTRY_KEYS = {
     "axes": frozenset({
@@ -57,7 +57,16 @@ _ENTRY_KEYS = {
         "type",
         "units",
     }),
-    "chain": frozenset({"catalysts", "entry", "exit", "forward", "length", "name"}),
+    # ``to`` is the older spelling of ``exit: {to: ...}``.
+    "chain": frozenset({
+        "catalysts",
+        "entry",
+        "exit",
+        "forward",
+        "length",
+        "name",
+        "to",
+    }),
     "kernels": frozenset({"axes", "form", "kind", "name", "params", "value"}),
     "operators": frozenset({
         "apply_to",
@@ -91,7 +100,7 @@ _PRIVATE_PREFIX = "_op_system_"
 
 
 class UnknownSpecKeyWarning(UserWarning):
-    """A specification contains a key that op_system does not read.
+    """A specification contains a key that op_system does not recognize.
 
     The key has no effect on the compiled equations, although extra operator
     keys remain in the normalized ``meta["operators"]``. A later release will raise
@@ -115,7 +124,8 @@ def _describe_unknown(
         close = get_close_matches(name, sorted(known), n=1)
         hint = f"; did you mean {close[0]!r}?" if close else ""
         messages.append(
-            f"{where} has unknown key {name!r}, which op_system does not read{hint}"
+            f"{where} has unknown key {name!r}, "
+            f"which op_system does not recognize{hint}"
         )
     return messages
 
@@ -126,11 +136,11 @@ def _top_level_unknown(spec: Mapping[Any, Any], *, kind: str) -> list[str]:
     Returns:
         One message per unread key, in declaration order.
     """
-    known = _COMMON_KEYS | _KIND_KEYS[kind] | _REMOVED_KEYS
+    known = _COMMON_KEYS | _KIND_KEYS[kind] | _SELF_REPORTED_KEYS
     messages = []
     for key in spec:
         owner = next((k for k, keys in _KIND_KEYS.items() if key in keys), kind)
-        if owner == kind:
+        if owner == kind or key in _SELF_REPORTED_KEYS:
             messages += _describe_unknown({key: None}, known, where="specification")
         else:
             messages.append(
@@ -164,13 +174,17 @@ def _block_entries(spec: Mapping[Any, Any], block: str) -> tuple[str, object]:
         kernels and operators.
     """
     entries, meta = spec.get(block), spec.get("meta")
-    if not entries and block in {"kernels", "operators"} and isinstance(meta, Mapping):
+    if (
+        block in {"kernels", "operators"}
+        and isinstance(meta, Mapping)
+        and (entries is None or (isinstance(entries, (list, tuple)) and not entries))
+    ):
         return f"meta.{block}", meta.get(block)
     return block, entries
 
 
 def find_unknown_keys(spec: object) -> list[str]:
-    """Describe every key in a raw specification that op_system does not read.
+    """Describe the keys of a raw specification that op_system does not recognize.
 
     Malformed blocks are skipped because normalization reports them.
 

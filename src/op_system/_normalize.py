@@ -419,7 +419,7 @@ def _may_have_history(spec: Mapping[str, Any]) -> bool:
 def normalize_rhs(spec: Mapping[str, Any] | None) -> NormalizedRhs:
     """Normalize a RHS specification dict into a backend-facing representation.
 
-    Keys that op_system does not read give an ``UnknownSpecKeyWarning``.
+    Keys that op_system does not recognize give an ``UnknownSpecKeyWarning``.
 
     Args:
         spec: Raw RHS specification mapping.

@@ -194,7 +194,7 @@ def _validate_chain_entry(
     if (
         not isinstance(length_obj, (int, float))
         or isinstance(length_obj, bool)
-        or not float(length_obj).is_integer()
+        or (isinstance(length_obj, float) and not length_obj.is_integer())
     ):
         raise InvalidRhsSpecError(detail=f"chain[{idx}].length must be an integer >= 2")
     clen = int(length_obj)

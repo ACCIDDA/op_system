@@ -7,6 +7,7 @@ import json
 import warnings
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
 import pytest
 
 from op_system import (
@@ -107,7 +108,7 @@ def test_misspelled_key_names_its_location_and_a_close_key(
     target[typo] = None
     assert _unknown(spec) == [
         (
-            f"{where} has unknown key {typo!r}, which op_system does not read; "
+            f"{where} has unknown key {typo!r}, which op_system does not recognize; "
             f"did you mean {suggestion!r}?"
         )
     ]
@@ -165,10 +166,45 @@ def test_malformed_specifications_are_left_to_normalization(spec: object) -> Non
     assert find_unknown_keys(spec) == []
 
 
-def test_removed_key_keeps_only_its_migration_error() -> None:
-    """``time_varying`` is explained by its own error."""
-    spec = {**copy.deepcopy(EXPR), "time_varying": ["v"]}
+@pytest.mark.parametrize("key", ["time_varying", "sparse_routing"])
+def test_keys_with_their_own_error_are_not_reported_twice(key: str) -> None:
+    """Normalization already explains these keys; the warning must not hide that."""
+    spec = {**copy.deepcopy(EXPR), key: {}}
     assert find_unknown_keys(spec) == []
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UnknownSpecKeyWarning)
+        with pytest.raises((ValueError, NotImplementedError), match=r"time|sparse"):
+            normalize_rhs(spec)
+
+
+def test_older_chain_exit_spelling_is_accepted() -> None:
+    """``to`` on a chain sets the same destination as ``exit.to``."""
+    spec = copy.deepcopy(TRANSITIONS)
+    spec["chain"][0]["to"] = spec["chain"][0].pop("exit")["to"]
+    assert _unknown(spec) == []
+    assert normalize_rhs(spec).equations == normalize_rhs(TRANSITIONS).equations
+
+
+def test_state_axes_requires_an_expression_model() -> None:
+    """Transition models do not read ``state_axes``."""
+    spec = {**copy.deepcopy(TRANSITIONS), "state_axes": {"S": []}}
+    (message,) = _unknown(spec)
+    assert "'state_axes'" in message
+    assert "requires kind 'expr'" in message
+
+
+@pytest.mark.parametrize("block", ["axes", "transitions"])
+def test_array_blocks_keep_their_normalization_error(block: str) -> None:
+    """A malformed array block gives the usual error from normalization."""
+    spec = {**copy.deepcopy(TRANSITIONS), block: np.arange(3)}
+    with pytest.raises(ValueError, match=f"{block} must be a list"):
+        normalize_rhs(spec)
+
+
+def test_validation_reports_an_array_axes_block() -> None:
+    """The key check does not make validation raise."""
+    spec = {**copy.deepcopy(TRANSITIONS), "axes": np.arange(3)}
+    assert not validate_spec(spec).ok
 
 
 def test_validation_reports_warnings_without_failing(
@@ -196,12 +232,14 @@ def test_validation_reports_warnings_without_failing(
     assert entry["warnings"] == [message]
 
 
-@pytest.mark.parametrize("size", [5.7, float("nan"), float("inf"), "5", True])
+@pytest.mark.parametrize(
+    "size", [5.7, float("nan"), float("inf"), "5", True, -(10**400)]
+)
 def test_axis_size_must_be_integral(size: object) -> None:
     """A fractional grid size is an error rather than being truncated."""
     spec = copy.deepcopy(EXPR)
     spec["axes"][0]["size"] = size
-    with pytest.raises(ValueError, match="size must be an integer >= 2"):
+    with pytest.raises(ValueError, match=r"size must be (an integer )?>= 2"):
         normalize_rhs(spec)
     spec["axes"][0]["size"] = 5.0
     assert normalize_rhs(spec).meta["axes"][0]["size"] == 5
