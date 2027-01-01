@@ -1166,6 +1166,23 @@ def _routing_parts(  # ruff: ignore[complex-structure, too-many-branches, too-ma
                 f"from {axis!r}; got {sorted(from_axes)} and {sorted(to_axes)}"
             )
         )
+    pinned = [
+        {
+            token.axis
+            for token in tokens
+            if isinstance(token, PinnedToken)
+            and len(axis_lookup.get(token.axis, ())) > 1
+        }
+        for tokens in (frm_tokens, to_tokens)
+    ]
+    if one_sided := sorted(pinned[0] ^ pinned[1]):
+        # Such a transition would add or remove the flow once per coordinate.
+        raise InvalidRhsSpecError(
+            detail=(
+                f"{where}: routing must pin {', '.join(map(repr, one_sided))} on both "
+                "'from' and 'to' or on neither"
+            )
+        )
     referenced: set[str] = set()
     unexpected: set[str] = set()
     for node in walk(ir_rate_raw):
