@@ -2984,7 +2984,13 @@ selectors. See <a href="../expression-selectors/">expression selectors</a>,
 counts as density values changes units. <code>sum_state()</code> totals declared cells
 without quadrature. For example, <code>sum_over(I[age:a], age=a)</code> sums discrete age
 bins, while <code>integrate_over(u[x:i], x=i)</code> integrates a field over continuous <code>x</code>.
+Without an index, the variable of a sum over a continuous axis is the value of the
+coordinate: <code>integrate_over(u[x:i]*i, x=i)</code> is the first moment of <code>u</code>. The
+coordinates of other axes are labels, so using such a variable as a number is an
+error. A parameter needs another name than the variable of a sum around it.
 Time is a separate forcing axis; see <a href="../time-indexed-parameters/">time-indexed parameters</a>.</p>
+<p>The value is an array inside the compiled function, so use it in arithmetic. A condition
+such as <code>i if i &gt; 0 else 1</code> fails when the model is evaluated.</p>
 <p>Add spatial/risk axes explicitly to states and use local parameters such as
 <code>beta[loc]</code>. An independent <code>loc</code> can be declared in <code>factorize_axes: [loc]</code> only
 when no RHS, alias, or operator couples locations. The compiler rejects invalid
