@@ -10,9 +10,10 @@ Covers:
 
 from __future__ import annotations
 
+import ast
 import dis
 from dataclasses import replace
-from itertools import product
+from itertools import pairwise, product
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -1180,6 +1181,56 @@ def test_a_fixed_cell_is_not_the_current_cell() -> None:
     assert plan is not None
     assert plan.eq_groups[0].unroll_axes == ()
     assert _change(spec, [1.0, 2.0, 3.0]) == [-2.0, -2.0, -2.0]
+
+
+def test_a_cell_that_is_listed_twice_counts_twice() -> None:
+    """A sum over all cells is only a plain sum if each cell occurs once."""
+    spec = {
+        "kind": "expr",
+        "axes": _S_AXIS,
+        "state": ["S[s]"],
+        "aliases": {"n": "S__s_x + S__s_y + S__s_z + S__s_x"},
+        "equations": {
+            "S__s_x": "n",
+            "S__s_y": "S__s_x + S__s_y + S__s_z",
+            "S__s_z": "S__s_z + (S__s_z + S__s_x + S__s_y)",
+        },
+    }
+    assert _change(spec, [2.0, 5.0, 7.0]) == [16.0, 14.0, 21.0]
+
+
+def test_cells_are_looked_up_only_when_they_are_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Compiling a chain cell by cell does not list every cell for each cell."""
+    names = [f"c{i}" for i in range(60)]
+    equations = {"S__s_c0": "-g*S__s_c0"} | {
+        f"S__s_{b}": f"g*S__s_{a} - g*S__s_{b}" for a, b in pairwise(names)
+    }
+    spec = {
+        "kind": "expr",
+        "axes": [{"name": "s", "coords": names}],
+        "state": ["S[s]"],
+        "equations": equations,
+    }
+    rhs = normalize_rhs(spec)
+    built = 0
+    constant = ast.Constant
+
+    def count(*args: Any, **kwargs: Any) -> ast.Constant:  # ruff: ignore[any-type]
+        nonlocal built
+        built += 1
+        return constant(*args, **kwargs)
+
+    monkeypatch.setattr("op_system._vectorize.ast.Constant", count)
+    plan = build_vector_plan(rhs)
+    monkeypatch.undo()
+    assert plan is not None
+    # 60 cells with 60 entries each would be 3,600 for one pass over the cells.
+    assert built < 3600
+    y = np.arange(60.0)
+    expected = 2.0 * (np.concatenate([[0.0], y[:-1]]) - y)
+    np.testing.assert_allclose(compile_rhs(rhs).eval_fn(0.0, y, g=2.0), expected)
 
 
 def test_aliases_for_single_coordinates_are_separate() -> None:

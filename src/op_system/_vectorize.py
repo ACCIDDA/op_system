@@ -597,7 +597,7 @@ def _try_collapse_to_full_sum(
     if first_tpl is None or not first_tpl.axes:
         return None
     expected = set(first_tpl.expanded_names)
-    if set(syms) != expected:
+    if len(syms) != len(expected) or set(syms) != expected:
         return None
     # All cells of one buffer are referenced exactly once → np.sum(buf).
     return ast.Call(
@@ -620,8 +620,7 @@ def _lower_multicell_sym_ir_to_ast(  # ruff: ignore[complex-structure]
     """Lower a scalar IR expression that references expanded cell names.
 
     For scalar aliases composed of Add/Sub arithmetic over expanded state
-    cell names (e.g. ``I__age_y__loc_a + I__age_y__loc_b + ...``) where
-    ``lift_cell_ir_to_template`` refuses due to multiple-cell ambiguity, we
+    cell names (e.g. ``I__age_y__loc_a + I__age_y__loc_b + ...``), we
     can directly substitute each ``Sym(nm)`` with ``buf[i, j]`` using the
     integer indices from the template's coord_assignments.
 
@@ -639,35 +638,29 @@ def _lower_multicell_sym_ir_to_ast(  # ruff: ignore[complex-structure]
     if collapsed is not None:
         return collapsed
 
-    # Build a coord-to-index map: {cell_name: ast.Subscript(buf, (i, j))}
-    cell_ast: dict[str, ast.expr] = {}
-    for tpl in name_to_template.values():
-        if not tpl.axes:
-            continue
-        for nm, ca in zip(tpl.expanded_names, tpl.coord_assignments, strict=True):
-            indices: list[ast.expr] = []
-            ok = True
-            for ax in tpl.axes:
-                coord = ca.get(ax)
-                if coord is None or ax not in axis_index or coord not in axis_index[ax]:
-                    ok = False
-                    break
-                indices.append(ast.Constant(value=axis_index[ax][coord]))
-            if ok:
-                buf_name = f"{tpl.base}_buf"
-                if len(indices) == 1:
-                    sl: ast.expr = indices[0]
-                else:
-                    sl = ast.Tuple(elts=indices, ctx=ast.Load())
-                cell_ast[nm] = ast.Subscript(
-                    value=ast.Name(id=buf_name, ctx=ast.Load()),
-                    slice=sl,
-                    ctx=ast.Load(),
-                )
+    def _cell(name: str) -> ast.expr | None:
+        # Only the cells that are read: this runs once per unrolled cell.
+        tpl = name_to_template.get(name)
+        if tpl is None or not tpl.axes:
+            return None
+        coords = tpl.coord_assignments[tpl.expanded_names.index(name)]
+        indices: list[ast.expr] = []
+        for axis in tpl.axes:
+            position = axis_index.get(axis, {}).get(coords.get(axis, ""))
+            if position is None:
+                return None
+            indices.append(ast.Constant(value=position))
+        return ast.Subscript(
+            value=ast.Name(id=f"{tpl.base}_buf", ctx=ast.Load()),
+            slice=indices[0]
+            if len(indices) == 1
+            else ast.Tuple(elts=indices, ctx=ast.Load()),
+            ctx=ast.Load(),
+        )
 
     def _lower(node: Expr) -> ast.expr | None:
         if isinstance(node, Sym):
-            return cell_ast.get(node.name)
+            return _cell(node.name)
         if isinstance(node, Literal):
             return ast.Constant(value=node.value)
         if isinstance(node, Apply) and node.op in _ARITH_OPS and len(node.args) >= 2:
