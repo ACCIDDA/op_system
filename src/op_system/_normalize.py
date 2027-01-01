@@ -1627,6 +1627,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 result_axes=transition_axes(frm_tokens, to_tokens, name_s),
                 cell_axes=ax_lookup_dict,
                 layouts=layouts,
+                axis_coords=ax_lookup_dict,
             )
             shift = tr_valid.get(COORD_SHIFT_KEY)
             if isinstance(shift, _AxisShift):

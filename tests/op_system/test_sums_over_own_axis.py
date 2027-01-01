@@ -12,6 +12,7 @@ import pytest
 from op_system import compile_rhs, compile_spec, normalize_rhs
 from op_system._ir import parse_expr_to_ir, unparse_ir
 from op_system._normalize_ir import _LazyAliases
+from op_system._reduced_axes import bind_reduced_axes
 
 COORDS = {"s": ("x", "y", "z"), "i": ("p", "q")}
 S = np.array([2.0, 3.0, 5.0])
@@ -38,6 +39,14 @@ CASES: dict[str, Any] = {
     ),
     "sum_over(sum_over(w[s:u,s:v]*w[s:u,s]*S[s:v], s=v), s=u)": lambda s: sum(
         W[u, v] * W[u, s] * S[v] for u in N for v in N
+    ),
+    # Variables named like an axis, a coordinate, or the variable of another sum.
+    "sum_over(sum_over(X[s, i], i=i), s=s)": lambda _: X.sum(),
+    "sum_over(sum_over(X[s, i], i=u), s=u)": lambda s: 3 * X[s].sum(),
+    "sum_over(sum_over(S[s]*S[s:u], s=u), s=u)": lambda s: 3 * S[s] * S.sum(),
+    "sum_over(k[s]*S[s:x], s=x)": lambda s: K[s] * S.sum(),
+    "sum_over(sum_over(S[s:x]*w[s:u,s:x], s=u), s=x)": lambda _: sum(
+        S[v] * W[u, v] for u in N for v in N
     ),
     "g - sum_over(S[s:u] - k[s], s=u)": lambda s: G - sum(S[u] - K[s] for u in N),
 }
@@ -144,6 +153,7 @@ def test_references_take_the_declared_axis_order(
         ("S[s=x]", "S[s=y]", "sum_over(S[s], s=u)", [-20.0, 20.0, 0.0]),
         ("D", "S[s=y]", "sum_over(S[s], s=u)", [0.0, 70.0, 0.0]),
         ("S[s=x]", "S[s]", "sum_over(S[s:u]*S[s], s=u)", [-160.0, 60.0, 100.0]),
+        ("D", "S[s]", "sum_over(S[s], s=y)", [42.0, 63.0, 105.0]),
     ],
 )
 def test_sums_in_pinned_flows(
@@ -157,6 +167,44 @@ def test_sums_in_pinned_flows(
     y = np.concatenate([S, X.ravel(), [7.0]])
     result = np.asarray(compile_spec(spec).eval_fn(0.0, y))
     np.testing.assert_allclose(result[:3], expected)
+    np.testing.assert_allclose(result.sum(), 0.0, atol=1e-12)
+
+
+def test_new_variable_names_are_unused() -> None:
+    """A renamed variable does not take a name that the expression has."""
+    text = "sum_over(sum_over(U[i:i_sum1], i=i)*U[i], i=i_sum1)"
+    ir = bind_reduced_axes(
+        parse_expr_to_ir(text, lower_helpers=True),
+        result_axes=["s"],
+        axis_coords=COORDS,
+    )
+    assert unparse_ir(ir) == (
+        "sum_over(sum_over(U[i:i_sum1], i=i_sum2) * U[i:i_sum1], i=i_sum1)"
+    )
+
+
+@pytest.mark.parametrize(
+    "aliases",
+    [
+        {"f[s]": "sum_over(f[s:u], s=u)"},
+        {"f[s]": "S[s]", "h[s]": "sum_over(h[s:u]*S[s], s=u)"},
+        {"f[s]": "sum_over(h[s:u], s=u)", "h[s]": "f[s] + 1"},
+    ],
+)
+def test_circular_aliases_end(aliases: dict[str, str]) -> None:
+    """Aliases that refer to each other inside a sum are not expanded for ever."""
+    equations = {"S[s]": "f[s]", "X[s, i]": "0", "D": "0"}
+    rhs = normalize_rhs(_spec(kind="expr", aliases=aliases, equations=equations))
+    assert set(rhs.aliases) == set(rhs.aliases_ir)
+    assert all(rhs.aliases.values())
+
+
+def test_cells_of_one_alias_may_refer_to_each_other() -> None:
+    """Only a circle between single cells is a circle."""
+    aliases = {"f[s=x]": "S[s]", "f[s=y]": "2*f__s_x", "f[s=z]": "2*f__s_y"}
+    equations = {"S[s]": "f[s]", "X[s, i]": "0", "D": "0"}
+    rhs = normalize_rhs(_spec(kind="expr", aliases=aliases, equations=equations))
+    assert rhs.equations[2] == "2 * 2 * S__s_x"
 
 
 def test_equation_and_alias_of_one_cell() -> None:

@@ -13,6 +13,7 @@ the current cell, except for a sum that uses the axis name as its variable
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from itertools import count
 from typing import TYPE_CHECKING
 
 from op_system._ir import (
@@ -32,7 +33,7 @@ from op_system._templates import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Iterator, Mapping
+    from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 
     from op_system._templates import PinnedToken
 
@@ -43,6 +44,7 @@ def bind_reduced_axes(
     result_axes: Collection[str],
     cell_axes: Collection[str] = (),
     layouts: Mapping[str, tuple[str, ...]] | None = None,
+    axis_coords: Mapping[str, Sequence[str]] | None = None,
 ) -> Expr:
     """Write bare indices that stand for the summed cell with their variable.
 
@@ -56,6 +58,8 @@ def bind_reduced_axes(
             of the same axis, as in ``K[age, age:a]``.
         layouts: Declared axes of states and aliases by name. References with another
             order get the declared one, which the names of the cells have too.
+        axis_coords: Coordinates of every axis. A variable with the name of an axis or a
+            coordinate gets a new name.
 
     Returns:
         The expression with ``U[i]`` written as ``U[i:v]`` in ``sum_over(U[i], i=v)``
@@ -67,11 +71,21 @@ def bind_reduced_axes(
         >>> unparse_ir(bind_reduced_axes(ir, result_axes=["s"]))
         'sum_over(T[s] * U[i:v], i=v)'
     """
-    if not any(isinstance(node, Reduce) for node in walk(expr)):
+    nodes = tuple(walk(expr))
+    if not any(isinstance(node, Reduce) for node in nodes):
         return expr
-    needed = set(_cell_axes_needed(expr, _Scope({}, {}))) & set(cell_axes)
+    coords = axis_coords or {}
+    avoid = {*coords, *(str(c) for values in coords.values() for c in values)}
+    taken = avoid | {n.name for n in nodes if isinstance(n, (Sym, Subscript))}
+    for node in nodes:
+        if isinstance(node, Reduce):
+            taken.update(name for binding in node.bindings for name in binding)
+        if isinstance(node, Subscript):
+            taken.update(name for i in node.indices for name in (i.axis, i.coord or ""))
+    scope = _Scope({}, {}, frozenset(avoid), frozenset(taken))
+    needed = set(_cell_axes_needed(expr, scope)) & set(cell_axes)
     context = _Context(frozenset(result_axes) | needed, layouts or {})
-    return _bind(expr, _Scope({}, {}), context)
+    return _bind(expr, scope, context)
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,29 +104,36 @@ class _Scope:
 
     variables: Mapping[str, str]
     """Variable of the innermost sum over each axis."""
-    names: Mapping[str, str]
-    """New name of each variable in scope, by its written name."""
+    names: Mapping[str, tuple[str, str]]
+    """Axis and new name of each variable in scope, by its written name."""
+    avoid: frozenset[str]
+    """Names of axes and coordinates."""
+    taken: frozenset[str]
+    """All names that the expression uses, and the new names in scope."""
 
     def enter(self, node: Reduce) -> _Scope:
         """Return the scope inside ``node``.
 
-        A variable that has the name of its axis is renamed if another sum over this
-        axis is around it or inside it, because ``U[i]`` would be ambiguous.
+        A variable gets a new name if its own could be read as something else: as an
+        axis, a coordinate, or the variable of another sum around it. The common
+        ``age=age`` stays if the sum has no other one around it or inside it.
         """
-        new = {}
+        nested = bool(self.names) or any(
+            isinstance(inner, Reduce) for inner in walk(node.body)
+        )
+        taken = set(self.taken)
+        names = dict(self.names)
         for axis, var in node.bindings:
-            nested = axis in self.variables or any(
-                isinstance(inner, Reduce)
-                and any(axis == other for other, _ in inner.bindings)
-                for inner in walk(node.body)
-            )
-            new[var] = (
-                f"{axis}_sum{len(self.variables) + 1}"
-                if var == axis and nested
-                else var
-            )
-        own = {axis: new[var] for axis, var in node.bindings}
-        return _Scope({**self.variables, **own}, {**self.names, **new})
+            unclear = nested if var == axis else var in self.avoid or var in self.names
+            new = var
+            if unclear:
+                number = count(1)
+                while new in taken:
+                    new = f"{axis}_sum{next(number)}"
+                taken.add(new)
+            names[var] = (axis, new)
+        own = {axis: names[var][1] for axis, var in node.bindings}
+        return _Scope({**self.variables, **own}, names, self.avoid, frozenset(taken))
 
 
 def _cell_axes_needed(expr: Expr, scope: _Scope) -> Iterator[str]:
@@ -138,7 +159,7 @@ def _bind(  # ruff: ignore[too-many-return-statements]
     expr: Expr, scope: _Scope, context: _Context
 ) -> Expr:
     if isinstance(expr, Sym):
-        name = scope.names.get(expr.name, expr.name)
+        _, name = scope.names.get(expr.name, ("", expr.name))
         return expr if name == expr.name else Sym(name)
     if isinstance(expr, Subscript):
         indices = tuple(_bind_index(idx, scope, context.free) for idx in expr.indices)
@@ -155,7 +176,7 @@ def _bind(  # ruff: ignore[too-many-return-statements]
         return expr if body is expr.body else replace(expr, body=body)
     if isinstance(expr, Reduce):
         inner = scope.enter(expr)
-        bindings = tuple((axis, inner.names[var]) for axis, var in expr.bindings)
+        bindings = tuple(inner.names[var] for _, var in expr.bindings)
         body = _bind(expr.body, inner, context)
         if body is expr.body and bindings == expr.bindings:
             return expr
@@ -165,12 +186,12 @@ def _bind(  # ruff: ignore[too-many-return-statements]
 
 def _bind_index(idx: AxisIndex, scope: _Scope, free: frozenset[str]) -> AxisIndex:
     if idx.coord is not None:
-        name = scope.names.get(idx.coord, idx.coord)
+        _, name = scope.names.get(idx.coord, ("", idx.coord))
         return idx if name == idx.coord else replace(idx, coord=name)
     if idx.axis in scope.names:
         # A variable used as a label, as in ``sum_over(I[a], age=a)``.
-        name = scope.names[idx.axis]
-        return idx if name == idx.axis else AxisIndex(axis=idx.axis, coord=name)
+        axis, name = scope.names[idx.axis]
+        return idx if name == idx.axis else AxisIndex(axis=axis, coord=name)
     if idx.axis in free or idx.axis not in scope.variables:
         return idx
     return AxisIndex(axis=idx.axis, coord=scope.variables[idx.axis])

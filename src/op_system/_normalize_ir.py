@@ -692,6 +692,7 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
         result_axes=_wildcard_axes(canonical_name),
         cell_axes=cell_axes,
         layouts=layouts,
+        axis_coords=ax_lookup,
     )
 
     if template_refs is not None and alias_stems is not None:
@@ -808,9 +809,16 @@ class _LazyAliases(Mapping[str, Expr]):
     def __reduce__(self) -> tuple[Any, tuple[Any, ...]]:
         return (dict, (dict(self),))
 
-    def inlined(self, *, cycle_ok: bool) -> _LazyAliases:
+    def inlined(self) -> _LazyAliases:
         """Return the same aliases without references to each other."""
         memo = _InlineMemo()
+        cycle_ok = self.acyclic
+        if not cycle_ok:
+            # Single cells of one alias may refer to each other without a circle.
+            with contextlib.suppress(ValueError, RecursionError):
+                cycle_ok = _detect_alias_cycle(self, memo=memo) is None
+        if not cycle_ok:
+            return self
         result_memo: dict[int, Expr] = {}
 
         def build(name: str) -> Expr:
@@ -940,7 +948,7 @@ def _build_aliases_ir_from_raw(  # ruff: ignore[too-many-locals]
             return (full_cells, reduce_parsed, alias_template_map)
 
         return (
-            full_cells.inlined(cycle_ok=cycle_ok),
+            full_cells.inlined(),
             _inline_all(reduce_parsed, cycle_ok=cycle_ok),
             alias_template_map,
         )
@@ -1041,6 +1049,7 @@ def _build_equations_ir_from_raw(  # ruff: ignore[too-many-arguments, too-many-l
                     result_axes=_wildcard_axes(cell_templates.get(cell, "")),
                     cell_axes=assignment,
                     layouts=layouts,
+                    axis_coords=axis_lookup,
                 )
             ir = bound[bound_key]
             ir_tmpl = expand_inline_templates(

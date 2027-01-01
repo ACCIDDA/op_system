@@ -475,6 +475,7 @@ def _normalize_observables(
             bind_reduced_axes(
                 parse_expr_to_ir(definition.expression, lower_helpers=True),
                 result_axes=targets,
+                axis_coords=coordinates,
             ),
             rhs,
         )

@@ -147,6 +147,7 @@ def _lower_transition(
         parse_expr_to_ir(transition["rate"], lower_helpers=True),
         result_axes=transition_axes(from_tokens, to_tokens, transition.get("name")),
         cell_axes=axes,
+        axis_coords=axes,
     )
     routing = _routing_parts(
         frm_tokens=from_tokens,

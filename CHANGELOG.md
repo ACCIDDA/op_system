@@ -20,6 +20,9 @@ loosely follows
   result has this axis, and otherwise the cell of the innermost sum over it. For an
   equation or alias of a single cell, such as `f[age=old]`, it is the current cell only
   if the expression also reads the axis outside the sum, or next to the summed index.
+  The variable of a sum can have any name, also that of an axis, of a coordinate or of
+  the variable of another sum around it. The structural identity changes for
+  some models with sums over their own axes, also where the results do not.
 - Fix the normalized text of aliases and transition rates that sum over one of their
   own axes, and of matrices that two sums select. It used the diagonal of a matrix, the
   summed cell for the current one, or an undefined name. An index that a sum resolves
