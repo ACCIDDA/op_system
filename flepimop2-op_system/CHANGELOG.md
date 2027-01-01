@@ -10,8 +10,21 @@ provider.
 
 - Require the matching `op-system==0.14.0` core release. It changes the results of some
   models that were computed wrongly, and refuses others; see its
-  [changelog](https://github.com/ACCIDDA/op_system/blob/main/CHANGELOG.md). The provider
-  itself has not changed. Publish this provider separately after the core.
+  [changelog](https://github.com/ACCIDDA/op_system/blob/main/CHANGELOG.md). Publish this
+  provider separately after the core.
+
+- An entry of `axes` in the spec can be only a name, as in `axes: [age]`. The provider then
+  takes this axis from the flepimop2 configuration. Such a system compiles when it receives
+  the axes, so an error in its spec is reported there. Specs that declare their axes do not
+  change. Simulations with op_engine also need a flepimop2 version that calls
+  `set_axes` (ACCIDDA/flepimop2#392); with others, declare the axes in the spec (#445).
+
+- Compare the axes of the specification with the `axes` of the flepimop2 configuration in
+  `requested_parameters`, for every axis of a parameter. Different sizes, labels or orders
+  of labels are an error. Different coordinates of a continuous axis give a
+  `FutureWarning`, and **will be an error in a later release**: a parameter that depends on
+  the coordinate was evaluated at the points of the configuration, and used for the cells
+  of the specification (#444).
 
 ## [0.13.0] - 2026-12-31
 

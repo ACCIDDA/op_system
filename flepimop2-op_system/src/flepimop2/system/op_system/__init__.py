@@ -30,7 +30,8 @@ import dataclasses
 import functools
 import math
 import sys
-from collections.abc import Mapping
+import warnings
+from collections.abc import Mapping, Sequence
 from importlib import metadata
 from typing import (
     TYPE_CHECKING,
@@ -44,6 +45,7 @@ from flepimop2.parameter.abc import ModelStateSpecification, ParameterRequest
 from flepimop2.system.abc import SystemABC
 from flepimop2.typing import (
     IdentifierString,
+    RaiseOnMissing,
     StateChangeEnum,
     SystemProtocol,
 )
@@ -52,9 +54,11 @@ if sys.version_info >= (3, 12):
     from typing import override
 else:
     from typing_extensions import override
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, PrivateAttr
 
 from op_system import CompiledImpulse, CompiledReaction, CompiledRhs, compile_spec
+
+from ._configuration_axes import configured_names, with_configured_axes
 
 _DISTRIBUTION_NAME = "flepimop2-op-system"
 _UNKNOWN_VERSION = "0+unknown"
@@ -88,6 +92,36 @@ class _AxesMeta(NamedTuple):
     axis_types: dict[str, str]
 
 
+def _warn_if_moved(where: str, coords: np.ndarray, points: Sequence[float]) -> None:
+    """Warn if the points of a continuous axis are not at the coordinates.
+
+    A thousandth of the distance to the nearest coordinate is allowed for rounding.
+    """
+    distance = np.abs(coords - np.asarray(points))
+    gaps = np.abs(np.diff(coords)) if coords.size > 1 else np.ones(1)
+    nearest = np.minimum(np.append(gaps, gaps[-1]), np.insert(gaps, 0, gaps[0]))
+    if np.all(distance <= 1e-3 * nearest):
+        return
+    worst = int(np.argmax(distance - 1e-3 * nearest))
+    warnings.warn(
+        f"{where} have different coordinates, for example {coords[worst]:.10g} and "
+        f"{points[worst]:.10g} at position {worst}. A parameter that depends on the "
+        "coordinate is evaluated at the second, the midpoint of a bin. Change the "
+        "domain, or use labels in the configuration if parameters are given as arrays. "
+        "A later release will raise an error.",
+        FutureWarning,
+        stacklevel=4,
+    )
+
+
+def _numbers(labels: tuple[object, ...]) -> np.ndarray | None:
+    """Return the coordinates of an axis, or None if its labels are not numbers."""
+    try:
+        return np.asarray(labels, dtype=float)
+    except ValueError:
+        return None
+
+
 class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: ignore[undocumented-public-class]
     state_change: StateChangeEnum = StateChangeEnum.FLOW
 
@@ -96,6 +130,8 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
     )
 
     model_config = ConfigDict(extra="allow")
+
+    _complete_spec: dict[str, Any] | None = PrivateAttr(default=None)
 
     def model_post_init(self, context: Any) -> None:  # ruff: ignore[any-type]
         """Compile `op_system` specification and prepare stepper and shape helpers.
@@ -106,10 +142,57 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
         namespace (NumPy, JAX, Torch) through runtime state arrays. The
         system provider and numerical engine are separate framework modules;
         provider configuration performs no array namespace coercion.
+
+        A specification can take axes from the configuration by their name. It is
+        then compiled when the system receives these axes.
         """
         del context
+        if not configured_names(self.spec):
+            self._compile(self.spec)
 
-        compiled = compile_spec(self.spec)
+    def set_axes(self, axes: AxisCollection) -> None:
+        """Compile a specification that takes axes from the configuration.
+
+        Later calls check that the axes are the same. A specification that declares
+        its axes is compiled at construction and does not use this method.
+
+        Raises:
+            ValueError: If an axis is missing, or differs from an earlier call.
+        """
+        if not configured_names(self.spec):
+            return
+        spec = with_configured_axes(self.spec, axes)
+        if self._complete_spec is None:
+            self._compile(spec)
+            self._complete_spec = spec
+        elif spec["axes"] != self._complete_spec["axes"]:
+            msg = (
+                "this op_system model was compiled with other axes from the "
+                "configuration; build a new system for these axes"
+            )
+            raise ValueError(msg)
+
+    def _require_axes(self) -> None:
+        names = configured_names(self.spec)
+        if names and self._complete_spec is None:
+            msg = (
+                f"the op_system spec takes the axes {', '.join(names)} from the "
+                "configuration, and the system has not received them yet. Call "
+                "set_axes(axes) first. A flepimop2 version without this method passes "
+                "the axes too late for engines that read options of the system; then "
+                "declare the axes in the spec."
+            )
+            raise ValueError(msg)
+
+    @override
+    def option(self, name: str, default: Any = RaiseOnMissing) -> Any:
+        """Return an option of the compiled model."""
+        self._require_axes()
+        return super().option(name, default)
+
+    def _compile(self, spec: Mapping[str, object]) -> None:
+        """Compile a complete specification and expose the result as options."""
+        compiled = compile_spec(spec)
         axes_meta = self._extract_axes_meta(compiled)
         mixing_kernels = self._build_mixing_kernels(compiled, axes_meta.axis_coords)
         shape_dims, flatten_fn, unflatten_fn = self._make_shape_helpers(
@@ -552,6 +635,7 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
         the bound callable, not the System object) with op_system's need to
         publish per-spec layout information to its consumers.
         """
+        self._require_axes()
         bound = functools.partial(self._stepper, **(params or {}))
         bound.option = self.option  # type: ignore[attr-defined]
         if self._stepper_pytree is not None:
@@ -585,9 +669,11 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             full axes including the configured time axis.
 
         Raises:
-            ValueError: If an `initial_state` entry has an unexpected type,
-                or a shaped IC entry collides with an existing request that
-                declares a different axis tuple for the same parameter name.
+            ValueError: If an axis of a parameter has another size or other labels
+                than in the specification, if an `initial_state` entry has an
+                unexpected type, or a shaped IC entry collides with an existing
+                request that declares a different axis tuple for the same parameter
+                name.
 
         Notes:
             Initial-state seed names (referenced from `meta['initial_state']`
@@ -596,7 +682,10 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             Literal numeric entries (``C[loc]: 0.0``) are constants and
             request nothing.
             Mixing-kernel names are computed internally and excluded.
+            A continuous axis with other coordinates than in the specification gives
+            a ``FutureWarning`` if a parameter has this axis.
         """
+        self.set_axes(axes)
         requests: dict[IdentifierString, ParameterRequest] = {}
         mixing_kernel_names = set((self.options or {}).get("mixing_kernels", {}).keys())
         # Names provided by the compiled-RHS runtime environment, not by config
@@ -692,7 +781,48 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
         # the compiled rhs eval_fn), but still need to be in the params dict.
         for op in self._compiled_rhs.operators:
             self._collect_operator_param_requests(op, requests)
+        self._compare_axes(
+            axes, {name for request in requests.values() for name in request.axes}
+        )
         return requests
+
+    def _compare_axes(self, axes: AxisCollection, used: set[str]) -> None:
+        """Compare the axes of the specification with those of the configuration.
+
+        Only the axes of a requested parameter are compared. The configuration may
+        declare others for another system. flepimop2 reports a missing axis when it
+        builds the parameter.
+
+        Raises:
+            ValueError: If the size, the labels or their order differ.
+        """
+        meta = self._compiled_rhs.meta
+        generated = meta.get("op_system_sparse_edge_axes", ())
+        for declared in meta.get("axes") or ():
+            name = str(declared["name"])
+            given = axes.get(name)
+            coords = tuple(declared.get("coords") or ())
+            if name not in used or given is None or not coords:
+                continue
+            where = f"axis {name!r} of the op_system spec and of the configuration"
+            if given.size != len(coords):
+                msg = f"{where} have different sizes: {len(coords)} and {given.size}"
+                raise ValueError(msg)
+            if given.labels is not None:
+                if declared.get("type") == "continuous" or name in generated:
+                    continue
+                for own, other in zip(map(str, coords), given.labels, strict=True):
+                    if own != other.strip():
+                        msg = f"{where} have different labels: {own!r} and {other!r}"
+                        raise ValueError(msg)
+                continue
+            numbers = _numbers(coords)
+            try:
+                points = given.points()
+            except ValueError:  # The configuration has no rule for the points.
+                continue
+            if numbers is not None:
+                _warn_if_moved(where, numbers, points)
 
     @staticmethod
     def _collect_operator_param_requests(
@@ -763,6 +893,7 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             path satisfied without claiming an assembly contract op_system
             does not own.
         """
+        self.set_axes(axes)
         return ModelStateSpecification(parameter_names=())
 
     @staticmethod
