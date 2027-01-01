@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from enum import Enum
+
 import pytest
 from pydantic import ValidationError
 
@@ -24,7 +26,7 @@ def test_declared_type_selects_the_model(raw: dict[str, object], model: type) ->
     assert isinstance(AXIS_ADAPTER.validate_python(raw), model)
 
 
-def test_every_problem_in_an_axis_is_reported_at_once() -> None:
+def test_every_invalid_field_is_reported_at_once() -> None:
     """A single error names each invalid field."""
     axis = {
         "name": "x",
@@ -67,6 +69,28 @@ def test_every_problem_in_an_axis_is_reported_at_once() -> None:
             {"name": "a", "coords": ["u"], "measure": {"kind": "cell", "weights": []}},
             "axis measure weights must match the coordinate count",
         ),
+        (
+            {"name": "a", "coords": ["u"], "measure": "cell"},
+            "axis measure must contain",
+        ),
+        (
+            {"name": "a", "coords": ["u"], "measure": {"kind": "counting", 1: 2}},
+            "axis measure must contain",
+        ),
+        (
+            {"name": "x", "type": "continuous", "coords": [0, 10**400]},
+            "axes[0].coords[1] must fit in a 64-bit float",
+        ),
+        (
+            {
+                "name": "x",
+                "type": "continuous",
+                "domain": {"lb": float("nan"), "ub": -1},
+                "size": 3,
+                "spacing": "log",
+            },
+            "axes[0] log/geom spacing requires positive lb/ub",
+        ),
     ],
 )
 def test_errors_name_the_field(axis: dict[str, object], detail: str) -> None:
@@ -74,6 +98,17 @@ def test_errors_name_the_field(axis: dict[str, object], detail: str) -> None:
     with pytest.raises(InvalidRhsSpecError) as caught:
         _normalize_axes([axis])
     assert detail in (caught.value.detail or "")
+
+
+def test_enum_labels_keep_their_established_names() -> None:
+    """Coordinates use ``str(label)``, so existing state names do not change."""
+
+    class Age(str, Enum):  # ruff: ignore[replace-str-enum]
+        YOUNG = "young"
+
+    assert _normalize_axes([{"name": "age", "coords": [Age.YOUNG]}])[0]["coords"] == [
+        "Age.YOUNG"
+    ]
 
 
 def test_axis_models_reject_unknown_fields() -> None:

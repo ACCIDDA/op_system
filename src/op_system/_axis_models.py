@@ -8,7 +8,7 @@ coordinates, integration weights and metadata.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, NoReturn
 
 from pydantic import (
     BaseModel,
@@ -20,11 +20,29 @@ from pydantic import (
     TypeAdapter,
     model_validator,
 )
+from pydantic_core import PydanticCustomError
 
 from op_system._errors import InvalidRhsSpecError
 from op_system._scientific_meta import AxisMeasure
 
-AXIS_TYPE_MESSAGE = "type must be 'categorical', 'ordinal', or 'continuous'"
+AXIS_TYPE_MESSAGE = "must be 'categorical', 'ordinal', or 'continuous'"
+
+
+def _fail(message: str, *, field: str = "") -> NoReturn:
+    """Reject an axis by a rule over several fields.
+
+    Args:
+        message: The rule that does not hold.
+        field: Field to report, or empty for the axis as a whole.
+
+    Raises:
+        PydanticCustomError: Always.
+    """
+    context = {"message": message, "field": field}
+    error_type = "axis_rule"
+    # Pydantic fills the template from the context.
+    template = "{message}"  # ruff: ignore[missing-f-string-syntax]
+    raise PydanticCustomError(error_type, template, context)
 
 
 def _text(value: object) -> str:
@@ -34,11 +52,21 @@ def _text(value: object) -> str:
     return value.strip()
 
 
+def _label(value: object) -> str:
+    # ``str(value)`` keeps the established names of ``(str, Enum)`` labels.
+    _text(value)
+    return str(value).strip()
+
+
 def _number(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         msg = "must be a number"
         raise ValueError(msg)  # ruff: ignore[type-check-without-type-error]
-    return float(value)
+    try:
+        return float(value)
+    except OverflowError as exc:
+        msg = "must fit in a 64-bit float"
+        raise ValueError(msg) from exc
 
 
 def _non_empty_list(value: object) -> object:
@@ -74,27 +102,28 @@ def _spacing(value: object) -> str:
     return spacing
 
 
-def _check_measure(measure: Mapping[str, Any] | None, *, size: int) -> None:
+def _check_measure(measure: object, *, size: int) -> None:
     if measure is None:
         return
     try:
         AxisMeasure.from_mapping(measure, size=size)
     except InvalidRhsSpecError as exc:
-        raise ValueError(exc.detail) from exc
+        _fail(str(exc.detail))
 
 
 _Text = Annotated[str, BeforeValidator(_text)]
+_Label = Annotated[str, BeforeValidator(_label)]
 _Number = Annotated[float, BeforeValidator(_number)]
 
 
 class _AxisModel(BaseModel):
     """Settings and fields shared by every axis type."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=True)
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     name: _Text = Field(description="Unique axis name used in state templates.")
     units: _Text | None = Field(default=None, description="Coordinate units.")
-    measure: Mapping[str, Any] | None = Field(
+    measure: Any = Field(
         default=None,
         description="Physical measure: kind, optional units, and weights.",
     )
@@ -129,13 +158,12 @@ class CategoricalAxis(_AxisModel):
     type: Annotated[Literal["categorical", "ordinal"], BeforeValidator(_lower)] = (
         "categorical"
     )
-    coords: Annotated[tuple[_Text, ...], BeforeValidator(_non_empty_list)]
+    coords: Annotated[tuple[_Label, ...], BeforeValidator(_non_empty_list)]
 
     @model_validator(mode="after")
     def _unique(self) -> CategoricalAxis:
         if len(set(self.coords)) != len(self.coords):
-            msg = "coords must be unique"
-            raise ValueError(msg)
+            _fail("must be unique", field="coords")
         _check_measure(self.measure, size=len(self.coords))
         return self
 
@@ -173,22 +201,17 @@ class ContinuousAxis(_AxisModel):
     def _grid(self) -> ContinuousAxis:
         if self.coords is not None:
             if any(b < a for a, b in zip(self.coords, self.coords[1:], strict=False)):
-                msg = "coords must be non-decreasing for continuous axes"
-                raise ValueError(msg)
+                _fail("must be non-decreasing for continuous axes", field="coords")
             _check_measure(self.measure, size=len(self.coords))
             return self
         if self.domain is None:
-            msg = "continuous requires domain.lb and domain.ub when coords are absent"
-            raise ValueError(msg)
+            _fail("continuous requires domain.lb and domain.ub when coords are absent")
         if self.domain.ub <= self.domain.lb:
-            msg = "domain.ub must be greater than lb"
-            raise ValueError(msg)
+            _fail("must be greater than lb", field="domain.ub")
         if self.size is None:
-            msg = "size must be an integer >= 2"
-            raise ValueError(msg)
-        if self.spacing != "linear" and self.domain.lb <= 0:
-            msg = "log/geom spacing requires positive lb/ub"
-            raise ValueError(msg)
+            _fail("must be an integer >= 2", field="size")
+        if self.spacing != "linear" and (self.domain.lb <= 0 or self.domain.ub <= 0):
+            _fail("log/geom spacing requires positive lb/ub")
         _check_measure(self.measure, size=self.size)
         return self
 
@@ -217,6 +240,7 @@ Axis = Annotated[
         _axis_kind,
         custom_error_type="axis_type",
         custom_error_message=AXIS_TYPE_MESSAGE,
+        custom_error_context={"field": "type"},
     ),
 ]
 """One entry of the ``axes`` block: a categorical, ordinal or continuous axis."""

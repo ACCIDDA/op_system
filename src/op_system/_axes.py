@@ -7,7 +7,6 @@ categorical and continuous axes declared in an op_system spec.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
 from pydantic import ValidationError
@@ -18,9 +17,10 @@ from op_system._helpers import _ensure_mapping
 from op_system._scientific_meta import AxisMeasure
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from op_system._axis_models import AxisDomain, CategoricalAxis
 
-_FIELD_RULES = frozenset({"coords", "domain.ub", "size", "type"})
 _STATE_TEMPLATE_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_]*)\[(.+)\]\s*")
 
 
@@ -75,15 +75,15 @@ def _axis_error_text(error: ValidationError, *, where: str, ax_type: str) -> str
             text = (
                 "must be a non-empty string" if loc == ("name",) else "must be a number"
             )
-        elif item["type"] in {"model_type", "mapping_type"}:
+        elif item["type"] == "model_type":
             text = "must be a mapping"
         else:
             text = str(item["msg"]).removeprefix("Value error, ")
-        # Rules over several fields name the field at the start of the message.
-        names_field = text.split(maxsplit=1)[0] in _FIELD_RULES
-        messages.append(
-            f"{where}{path}{'.' if not path and names_field else ' '}{text}"
-        )
+        # Rules over several fields carry the field that they are about.
+        field = item.get("ctx", {}).get("field")
+        if field:
+            path = f".{field}"
+        messages.append(f"{where}{path} {text}")
     return "; ".join(messages)
 
 
@@ -110,7 +110,7 @@ def _validate_axis(
     for key in ("coords", "units", "domain"):
         if fields.get(key) is None:
             fields.pop(key, None)
-    if isinstance(fields.get("domain"), Mapping):
+    if isinstance(fields.get("domain"), dict):
         fields["domain"] = {
             key: fields["domain"][key]
             for key in ("lb", "ub")
