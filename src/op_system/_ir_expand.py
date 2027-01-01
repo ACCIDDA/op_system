@@ -30,6 +30,7 @@ from op_system._ir import (
     Subscript,
     Sym,
 )
+from op_system._sum_values import coordinate_array_axis
 from op_system._templates import _sanitize_fragment
 
 if TYPE_CHECKING:
@@ -242,7 +243,7 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
     open_axes: Collection[str],
     axis_coords: Mapping[str, Sequence[str]],
 ) -> Expr:
-    """Substitute bound coords into ``body`` (Subscripts and arithmetic Syms).
+    """Substitute bound coords into the subscripts of ``body``.
 
     Inner ``Reduce`` nodes are *not* re-expanded here (the caller handles
     that bottom-up); but their inner body is recursively substituted while
@@ -251,14 +252,9 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
     Returns:
         A new IR expression with substitutions applied.
     """
-    if isinstance(body, Literal):
-        return body
-    if isinstance(body, Sym):
-        if body.name in var_to_coord:
-            # Mirror the string-side re.sub(rf"\b{var}\b", coord, ...);
-            # the coord token becomes a bare identifier (which downstream
-            # treats as either a literal coord name or a defined Sym).
-            return Sym(name=var_to_coord[body.name])
+    if isinstance(body, (Literal, Sym)):
+        # A plain name is a parameter or a scalar. The value of a coordinate is a
+        # reference to an array (:mod:`op_system._sum_values`).
         return body
     if isinstance(body, Apply):
         new_args = tuple(
@@ -372,6 +368,9 @@ def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
     if any(idx.kind is not AxisKind.COORD for idx in indices):
         # ``K[age, age:a0]``: the other indices are resolved later, by position.
         return Subscript(name=name, indices=indices)
+
+    if coordinate_array_axis(name) is not None:
+        return Literal(float(indices[0].coord or ""))
 
     # Multi-axis shaped parameter → integer-indexed Subscript when every axis
     # matches the param's declared order positionally.

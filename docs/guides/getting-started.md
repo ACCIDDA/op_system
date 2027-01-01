@@ -243,6 +243,10 @@ Nonuniform continuous grids carry quadrature weights; interpreting population
 counts as density values changes units. `sum_state()` totals declared cells
 without quadrature. For example, `sum_over(I[age:a], age=a)` sums discrete age
 bins, while `integrate_over(u[x:i], x=i)` integrates a field over continuous `x`.
+Without an index, the variable of a sum over a continuous axis is the value of the
+coordinate: `integrate_over(u[x:i]*i, x=i)` is the first moment of `u`. The
+coordinates of other axes are labels, so using such a variable as a number is an
+error. A parameter needs another name than the variable of a sum around it.
 Time is a separate forcing axis; see [time-indexed parameters](time-indexed-parameters.md).
 
 Add spatial/risk axes explicitly to states and use local parameters such as

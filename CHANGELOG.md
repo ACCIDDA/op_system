@@ -43,6 +43,13 @@ loosely follows
 - Fix the propensity of a reaction that refers to one cell of an alias with a sum
   `a=a`, such as `h[a:p]` for `h[a]: sum_over(U[a], a=a)`. It read the cell `p` in every
   term of the sum. The derivatives were right.
+- The variable of a sum over a continuous axis now has the value of the coordinate if it
+  has no index, so `integrate_over(W[z:v]*v, z=v)` is the first moment of `W`. The
+  compiled function read a parameter `v` that `param_names` did not list, while the
+  normalized text had the coordinate. Over other axes, whose coordinates are labels,
+  such a variable is now an error. **A model that gave a parameter, state or alias the
+  name of a sum variable around it has other results or is refused**; give the sum
+  another variable (#424).
 - `param_names` of a model with transitions no longer has the cells of an array parameter
   that a rate sums, such as `k__age_old` next to `k`. The structural identity of these
   models changes.

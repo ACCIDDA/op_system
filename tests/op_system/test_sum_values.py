@@ -1,0 +1,168 @@
+"""A plain sum variable is the value of a continuous coordinate (#424)."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Any
+
+import numpy as np
+import pytest
+
+from op_system import compile_spec, dependency_structure, normalize_rhs
+from op_system._errors import InvalidRhsSpecError
+from op_system._sum_values import CoordinateValues
+
+Z = np.array([0.0, 1.0, 3.0])
+WEIGHTS = np.array([0.5, 1.5, 1.0])
+W = np.array([2.0, 3.0, 5.0])
+AXES: list[dict[str, Any]] = [
+    {"name": "z", "type": "continuous", "coords": [0.0, 1.0, 3.0]},
+    {"name": "s", "coords": ["x", "y"]},
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("integrate_over(W[z:v]*v, z=v)", (WEIGHTS * W * Z).sum()),
+        ("integrate_over(W[z]*z, z=z)", (WEIGHTS * W * Z).sum()),
+        ("integrate_over(v, z=v)", 4.5),
+        ("apply_along(W[z:v]*v**2, z=v)", (WEIGHTS * W * Z**2).sum()),
+        (
+            "apply_along(\\n W[z:v]\\n *v, z=v, kernel=integrate)",
+            (WEIGHTS * W * Z).sum(),
+        ),
+        ("integrate_over(W[z:v]/(1+v)*q, z=v)", 2 * (WEIGHTS * W / (1 + Z)).sum()),
+        (
+            "integrate_over(v*integrate_over(W[z:v]*v, z=v), z=v)",
+            4.5 * (WEIGHTS * W * Z).sum(),
+        ),
+        (
+            "integrate_over(integrate_over(W[z:v]*(v - u), z=v), z=u)",
+            3.0 * (WEIGHTS * W * Z).sum() - 4.5 * (WEIGHTS * W).sum(),
+        ),
+        ("sum_over(integrate_over(k[s:i]*v, z=v), s=i)", 4.5 * 3.0),
+        ("integrate_over(W[z:q]*q, z=q) + q", (WEIGHTS * W * Z).sum() + 2.0),
+    ],
+)
+@pytest.mark.parametrize("kind", ["equation", "alias", "rate", "aliased rate"])
+def test_value_of_the_coordinate(text: str, expected: float, kind: str) -> None:
+    """Derivatives, propensities and the text use the value of the coordinate."""
+    text = text.replace("\\n", "\n")
+    spec: dict[str, Any] = {"axes": AXES, "state": ["W[z]", "T", "B"]}
+    used = text
+    if "alias" in kind:
+        spec["aliases"] = {"f": text}
+        used = "f"
+    if "rate" in kind:
+        spec["kind"] = "transitions"
+        spec["transitions"] = [{"from": "T", "to": "B", "rate": used, "name": "r"}]
+    else:
+        spec["kind"] = "expr"
+        spec["equations"] = {"W[z]": "0", "T": f"-({used})", "B": used}
+    before = deepcopy(spec)
+    params = {"q": 2.0, "k": np.array([1.0, 2.0])}
+    compiled = compile_spec(spec)
+    assert spec == before
+    derivative = compiled.eval_fn(0.0, np.array([*W, 1.0, 0.0]), **params)
+    np.testing.assert_allclose(derivative, [0.0, 0.0, 0.0, -expected, expected])
+    for reaction in compiled.reactions:
+        state = {"W": W, "T": np.array(1.0), "B": np.array(0.0)}
+        propensity = np.asarray(reaction.propensity_fn(0.0, state, **params))
+        np.testing.assert_allclose(propensity, expected)
+    assert set(compiled.param_names) <= {"q"}
+    assert dependency_structure(compiled).status == "reported"
+
+
+def test_value_in_a_filtered_sum() -> None:
+    """A filtered sum reads the same values as one over a parameter."""
+    compiled = [
+        compile_spec({
+            "kind": "expr",
+            "axes": AXES,
+            "state": ["W[z]", "T"],
+            "equations": {
+                "W[z]": "0",
+                "T": f"apply_along(W[z:v]*{factor}, z=v in [1.0, 3.0])",
+            },
+        })
+        for factor in ("v", "c[z:v]")
+    ]
+    y = np.array([*W, 0.0])
+    result = compiled[0].eval_fn(0.0, y)
+    np.testing.assert_allclose(result, compiled[1].eval_fn(0.0, y, c=Z))
+    assert np.asarray(result)[3] > 0
+
+
+def test_text_has_the_value() -> None:
+    """The written-out sum has the numbers of the axis."""
+    rhs = normalize_rhs({
+        "kind": "expr",
+        "axes": AXES,
+        "state": ["W[z]", "T"],
+        "equations": {"W[z]": "0", "T": "integrate_over(W[z:v]*v, z=v)"},
+    })
+    assert rhs.equations[3] == (
+        "0.5 * W__z_0_0 * 0.0 + 1.5 * W__z_1_0 * 1.0 + 1.0 * W__z_3_0 * 3.0"
+    )
+    assert rhs.param_names == ()
+
+
+@pytest.mark.parametrize("backend", ["jax", "torch"])
+def test_value_in_other_namespaces(backend: str) -> None:
+    """The values reach the arrays of the caller."""
+    xp: Any = pytest.importorskip("jax.numpy" if backend == "jax" else "torch")
+    compiled = compile_spec({
+        "kind": "expr",
+        "axes": AXES,
+        "state": ["W[z]", "T"],
+        "equations": {"W[z]": "0", "T": "integrate_over(W[z:v]*v, z=v)"},
+    })
+    result = compiled.eval_fn(0.0, xp.asarray([*W, 0.0], dtype=xp.float32))
+    np.testing.assert_allclose(np.asarray(result), [0.0, 0.0, 0.0, 19.5])
+
+
+@pytest.mark.parametrize("axis_type", ["categorical", "ordinal"])
+@pytest.mark.parametrize("place", ["equation", "alias", "rate"])
+def test_label_has_no_value(axis_type: str, place: str) -> None:
+    """A plain variable over labels is refused, with the place and a remedy."""
+    text = "sum_over(T[s:u]*u, s=u)"
+    spec: dict[str, Any] = {
+        "axes": [{"name": "s", "type": axis_type, "coords": ["x", "y"]}],
+        "state": ["T[s]"],
+        "kind": "transitions" if place == "rate" else "expr",
+    }
+    if place == "rate":
+        spec["transitions"] = [{"from": "T[s=x]", "to": "T[s=y]", "rate": text}]
+    else:
+        spec["equations"] = {"T[s]": text if place == "equation" else "f"}
+        spec["aliases"] = {"f": text} if place == "alias" else {}
+    where = {
+        "equation": r"equations\['T\[s\]'\]",
+        "alias": r"aliases\['f'\]",
+        "rate": r"transitions\[0\]\.rate",
+    }[place]
+    with pytest.raises(InvalidRhsSpecError, match=rf"{where}: 'u' is the variable"):
+        normalize_rhs(spec)
+
+
+def test_rate_may_have_a_parameter_named_like_a_summed_axis() -> None:
+    """The sum that a flow adds is not written by the user and has no variable."""
+    compiled = compile_spec({
+        "kind": "transitions",
+        "axes": [{"name": "s", "coords": ["x", "y"]}],
+        "state": ["T[s]", "B"],
+        "transitions": [{"from": "T[s]", "to": "B", "rate": "2*s"}],
+    })
+    result = compiled.eval_fn(0.0, np.array([1.0, 2.0, 0.0]), s=5.0)
+    np.testing.assert_allclose(result, [-10.0, -20.0, 30.0])
+
+
+@pytest.mark.parametrize(
+    "text", ["W[z:v] + v", "integrate_over(W[z:v], z=v) + v", "integrate_over(W["]
+)
+def test_other_expressions_stay(text: str) -> None:
+    """An expression without such a variable is not rewritten."""
+    values = CoordinateValues(AXES)
+    assert values.rewrite(text, where="rate") is text
+    assert values.axes == {}

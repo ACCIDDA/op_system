@@ -221,15 +221,6 @@ def test_scalar_with_the_name_of_a_parameter_cell_does_not_hide_the_array() -> N
     assert report.parameters.rows == ((0, 1),) * 3
 
 
-def test_a_name_that_cannot_be_resolved_is_not_ignored() -> None:
-    """The written-out sum has the label of the coordinate, not ``u`` (#424)."""
-    report = dependency_structure(
-        compile_spec(_spec("sum_over(x[loc:u]*u, loc=u)*x[loc]"))
-    )
-    assert report.status == "unsupported"
-    assert report.reasons == ("state_selection:unknown name a",)
-
-
 @pytest.mark.parametrize("coords", [["s", "q"], ["x", "y", "s"]])
 @pytest.mark.parametrize("alias", [False, True])
 def test_coordinate_with_the_name_of_an_axis(coords: list[str], *, alias: bool) -> None:

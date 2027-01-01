@@ -128,6 +128,7 @@ from op_system._reduced_axes import (
 from op_system._scientific_meta import _state_declaration_metadata
 from op_system._sparse_routing import _lower_sparse_routing
 from op_system._spec_keys import spec_kind, warn_unknown_keys
+from op_system._sum_values import CoordinateValues
 from op_system._templates import (
     PinnedToken,
     WildcardToken,
@@ -485,7 +486,7 @@ def _normalize_rhs(spec: Mapping[str, Any] | None) -> NormalizedRhs:
     )
 
 
-def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[complex-structure, too-many-locals, too-many-statements]
+def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]
     """Normalize an expression-based RHS specification.
 
     Args:
@@ -549,6 +550,9 @@ def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[comp
     # Pre-scan raw aliases + equations for shaped-parameter references before
     # alias/template expansion mangles bracketed bases into per-coord names.
     axis_lookup_dict: dict[str, list[str]] = build_axis_lookup(axes_meta)
+    coordinate_values = CoordinateValues(axes_meta)
+    coordinate_values.rewrite_mapping(meta_parts[0], where="aliases")
+    coordinate_values.rewrite_mapping(equations_map, where="equations")
     aliases_raw_map = meta_parts[0] or {}
     name_blocklist = (
         {parse_selector(s)[0] for s in state_raw}
@@ -612,6 +616,10 @@ def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[comp
             state_expanded=state_expanded,
             equations_map=equations_map,
         )
+        coordinate_values.rewrite_mapping(equations_map, where="equations")
+    if coordinate_values.axes:
+        shaped_params.update(coordinate_values.axes)
+        meta["op_system_synth_constants"] = coordinate_values.values
 
     unknown_keys = [
         k
@@ -2256,6 +2264,12 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
 
     # Pre-scan raw aliases + transition rates for shaped-parameter references.
     axis_lookup_dict: dict[str, list[str]] = build_axis_lookup(axes_meta)
+    coordinate_values = CoordinateValues(axes_meta)
+    coordinate_values.rewrite_mapping(meta_parts[0], where="aliases")
+    for index, tr in enumerate(transitions_raw):
+        if isinstance(tr, dict) and isinstance(tr.get("rate"), str):
+            where = str(tr.get(ORIGIN_KEY, f"transitions[{index}]"))
+            tr["rate"] = coordinate_values.rewrite(tr["rate"], where=f"{where}.rate")
     aliases_raw_map = meta_parts[0] or {}
     name_blocklist = (
         {parse_selector(s)[0] for s in state_raw}
@@ -2371,11 +2385,13 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
             tuple(0.0 if i == j else 1.0 for j in range(n_coords))
             for i in range(n_coords)
         )
+    shift_axes.update(coordinate_values.axes)
+    shift_values.update(coordinate_values.values)
     if pinned_mask_values or shift_values:
-        # Register one-hot masks and shift matrices as shaped params so the
-        # vectorizer's extra-param-buffers plumbing assembles them at eval
-        # time; stash the actual values under ``meta`` so ``compile_rhs``
-        # can inject them into the eval_fn's ``params`` automatically.
+        # Register one-hot masks, coordinate values and shift matrices as
+        # shaped params so the vectorizer's extra-param-buffers plumbing
+        # assembles them at eval time; stash the actual values under ``meta``
+        # so ``compile_rhs`` can inject them into the eval_fn's ``params``.
         for (axis, _coord), mask_name in pinned_mask_names.items():
             shaped_params[mask_name] = (axis,)
         shaped_params.update(shift_axes)
