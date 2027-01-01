@@ -47,6 +47,10 @@ loosely follows
   `sum_over(k[a], a=a)`. The structural identity of these models changes too.
 - `convolve_history` in a sum can read the summed cell with any variable, as in
   `sum_over(convolve_history(U[a:v], kernel=gamma, window=3), a=v)`. Only `a=a` compiled.
+- Fix an alias inside a sum that uses the same variable name in a sum of its own, such as
+  `h[a]: sum_over(M[a, s:v], s=v)` in `sum_over(h[a]*N[a:v, s:x], a=v)`. The cell of the
+  alias was taken for the summed one, without an error. **Results of such models
+  change**: derivatives for an alias in an alias, and reaction propensities (#432).
 - Fix the ids of history signals. Every equation counted its signals from 0, so a provider
   got two different signals with one `signal_id`, and `body_eval_fn` returned only one of
   them. Each id now belongs to one record of `history_requirements`, in the whole model,

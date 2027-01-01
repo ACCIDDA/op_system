@@ -90,8 +90,8 @@ from op_system._ir import (
     free_symbols,
     iter_subscripts,
     parse_expr_to_ir,
+    rename_clashing_sums,
     unparse_ir,
-    walk,
 )
 from op_system._ir_expand import expand_reduce_pointwise
 from op_system._ir_templates import _free_axes_in, expand_inline_templates
@@ -858,77 +858,6 @@ def _apply_axis_substitution(expr: Expr, subst: Mapping[str, AxisIndex]) -> Expr
     return _map_children(expr, lambda e: _apply_axis_substitution(e, subst))
 
 
-def _rename_bound_vars(expr: Expr, renames: Mapping[str, str]) -> Expr:
-    """Alpha-rename reduction binding variables, respecting their scopes.
-
-    Only names actually bound by a ``Reduce`` inside ``expr`` are
-    renamed, and only within that ``Reduce``'s own body -- a name that is
-    merely referenced (bound by an enclosing scope outside ``expr``) is
-    left alone.
-
-    Returns:
-        A new IR expression with the renames applied; ``expr`` itself
-        when no enclosing binding matches.
-    """
-    if isinstance(expr, Reduce):
-        active = {var: renames[var] for _, var in expr.bindings if var in renames}
-        if not active:
-            return _map_children(expr, lambda e: _rename_bound_vars(e, renames))
-        bindings = tuple((axis, active.get(var, var)) for axis, var in expr.bindings)
-        return Reduce(
-            kind=expr.kind,
-            bindings=bindings,
-            body=_rename_bound_vars(_rename_var_references(expr.body, active), renames),
-            filters=expr.filters,
-            kernel=expr.kernel,
-        )
-    return _map_children(expr, lambda e: _rename_bound_vars(e, renames))
-
-
-def _rename_var_references(expr: Expr, renames: Mapping[str, str]) -> Expr:
-    """Rewrite subscript positions that name a renamed binding variable.
-
-    A binding variable reaches a ``Subscript`` in two forms: as the coord
-    of a bound position (``I[vax:v]``) and as a bare axis label where the
-    spec uses the variable itself (``I[ap]``) -- both are rewritten, the
-    same pair ``_ir_lower._lower_reduce`` accounts for.
-
-    Returns:
-        A new IR expression with matching positions renamed; ``expr``
-        itself when nothing matches.
-    """
-    if isinstance(expr, Subscript):
-        new_indices: list[AxisIndex] = []
-        changed = False
-        for idx in expr.indices:
-            if idx.coord is not None and idx.coord in renames:
-                new_indices.append(AxisIndex(axis=idx.axis, coord=renames[idx.coord]))
-                changed = True
-            elif idx.coord is None and idx.axis in renames:
-                new_indices.append(AxisIndex(axis=renames[idx.axis]))
-                changed = True
-            else:
-                new_indices.append(idx)
-        if changed:
-            return Subscript(name=expr.name, indices=tuple(new_indices))
-        return expr
-    return _map_children(expr, lambda e: _rename_var_references(e, renames))
-
-
-def _bound_vars(expr: Expr) -> frozenset[str]:
-    """Return every reduction binding variable bound anywhere under ``expr``.
-
-    Returns:
-        The set of binding variable names.
-    """
-    return frozenset(
-        var
-        for node in walk(expr)
-        if isinstance(node, Reduce)
-        for _, var in node.bindings
-    )
-
-
 def _inline_alias_body(
     template: _AliasTemplate,
     ref: Subscript,
@@ -951,11 +880,7 @@ def _inline_alias_body(
     # same name itself, the substituted ``loc:lp`` would be captured by
     # that inner binding instead. Rename the body's colliding bindings.
     incoming = {idx.coord for idx in subst.values() if idx.coord is not None}
-    clashing = incoming & _bound_vars(body)
-    if clashing:
-        body = _rename_bound_vars(
-            body, {var: f"{var}__op_alias{n}" for n, var in enumerate(sorted(clashing))}
-        )
+    body = rename_clashing_sums(body, incoming, avoid=axis_names)
     return _apply_axis_substitution(body, subst)
 
 
