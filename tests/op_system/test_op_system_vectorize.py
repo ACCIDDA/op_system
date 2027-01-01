@@ -852,8 +852,9 @@ def test_same_axis_twice_apply_along_ir_fast_path() -> None:
     plan = build_vector_plan(rhs)
     assert plan is not None
     s_group = next(g for g in plan.eq_groups if g.base == "S")
-    code = s_group.codes[0]
-    names = set(code.code.co_names)
+    # The two equations share the sum, so it can be computed before both.
+    codes = (s_group.codes[0], *(code for _, code in plan.cse_codes))
+    names = {name for code in codes for name in code.code.co_names}
     assert not any("__" in n for n in names), (
         f"per-cell names leaked into reduce-lowered code: "
         f"{sorted(n for n in names if '__' in n)}"
@@ -913,8 +914,9 @@ def test_same_axis_twice_bare_label_ir_fast_path() -> None:
         f"{last_vector_plan_bail_reason()}"
     )
     s_group = next(g for g in plan.eq_groups if g.base == "S")
-    code = s_group.codes[0]
-    names = set(code.code.co_names)
+    # The two equations share the sum, so it can be computed before both.
+    codes = (s_group.codes[0], *(code for _, code in plan.cse_codes))
+    names = {name for code in codes for name in code.code.co_names}
     assert not any("__" in n for n in names), (
         f"per-cell names leaked into reduce-lowered code: "
         f"{sorted(n for n in names if '__' in n)}"

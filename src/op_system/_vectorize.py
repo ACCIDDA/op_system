@@ -874,7 +874,7 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
     if not common_axes:
         return None
 
-    buffer_axes = {tpl.base: tpl.axes for tpl in name_to_template.values() if tpl.axes}
+    buffer_axes = {tpl.base: tpl.axes for tpl in name_to_template.values()}
 
     lowering_context = _LoweringContext(
         buffer_axes=buffer_axes,

@@ -536,7 +536,8 @@ class CompiledRhs:
     # ``block_history_eval_fn`` mirrors ``history_eval_fn`` but wraps
     # ``block_pytree_eval_fn`` (the per-block-coord RHS).  Engines can
     # jax.vmap this over the block axis for history solves.
-    # ``None`` when ``block_pytree_eval_fn`` or ``history_eval_fn`` is None.
+    # ``None`` when ``block_pytree_eval_fn`` or ``history_eval_fn`` is None, or when
+    # one block would number the history signals differently.
     block_history_eval_fn: HistoryEvalFn | None = field(
         default=None, repr=False, compare=False, hash=False
     )
@@ -2338,19 +2339,28 @@ def _build_history_artifacts(
 def _build_block_history_artifacts(
     *,
     block_pytree_eval_fn: PytreeEvalFn | None,
-    history_requirements: tuple[dict[str, object], ...],
+    signals: tuple[HistorySignal, ...],
     block_signals: tuple[HistorySignal, ...],
+    block_axes: tuple[BlockAxisInfo, ...],
+    shaped_param_axes: Mapping[str, tuple[str, ...]],
 ) -> tuple[HistoryEvalFn | None, BodyEvalFn | None]:
     """Build per-block history/body evaluators when available.
 
     Returns:
         Tuple of ``(block_history_eval_fn, block_body_eval_fn)``.
     """
-    if block_pytree_eval_fn is None or not history_requirements:
+    if block_pytree_eval_fn is None or not signals or not block_axes:
         return None, None
-    # Without the block axis, two signals can become one. The ids of the block function
-    # would then differ from those of the model.
-    if len(block_signals) != len(history_requirements):
+    from op_system._normalize_block import _strip_axis_from_ir  # ruff: ignore[import-outside-top-level]
+
+    # Without the block axis, two signals can become one, or one signal can need two
+    # layouts. The ids of the block function would then differ from those of the model.
+    axis = block_axes[0].name
+    expected = [
+        (_strip_axis_from_ir(item.node, axis, shaped_param_axes), item.layouts(axis))
+        for item in signals
+    ]
+    if expected != [(item.node, item.layouts()) for item in block_signals]:
         return None, None
     blk_hist_fn = _make_history_eval_fn(block_pytree_eval_fn)
     return blk_hist_fn, _make_body_eval_fn(blk_hist_fn)
@@ -2617,8 +2627,10 @@ def compile_rhs(  # ruff: ignore[too-many-locals]
     # ``history_eval_fn`` / ``body_eval_fn`` wrap ``pytree_eval_fn``.
     block_history_eval_fn, block_body_eval_fn = _build_block_history_artifacts(
         block_pytree_eval_fn=block_pytree_eval_fn,
-        history_requirements=history_requirements,
+        signals=plan.history_signals if plan is not None else (),
         block_signals=block_signals,
+        block_axes=block_axes,
+        shaped_param_axes=dict(rhs.shaped_params),
     )
 
     reaction_artifacts = _build_reaction_artifacts(rhs=rhs, plan=plan, vec=vec)

@@ -549,6 +549,19 @@ class HistorySignal:
     """Place that reads it first, such as ``equation:0`` or ``alias:total``."""
     node: HistoryOp
     """The operator, with the names of the specification."""
+    targets: frozenset[tuple[tuple[str, bool], ...]] = frozenset()
+    """Axes of the arrays it is broadcast against, and whether its body reads each."""
+
+    def layouts(self, without: str | None = None) -> frozenset[tuple[str, ...]]:
+        """Return the axes of the recorded arrays, leaving out dimensions of length one.
+
+        Args:
+            without: Axis that is left out, too.
+        """
+        return frozenset(
+            tuple(axis for axis, read in target if read and axis != without)
+            for target in self.targets
+        )
 
 
 class HistorySignals:
@@ -585,16 +598,24 @@ class HistorySignals:
             axis_alias: Real axis of each synthetic axis label.
             buffers: Names of states and aliases, which are read as ``<name>_buf``.
         """
-        # A target axis that the body does not read has the length one.
-        layout = tuple(
-            axis_alias.get(axis, axis) if _reads_free_index(node.body, axis) else None
+        target = tuple(
+            (axis_alias.get(axis, axis), _reads_free_index(node.body, axis))
             for axis in target_axes
+        )
+        # A target axis that the body does not read has the length one. Two dimensions
+        # of one axis, as in ``K[a:v, a:w]``, are told apart by their variables.
+        read = [axis for axis, is_read in target if is_read]
+        layout = tuple(
+            (axis if read.count(axis) == 1 else label) if is_read else None
+            for label, (axis, is_read) in zip(target_axes, target, strict=True)
         )
         options = tuple((name, unparse_ir(value)) for name, value in node.options)
         key = (node.kind, unparse_ir(node.body), options, layout)
-        if key not in self._signals:
+        signal = self._signals.get(key)
+        if signal is None:
             written = cast("HistoryOp", _written_names(node, axis_alias, buffers))
-            self._signals[key] = HistorySignal(self.scope, written)
+            signal = HistorySignal(self.scope, written)
+        self._signals[key] = replace(signal, targets=signal.targets | {target})
         return tuple(self._signals).index(key)
 
     def keep(self, number: int) -> None:
