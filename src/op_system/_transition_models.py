@@ -38,7 +38,7 @@ class Reactant(BaseModel):
 
 def _reactants(value: object) -> object:
     is_auto = isinstance(value, str) and value == REACTANTS_AUTO
-    if not is_auto and not isinstance(value, list):
+    if not is_auto and not isinstance(value, (list, tuple)):
         msg = f"must be a list or {REACTANTS_AUTO!r}"
         raise ValueError(msg)
     return value
@@ -59,21 +59,25 @@ class Transition(BaseModel):
     """One flow from a source state to a target state.
 
     Attributes:
-        source: State that is depleted, written ``from``. ``None`` is an inflow
-            from outside the system.
+        source: State that is depleted, written ``from`` in a dictionary. ``None``
+            is an inflow from outside the system.
         to: State that receives the flow.
         rate: Rate expression.
         name: Name under which the reaction is published.
         reactants: Complete reactants of the rate, or ``"auto"`` to infer them.
 
     Examples:
-        >>> Transition.model_validate({"from": "S", "to": "I", "rate": "b"}).source
-        'S'
+        >>> Transition(source="S", to="I", rate="b").model_dump(exclude_unset=True)
+        {'from': 'S', 'to': 'I', 'rate': 'b'}
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid", serialize_by_alias=True)
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", serialize_by_alias=True, validate_by_name=True
+    )
 
-    source: Text | None = Field(default=None, alias="from")
+    source: Text | None = Field(
+        default=None, validation_alias="from", serialization_alias="from"
+    )
     to: Text
     rate: Text
     # The validators run before ``None`` is accepted, so only an omitted key

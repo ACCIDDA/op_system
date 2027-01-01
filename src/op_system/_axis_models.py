@@ -45,6 +45,12 @@ def _number(value: object) -> float:
         raise ValueError(msg) from exc
 
 
+def _bound(value: object) -> object:
+    # Axis metadata, and so the structural identity, keeps the number as written.
+    _number(value)
+    return value
+
+
 def _non_empty_list(value: object) -> object:
     if not isinstance(value, (list, tuple)) or not value:
         msg = "must be a non-empty list"
@@ -75,6 +81,7 @@ def _check_measure(measure: object, *, size: int) -> None:
 
 _Label = Annotated[str, BeforeValidator(_label)]
 _Number = Annotated[float, BeforeValidator(_number)]
+_Bound = Annotated[int | float, BeforeValidator(_bound, json_schema_input_type=float)]
 
 
 class _AxisModel(BaseModel):
@@ -100,8 +107,8 @@ class AxisDomain(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    lb: _Number
-    ub: _Number
+    lb: _Bound
+    ub: _Bound
 
 
 class CategoricalAxis(_AxisModel):

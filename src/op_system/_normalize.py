@@ -38,6 +38,8 @@ from pydantic import ValidationError
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 
+    from op_system.models import ExprSpec, TransitionsSpec
+
 from op_system._axes import _normalize_axes, _normalize_bracket_key
 from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._gauge_declarations import _normalize_gauges
@@ -118,7 +120,7 @@ from op_system._reactions import (
 )
 from op_system._scientific_meta import _state_declaration_metadata
 from op_system._sparse_routing import _lower_sparse_routing
-from op_system._spec_keys import warn_unknown_keys
+from op_system._spec_keys import spec_kind, warn_unknown_keys
 from op_system._templates import (
     PinnedToken,
     WildcardToken,
@@ -133,6 +135,7 @@ from op_system._templates import (
 )
 from op_system._time import _normalize_time_metadata
 from op_system._transition_models import Transition
+from op_system.models import as_mapping
 
 __all__ = [
     "ExprRhs",
@@ -398,17 +401,20 @@ def _may_have_history(spec: Mapping[str, Any]) -> bool:
     return False
 
 
-def normalize_rhs(spec: Mapping[str, Any] | None) -> NormalizedRhs:
-    """Normalize a RHS specification dict into a backend-facing representation.
+def normalize_rhs(
+    spec: Mapping[str, Any] | ExprSpec | TransitionsSpec | None,
+) -> NormalizedRhs:
+    """Normalize a RHS specification into a backend-facing representation.
 
     Keys that op_system does not recognize give an ``UnknownSpecKeyWarning``.
 
     Args:
-        spec: Raw RHS specification mapping.
+        spec: Raw RHS specification mapping, or its typed form.
 
     Returns:
         Backend-facing normalized RHS representation.
     """
+    spec = as_mapping(spec)
     warn_unknown_keys(spec, stacklevel=2)
     return _normalize_rhs(spec)
 
@@ -426,7 +432,7 @@ def _normalize_rhs(spec: Mapping[str, Any] | None) -> NormalizedRhs:
     if spec is None:
         raise InvalidRhsSpecError(detail="rhs specification is required")
 
-    kind = str(spec.get("kind", "expr")).strip().lower()
+    kind = spec_kind(spec)
 
     if kind == "expr":
         if "sparse_routing" in spec:

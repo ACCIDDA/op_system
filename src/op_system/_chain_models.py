@@ -67,19 +67,21 @@ _Rate = Annotated[str, BeforeValidator(_rate, json_schema_input_type=str | float
 class _ChainModel(BaseModel):
     """Settings shared by the chain models."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid", serialize_by_alias=True)
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", serialize_by_alias=True, validate_by_name=True
+    )
 
 
 class ChainEntry(_ChainModel):
     """Transition into the first stage of a chain.
 
     Attributes:
-        source: State that enters the chain, written ``from``.
+        source: State that enters the chain, written ``from`` in a dictionary.
         rate: Entry rate expression.
         catalysts: Reactants beyond ``source``, or ``"auto"``.
     """
 
-    source: Text = Field(alias="from")
+    source: Text = Field(validation_alias="from", serialization_alias="from")
     rate: _Rate
     catalysts: Any = None
 

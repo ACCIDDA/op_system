@@ -3609,6 +3609,188 @@
       ],
       "execution": "flepimop2-op_system/tests/test_api_documentation.py",
       "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
+    },
+    {
+      "import": "op_system.models.AxisDomain",
+      "reference": "api-reference/models/index.html#op_system.models.AxisDomain",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.AxisShift",
+      "reference": "api-reference/models/index.html#op_system.models.AxisShift",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.CategoricalAxis",
+      "reference": "api-reference/models/index.html#op_system.models.CategoricalAxis",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.Chain",
+      "reference": "api-reference/models/index.html#op_system.models.Chain",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.ChainEntry",
+      "reference": "api-reference/models/index.html#op_system.models.ChainEntry",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.ChainExit",
+      "reference": "api-reference/models/index.html#op_system.models.ChainExit",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.ContinuousAxis",
+      "reference": "api-reference/models/index.html#op_system.models.ContinuousAxis",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.CoordShift",
+      "reference": "api-reference/models/index.html#op_system.models.CoordShift",
+      "fields": [],
+      "owned_methods": [
+        "reactants"
+      ],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.ExprSpec",
+      "reference": "api-reference/models/index.html#op_system.models.ExprSpec",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.Kernel",
+      "reference": "api-reference/models/index.html#op_system.models.Kernel",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.Reactant",
+      "reference": "api-reference/models/index.html#op_system.models.Reactant",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.SystemSpec",
+      "reference": "api-reference/models/index.html#op_system.models.SystemSpec",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.Transition",
+      "reference": "api-reference/models/index.html#op_system.models.Transition",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.TransitionsSpec",
+      "reference": "api-reference/models/index.html#op_system.models.TransitionsSpec",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.parse_spec",
+      "reference": "api-reference/models/index.html#op_system.models.parse_spec",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
     }
   ]
 }
