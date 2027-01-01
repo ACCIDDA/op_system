@@ -6,6 +6,12 @@ provider.
 
 ## [Unreleased]
 
+- Compare the axes of the specification with the `axes` of the flepimop2 configuration in
+  `requested_parameters`. Different sizes, labels or orders of labels are an error.
+  Different coordinates of a continuous axis give a `FutureWarning`, and **will be an error
+  in a later release**: a parameter that depends on the coordinate was evaluated at the
+  points of the configuration, and used for the cells of the specification (#444).
+
 ## [0.14.0] - 2027-01-01
 
 - Require the matching `op-system==0.14.0` core release. It changes the results of some
