@@ -21,6 +21,25 @@ Optional [parameter declarations](parameter-declarations.md) attach support,
 units, descriptions and fixed/free status to inferred RHS parameters for
 downstream consumers, without changing numerical evaluation.
 
+### Misspelled keys
+
+A key that `op_system` does not read has no effect on the equations, so `impulse` instead of
+`impulses` would silently drop a scheduled event. `compile_spec` and
+`normalize_rhs` give an `UnknownSpecKeyWarning` that names the location and the
+closest valid key. `validate_spec(spec).warnings` and
+`python -m op_system.validate model.yml` list the same messages. Keys inside the
+free-form `meta` block are not checked, except in `meta.kernels` and
+`meta.operators`.
+
+A later release will turn this warning into an error. To apply that rule now:
+
+```python
+import warnings
+from op_system import UnknownSpecKeyWarning
+
+warnings.simplefilter("error", UnknownSpecKeyWarning)
+```
+
 ## A complete age-structured SEIR model
 
 Save the following as `examples/age-seir.yaml` (create the `examples` directory

@@ -41,7 +41,6 @@ def _sir_two_axis_spec() -> dict[str, object]:
             {"name": "loc", "coords": ["a", "b", "c"]},
         ],
         "state": ["S[age, loc]", "I[age, loc]", "R[age, loc]"],
-        "params": ["beta", "gamma"],
         "aliases": {
             # Pure sum across all cells of the I template — this is the
             # pattern the recognizer should collapse to ``np.sum(I_buf)``.
@@ -68,7 +67,6 @@ def _sir_templated_param_spec() -> dict[str, object]:
         "kind": "expr",
         "axes": [{"name": "age", "coords": ["y", "o"]}],
         "state": ["S[age]", "I[age]"],
-        "params": ["beta", "gamma[age]"],
         "equations": {
             "S[age]": "-beta * S[age] * I[age]",
             "I[age]": "beta * S[age] * I[age] - gamma[age] * I[age]",
@@ -294,7 +292,6 @@ def _sir_shaped_param_in_rate_spec() -> dict[str, object]:
             {"name": "loc", "coords": ["a", "b", "c"]},
         ],
         "state": ["S[age, loc]", "I[age, loc]"],
-        "params": ["beta", "gamma"],
         "equations": {
             "S[age, loc]": "-beta * k[loc] * S[age, loc] * I[age, loc]",
             "I[age, loc]": (
@@ -353,7 +350,6 @@ def test_shaped_param_subscript_in_alias_keeps_axis_vectorized() -> None:
             {"name": "loc", "coords": ["a", "b", "c"]},
         ],
         "state": ["S[age, loc]", "I[age, loc]"],
-        "params": ["beta", "gamma"],
         "aliases": {
             "scaled[age, loc]": "beta * k[loc] * S[age, loc] * I[age, loc]",
         },
@@ -384,7 +380,6 @@ def test_shaped_param_subscript_partial_axes_eval_matches_scalar() -> None:
             {"name": "loc", "coords": ["a", "b"]},
         ],
         "state": ["S[age, loc]", "I[age, loc]"],
-        "params": ["beta"],
         "equations": {
             "S[age, loc]": "-beta * c[age] * S[age, loc] * I[age, loc]",
             "I[age, loc]": (
@@ -447,7 +442,6 @@ def _continuum_integrate_spec() -> dict[str, object]:
             {"name": "loc", "coords": ["a", "b"]},
         ],
         "state": ["S[age, loc]", "I[age, loc]"],
-        "params": ["beta", "gamma"],
         "aliases": {
             # Integrate S over age, sum over loc → scalar.
             "S_total": (
@@ -545,7 +539,6 @@ def _network_outer_const_spec() -> dict[str, object]:
             {"name": "loc", "coords": ["a", "b"]},
         ],
         "state": ["S[age, loc]", "I[age, loc]"],
-        "params": ["beta", "gamma"],
         "aliases": {
             "S_scaled": (
                 "0.25 * apply_along("
@@ -636,7 +629,6 @@ def _huge_chain_spec(n_loc: int) -> dict[str, object]:
         "kind": "expr",
         "axes": [{"name": "loc", "coords": coords}],
         "state": ["S[loc]", "I[loc]"],
-        "params": ["beta", "gamma"],
         "aliases": {
             "S_scaled": "0.25 * apply_along(S[loc:l], loc=l, kernel=sum)",
         },
@@ -750,7 +742,6 @@ def _apply_along_categorical_spec() -> dict[str, object]:
         "kind": "expr",
         "axes": [{"name": "pop", "coords": ["p1", "p2", "p3"]}],
         "state": ["S[pop]", "I[pop]", "R[pop]"],
-        "params": ["beta", "gamma"],
         "equations": {
             "S[pop]": "-beta * S[pop] * apply_along(I[pop:j], pop=j)",
             "I[pop]": ("beta * S[pop] * apply_along(I[pop:j], pop=j) - gamma * I[pop]"),
@@ -832,11 +823,6 @@ def _same_axis_twice_apply_along_spec() -> dict[str, object]:
         "kind": "expr",
         "axes": [{"name": "age", "coords": ["a1", "a2", "a3"]}],
         "state": ["S[age]", "I[age]", "R[age]"],
-        "params": [
-            "beta",
-            "gamma",
-            {"name": "K", "axes": ["age", "age"]},
-        ],
         "equations": {
             "S[age]": (
                 "-beta * S[age] * apply_along(K[age, age:ap] * I[age:ap], age=ap)"
@@ -897,11 +883,6 @@ def _same_axis_twice_bare_label_spec() -> dict[str, object]:
         "kind": "expr",
         "axes": [{"name": "age", "coords": ["a1", "a2", "a3"]}],
         "state": ["S[age]", "I[age]", "R[age]"],
-        "params": [
-            "beta",
-            "gamma",
-            {"name": "K", "axes": ["age", "age"]},
-        ],
         "equations": {
             "S[age]": ("-beta * S[age] * apply_along(K[age, age:ap] * I[ap], age=ap)"),
             "I[age]": (
@@ -981,12 +962,6 @@ def _low_rank_bare_label_spec() -> dict[str, object]:
             {"name": "rank", "coords": ["r1", "r2"]},
         ],
         "state": ["S[age]", "I[age]"],
-        "params": [
-            {"name": "F", "axes": ["rank", "age"]},
-            {"name": "H", "axes": ["rank", "age"]},
-            "beta",
-            "gamma",
-        ],
         "equations": {
             "S[age]": (
                 "-beta * S[age] * apply_along("

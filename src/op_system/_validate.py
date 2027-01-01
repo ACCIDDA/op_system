@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 from op_system._errors import UnsupportedFeatureError
 from op_system._gauge_analysis import _gauge_summary
+from op_system._spec_keys import find_unknown_keys
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -58,6 +59,8 @@ class ValidationReport:
             have more than one expression shape, with each distinct shape's
             count and an example cell. Empty otherwise, because comparing
             every cell's expanded equation is slow on large specs.
+        warnings: Keys the specification contains but op_system does not read,
+            usually misspellings. They do not affect ``ok``.
     """
 
     stages: dict[str, str]
@@ -67,6 +70,7 @@ class ValidationReport:
     shape_groups: dict[str, list[ShapeGroup]] = field(default_factory=dict)
 
     gauges: dict[str, object] | None = None
+    warnings: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -199,20 +203,26 @@ def validate_spec(
         consumed parameters, and expression-shape groups for templates whose
         cells differ.
     """
-    from op_system import compile_rhs, normalize_rhs  # ruff: ignore[import-outside-top-level]
+    from op_system import compile_rhs  # ruff: ignore[import-outside-top-level]
+    from op_system._normalize import _normalize_rhs  # ruff: ignore[import-outside-top-level]
 
     stages = dict.fromkeys(_STAGES, "skipped")
+    unknown = find_unknown_keys(spec)
     try:
-        rhs = normalize_rhs(spec)
+        rhs = _normalize_rhs(spec)
     except Exception as exc:  # ruff: ignore[blind-except] - reported, not raised
         stages["normalize"] = "failed"
         return ValidationReport(
-            stages=stages, errors=[str(exc)], cost=_cost(spec, None)
+            stages=stages,
+            errors=[str(exc)],
+            cost=_cost(spec, None),
+            warnings=unknown,
         )
     stages["normalize"] = "passed"
     report_kwargs: dict[str, Any] = {
         "cost": _cost(spec, rhs),
         "parameters": _parameters(rhs),
+        "warnings": unknown,
     }
     try:
         compiled = compile_rhs(rhs, detect_gauges=detect_gauges, gauge_fix=gauge_fix)

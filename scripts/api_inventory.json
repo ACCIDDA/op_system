@@ -1398,6 +1398,18 @@
       "note": "Related returned records are exercised through the named workflow, not by inventing an independent constructor tutorial."
     },
     {
+      "import": "op_system.UnknownSpecKeyWarning",
+      "reference": "api-reference/op-system/index.html#op_system.UnknownSpecKeyWarning",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/getting-started.md"
+      ],
+      "execution": "tests/op_system/test_unknown_spec_keys.py",
+      "note": "Warning category for filters; raised by compile_spec and normalize_rhs."
+    },
+    {
       "import": "op_system.ValidationReport",
       "reference": "api-reference/op-system/index.html#op_system.ValidationReport",
       "fields": [
@@ -1406,7 +1418,8 @@
         "cost",
         "parameters",
         "shape_groups",
-        "gauges"
+        "gauges",
+        "warnings"
       ],
       "owned_methods": [
         "ok"

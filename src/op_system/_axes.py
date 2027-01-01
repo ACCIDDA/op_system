@@ -192,7 +192,11 @@ def _generate_continuous_coords(
             detail=f"axes[{idx}].domain.ub must be greater than lb"
         )
 
-    if not isinstance(size_obj, (int, float)) or isinstance(size_obj, bool):
+    if (
+        not isinstance(size_obj, (int, float))
+        or isinstance(size_obj, bool)
+        or not float(size_obj).is_integer()
+    ):
         raise InvalidRhsSpecError(detail=f"axes[{idx}].size must be an integer >= 2")
     resolved_size = int(size_obj)
     if resolved_size < 2:

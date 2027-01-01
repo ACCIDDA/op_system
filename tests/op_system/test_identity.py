@@ -36,7 +36,6 @@ def _model() -> dict[str, Any]:
         "kind": "expr",
         "axes": [{"name": "site", "coords": ["west", "east"]}],
         "state": ["x[site]", "z[site]"],
-        "shaped_params": {"rate": ["site"]},
         "equations": {"x[site]": "-rate[site]*x[site]", "z[site]": "2*x[site]"},
         "observables": {"twice": {"expr": "2*x[site]", "axes": ["site"]}},
     }

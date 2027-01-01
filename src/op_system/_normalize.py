@@ -36,8 +36,6 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 
-    from op_system._templates import _PreparedSubstitutions
-
 from op_system._axes import _normalize_axes, _normalize_bracket_key
 from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._gauge_declarations import _normalize_gauges
@@ -118,6 +116,7 @@ from op_system._reactions import (
 )
 from op_system._scientific_meta import _state_declaration_metadata
 from op_system._sparse_routing import _lower_sparse_routing
+from op_system._spec_keys import warn_unknown_keys
 from op_system._templates import (
     PinnedToken,
     WildcardToken,
@@ -125,6 +124,7 @@ from op_system._templates import (
     _build_axis_positions,
     _extract_placeholders_from_expr,
     _prepare_template_substitutions,
+    _PreparedSubstitutions,
     build_axis_lookup,
     parse_selector,
     render_selector,
@@ -419,15 +419,27 @@ def _may_have_history(spec: Mapping[str, Any]) -> bool:
 def normalize_rhs(spec: Mapping[str, Any] | None) -> NormalizedRhs:
     """Normalize a RHS specification dict into a backend-facing representation.
 
+    Keys that op_system does not read give an ``UnknownSpecKeyWarning``.
+
     Args:
         spec: Raw RHS specification mapping.
 
     Returns:
         Backend-facing normalized RHS representation.
+    """
+    warn_unknown_keys(spec, stacklevel=2)
+    return _normalize_rhs(spec)
+
+
+def _normalize_rhs(spec: Mapping[str, Any] | None) -> NormalizedRhs:
+    """Normalize a specification whose unread keys were already reported.
+
+    Returns:
+        Backend-facing normalized RHS representation.
 
     Raises:
-        InvalidRhsSpecError: If validation fails.
-        UnsupportedFeatureError: If validation fails.
+        InvalidRhsSpecError: If the specification is missing.
+        UnsupportedFeatureError: If the kind or a feature is unsupported.
     """
     if spec is None:
         raise InvalidRhsSpecError(detail="rhs specification is required")
