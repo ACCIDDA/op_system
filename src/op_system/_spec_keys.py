@@ -23,6 +23,7 @@ _COMMON_KEYS = frozenset({
     "chain",
     "constraints",
     "couplings",
+    "default_state_axes",
     "factorize_axes",
     "gauges",
     "impulses",

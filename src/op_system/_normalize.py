@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from op_system.models import ExprSpec, TransitionsSpec
 
 from op_system._axes import _normalize_axes, _normalize_bracket_key
+from op_system._default_axes import apply_default_axes
 from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._gauge_declarations import _normalize_gauges
 from op_system._helpers import (
@@ -494,6 +495,7 @@ def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[comp
     Raises:
         InvalidRhsSpecError: If validation fails.
     """
+    spec = apply_default_axes(spec)
     state_raw = _ensure_str_list(spec.get("state"), name="state")
     if len(state_raw) != len(set(state_raw)):
         raise InvalidRhsSpecError(detail="state contains duplicate names")
@@ -2174,7 +2176,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
     Raises:
         InvalidRhsSpecError: If validation fails.
     """
-    spec = _lower_sparse_routing(spec)
+    spec = _lower_sparse_routing(apply_default_axes(spec))
     state_raw = _ensure_str_list(spec.get("state"), name="state")
     if len(state_raw) != len(set(state_raw)):
         raise InvalidRhsSpecError(detail="state contains duplicate names")

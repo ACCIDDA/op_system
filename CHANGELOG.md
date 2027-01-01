@@ -14,6 +14,9 @@ loosely follows
 - `axes` is optional in a shaped initial state: `"S[age, loc]": {shaped: S0}` has the axes
   of its key, in the same order. It is still required if the key selects a single
   coordinate (#446).
+- `default_state_axes: [age, vax]` gives these axes to each entry of `state` without
+  brackets. `S[age]` overrides them, and `S[]` is a state without axes. Without the key,
+  a bare state stays scalar (#48).
 
 ## [0.14.0] - 2027-01-01
 

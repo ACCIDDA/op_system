@@ -124,6 +124,9 @@ class _SystemSpec(BaseModel):
     axes: Annotated[tuple[Axis, ...] | None, _AsList] = Field(
         default=None, description="Axes of the state and parameter templates."
     )
+    default_state_axes: _AxisNames | None = Field(
+        default=None, description="Axes of each state that is written without brackets."
+    )
     aliases: _Expressions | None = Field(
         default=None, description="Named expressions, by name or template."
     )
