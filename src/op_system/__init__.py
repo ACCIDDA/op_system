@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import warnings
 from importlib.metadata import version
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 from op_system._array import array_namespace
 from op_system._axis_kernel import (
@@ -50,6 +50,7 @@ from op_system._spec_keys import UnknownSpecKeyWarning, warn_unknown_keys
 from op_system._state_string import StateString
 from op_system._typing import Array, HistoryProvider
 from op_system._validate import ShapeGroup, ValidationReport, validate_spec
+from op_system.models import ExprSpec, TransitionsSpec, as_mapping
 
 from .actions import NativeStateActions, state_actions
 from .balances import (
@@ -144,7 +145,7 @@ EXPERIMENTAL_FEATURES: frozenset[str] = frozenset()  # ruff: ignore[non-empty-in
 
 
 def compile_spec(  # ruff: ignore[non-empty-init-module]
-    spec: dict[str, object],
+    spec: Mapping[str, Any] | ExprSpec | TransitionsSpec,
     *,
     xp: object | None = None,
     backend: Literal["numpy", "jax"] = DEFAULT_ARRAY_BACKEND,
@@ -165,7 +166,8 @@ def compile_spec(  # ruff: ignore[non-empty-init-module]
     selection is required.
 
     Args:
-        spec: Raw RHS specification mapping (YAML/JSON friendly).
+        spec: Raw RHS specification mapping (YAML/JSON friendly), or its typed form
+            from ``op_system.models``.
         detect_gauges: Opt in to conservative structural scaling detection.
         gauge_fix: Positive scalar anchors for the reported scaling action.
         xp: **Deprecated.** Formerly the compile-time array namespace.
@@ -201,6 +203,7 @@ def compile_spec(  # ruff: ignore[non-empty-init-module]
             stacklevel=2,
         )
 
+    spec = as_mapping(spec)
     warn_unknown_keys(spec, stacklevel=2)
     rhs = _normalize_rhs(spec)
     return compile_rhs(rhs, detect_gauges=detect_gauges, gauge_fix=gauge_fix)

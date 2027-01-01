@@ -113,7 +113,10 @@ def known_fields(value: object, model: type[BaseModel]) -> object:
     """
     if not isinstance(value, dict):
         return value
-    names = [field.alias or name for name, field in model.model_fields.items()]
+    names = [
+        str(field.validation_alias or name)
+        for name, field in model.model_fields.items()
+    ]
     return {name: value[name] for name in names if name in value}
 
 
@@ -122,9 +125,13 @@ UNION_TAGS = frozenset({
     "<auto>",
     "<axis>",
     "<continuous>",
+    "<expr>",
+    "<flow>",
     "<list>",
     "<named>",
     "<pair>",
+    "<shift>",
+    "<transitions>",
 })
 
 
@@ -138,7 +145,8 @@ def error_text(
 
     Args:
         error: Error raised by a block model.
-        where: Place of the block in the specification, such as ``axes[0]``.
+        where: Place of the block in the specification, such as ``axes[0]``, or empty
+            for the specification itself.
         missing: Reason to report for a required field, by its names without
             list positions.
 
@@ -149,17 +157,18 @@ def error_text(
     for item in error.errors(include_url=False):
         loc = [part for part in item["loc"] if part not in UNION_TAGS]
         path = "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in loc)
+        path = f"{where}{path}".removeprefix(".") or "specification"
         if item["type"] == "missing":
             names = tuple(part for part in loc if isinstance(part, str))
-            messages.append(f"{where}{path} {missing.get(names, 'is required')}")
+            messages.append(f"{path} {missing.get(names, 'is required')}")
             continue
         if item["type"] in {"extra_forbidden", "invalid_key"}:
-            messages.append(f"{where}{path} is not a known field")
+            messages.append(f"{path} is not a known field")
             continue
         # Rules over several fields carry the field that they are about.
         field = item.get("ctx", {}).get("field")
         if field:
             path += f".{field}"
         reason = str(item["msg"]).removeprefix("Value error, ")
-        messages.append(f"{where}{path} {reason}")
+        messages.append(f"{path} {reason}")
     return "; ".join(messages)

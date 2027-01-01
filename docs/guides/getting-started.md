@@ -17,6 +17,9 @@ The compiler accepts a Python mapping. YAML/JSON loading is a caller concern;
 returns a normalized model without compilation, and `validate_spec(spec)`
 returns a structural report. There is no public `load_spec` file loader.
 
+The same functions also accept [typed specifications](typed-specifications.md), which
+an editor can complete and check.
+
 Optional [parameter declarations](parameter-declarations.md) attach support,
 units, descriptions and fixed/free status to inferred RHS parameters for
 downstream consumers, without changing numerical evaluation.

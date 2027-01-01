@@ -183,6 +183,21 @@ def _block_entries(spec: Mapping[Any, Any], block: str) -> tuple[str, object]:
     return block, entries
 
 
+def spec_kind(spec: Mapping[Any, Any]) -> str:
+    """Read the kind of a specification, or infer it from its blocks.
+
+    Returns:
+        The lower-case kind, which may be unsupported.
+
+    Examples:
+        >>> spec_kind({"transitions": []}), spec_kind({"equations": {}})
+        ('transitions', 'expr')
+    """
+    if "kind" not in spec and "transitions" in spec and "equations" not in spec:
+        return "transitions"
+    return str(spec.get("kind", "expr")).strip().lower()
+
+
 def find_unknown_keys(spec: object) -> list[str]:
     """Describe the keys of a raw specification that op_system does not recognize.
 
@@ -196,7 +211,7 @@ def find_unknown_keys(spec: object) -> list[str]:
     """
     if not isinstance(spec, Mapping):
         return []
-    kind = str(spec.get("kind", "expr")).strip().lower()
+    kind = spec_kind(spec)
     if kind not in _KIND_KEYS:
         return []
     messages = _top_level_unknown(spec, kind=kind)
