@@ -174,6 +174,31 @@ def test_spaces_around_the_colon_of_a_routed_axis(source: str, rate: str) -> Non
 _PINS = ["loc", "loc=a", "loc=b"]
 
 
+@pytest.mark.parametrize(
+    ("source", "target"), [("loc=a", "loc"), ("loc", "loc=a"), ("loc", "loc")]
+)
+def test_a_pin_on_a_single_coordinate_is_the_whole_axis(
+    source: str, target: str
+) -> None:
+    """Pinning the only coordinate selects the same cells as leaving it free."""
+    compiled = compile_spec({
+        "kind": "transitions",
+        "axes": [_TWO_AXES[0], {"name": "loc", "coords": ["a"]}],
+        "state": ["S[age, loc]", "P[age, loc]"],
+        "transitions": [
+            {
+                "from": f"S[age:s, {source}]",
+                "to": f"P[age:t, {target}]",
+                "rate": "K[age:s, age:t]",
+            }
+        ],
+    })
+    change = compiled.eval_fn(
+        0.0, np.arange(1.0, 5.0), K=np.asarray([[0.1, 0.2], [0.3, 0.4]])
+    )
+    np.testing.assert_allclose(change, [-0.3, -1.4, 0.7, 1.0])
+
+
 @pytest.mark.parametrize("name", [None, "move"])
 @pytest.mark.parametrize("target", _PINS)
 @pytest.mark.parametrize("source", _PINS)
