@@ -829,12 +829,11 @@ def _alias_index_substitution(
 def _apply_axis_substitution(expr: Expr, subst: Mapping[str, AxisIndex]) -> Expr:
     """Bind an alias body's FREE axis indices per ``subst``.
 
-    A ``Reduce`` binding does NOT shadow here: in
-    ``apply_along(X[loc], loc=lp)`` the bare ``X[loc]`` still denotes the
+    In ``apply_along(X[loc], loc=lp)`` the bare ``X[loc]`` still denotes the
     outer free axis (the bound form is ``X[loc:lp]``), which is precisely
     the co-occurrence ``_ir_lower._binding_needs_own_label``
-    exists to detect. So every FREE occurrence is substituted regardless
-    of enclosing bindings.
+    exists to detect. Only a sum that uses the name of the axis as its
+    variable, ``loc=loc``, binds the bare index itself.
 
     Returns:
         A new IR expression with the substitution applied; ``expr``
@@ -853,6 +852,9 @@ def _apply_axis_substitution(expr: Expr, subst: Mapping[str, AxisIndex]) -> Expr
         if changed:
             return Subscript(name=expr.name, indices=tuple(new_indices))
         return expr
+    if isinstance(expr, Reduce):
+        own = {var for _, var in expr.bindings}
+        subst = {axis: idx for axis, idx in subst.items() if axis not in own}
     return _map_children(expr, lambda e: _apply_axis_substitution(e, subst))
 
 

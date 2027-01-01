@@ -165,33 +165,6 @@ def _cells(template: StateTemplate, reference: StateReference) -> tuple[str, ...
     )
 
 
-def _reads_coordinate_named_like_axis(rhs: NormalizedRhs) -> bool:
-    """Report whether an index such as ``U[a:s]`` names a coordinate like an axis ``s``.
-
-    The written-out sums of a flow can take it for a sum variable and have other
-    cells than the compiled function.
-
-    Returns:
-        Whether an equation or an alias has such an index.
-    """
-    coordinates = _axis_coordinates(rhs)
-    unclear = {
-        (axis, coord)
-        for axis, coords in coordinates.items()
-        for coord in coords
-        if coord in coordinates
-    }
-    if not unclear:
-        return False
-    return any(
-        isinstance(node, Subscript)
-        and any((idx.axis, idx.coord) in unclear for idx in node.indices)
-        for expression in (*rhs.equations_ir_reduce, *rhs.aliases_ir_reduce.values())
-        if expression is not None
-        for node in walk(expression)
-    )
-
-
 @dataclass
 class _Collector:
     rhs: NormalizedRhs
@@ -461,7 +434,6 @@ def dependency_structure(
             ("numerical_operators", bool(compiled.operators)),
             ("history", bool(compiled.history_requirements)),
             ("gauge_fixed_execution", compiled.gauge_fix is not None),
-            ("coordinate_named_like_axis", _reads_coordinate_named_like_axis(rhs)),
         )
         if present
     )
