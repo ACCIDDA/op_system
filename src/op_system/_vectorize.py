@@ -413,8 +413,8 @@ class _CellLifter:
                 agree with ``coords`` are left free along them.
 
         Returns:
-            The expression with indexed buffers. A history operator that reads
-            another cell raises ``UnsupportedIRLoweringError``, because history
+            The expression with indexed buffers. A history operator that does not
+            read the own cell raises ``UnsupportedIRLoweringError``, because history
             signals cannot record it.
         """
         own = {axis: coords[axis] for axis in axes if axis in coords}
@@ -424,13 +424,16 @@ class _CellLifter:
         labels = self._labels(node)
         if labels:
             free: set[str] = set()
+            # A signal is recorded for the cells of the equation. It may name a fixed
+            # coordinate of another axis only.
+            per_cell = bool(own) and own.items() <= set(labels)
             indices: list[AxisIndex] = []
             for axis, coord in labels:
                 # An axis can label one position only.
                 if own.get(axis) == coord and axis not in free:
                     free.add(axis)
                     indices.append(AxisIndex(axis=axis, kind=AxisKind.FREE))
-                elif past:
+                elif past and (axis in own or not per_cell):
                     msg = f"a history operator reads the fixed coordinate {coord!r}"
                     raise UnsupportedIRLoweringError(msg)
                 else:
@@ -513,6 +516,13 @@ class _CellLifter:
         labels = [self._labels(node) for node in nodes]
         if any(labels):
             return self._lift_reference(nodes, labels, own)
+        if isinstance(first, HistoryOp):
+            lifted = self._lift(first, own[0], past=False)
+            same = all(
+                self._lift(node, at, past=False) == lifted
+                for node, at in zip(nodes[1:], own[1:], strict=True)
+            )
+            return lifted if same else None
         if not isinstance(first, Apply):
             return None
         calls = [node for node in nodes if isinstance(node, Apply)]

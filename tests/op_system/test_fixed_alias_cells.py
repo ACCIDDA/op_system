@@ -81,3 +81,26 @@ def test_history_next_to_a_matrix_diagonal_is_refused() -> None:
     spec = _spec({"g[a]": f"sum_over({signal} * K[a, a], a=a)"}, "g[a]")
     with pytest.raises(UnsupportedFeatureError, match="could not build a plan"):
         compile_spec(spec)
+
+
+def test_history_of_a_fixed_coordinate_next_to_a_matrix_diagonal() -> None:
+    """Every cell records its own signal, so the sum does not matter."""
+    signal = "convolve_history(M[a, s:x], kernel=gamma, window=3)"
+    aliases = {"g[a]": f"{signal} * sum_over(K[a:v, a:v], a=v)"}
+    compiled = compile_spec(_spec(aliases, "g[a]"))
+
+    class Provider:
+        """The history is three times the current signal."""
+
+        @staticmethod
+        def query(
+            _id: object, body: np.ndarray[Any, Any], **_options: object
+        ) -> np.ndarray[Any, Any]:
+            return 3 * np.asarray(body)
+
+    assert [r["signal_expr"] for r in compiled.history_requirements] == ["M[a, s:x]"]
+    assert compiled.history_eval_fn is not None
+    result = compiled.history_eval_fn(
+        0.0, {"U": U, "M": M}, history_provider=Provider(), K=K
+    )
+    np.testing.assert_allclose(result["U"], 3 * M[:, 0] * np.trace(K))
