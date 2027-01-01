@@ -85,9 +85,9 @@ initial_state:
   "R[age]": {shaped: R0}
 ```
 
-A `shaped` seed is an array with the axes of its key, in the same order. Set `axes` if
-the array has another order, or if the key selects a single coordinate, as in
-`"S[age, loc=a]": {shaped: S0, axes: [age]}`.
+A `shaped` seed is an array with the axes of its key, in the same order. The key has the
+axes in the order of the state. Set `axes` if the array has another order, or if the key
+selects a single coordinate, as in `"S[age, loc=a]": {shaped: S0, axes: [age]}`.
 
 `state` order fixes the flat layout: all young/old S cells, then E, I, and R.
 Each bracketed state carries only its listed axes. Bare states are scalar;

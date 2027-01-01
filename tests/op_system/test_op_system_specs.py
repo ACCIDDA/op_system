@@ -1977,13 +1977,16 @@ def test_initial_state_shaped_axes_come_from_the_key() -> None:
 
 
 @pytest.mark.parametrize(
-    ("key", "reason"),
-    [("X[age,vax=u,imm]", "selects a single coordinate"), ("X", "has no axes")],
+    ("key", "message"),
+    [
+        ("X[age,vax=u,imm]", "must set 'axes', because its key selects a single"),
+        ("X", "needs a key with axes"),
+    ],
 )
-def test_initial_state_shaped_ambiguous_key_needs_axes(key: str, reason: str) -> None:
+def test_initial_state_shaped_ambiguous_key_needs_axes(key: str, message: str) -> None:
     """An array for one coordinate may or may not have that axis."""
     spec = _shaped_ic_axes_spec() | {"initial_state": {key: {"shaped": "x_init"}}}
-    with pytest.raises(ValueError, match=f"must set 'axes', because its key {reason}"):
+    with pytest.raises(ValueError, match=message):
         normalize_transitions_rhs(spec)
 
 

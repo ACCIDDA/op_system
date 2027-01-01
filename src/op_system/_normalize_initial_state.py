@@ -53,12 +53,19 @@ def _axes_of_key(raw_key: str) -> list[str]:
             array could then have all coordinates of that axis or only this one.
     """
     _, tokens = parse_selector(raw_key)
-    if not tokens or any(isinstance(token, PinnedToken) for token in tokens):
-        reason = "selects a single coordinate" if tokens else "has no axes"
+    if not tokens:
+        raise InvalidRhsSpecError(
+            detail=(
+                f"initial_state[{raw_key!r}] shaped entry needs a key with axes, such "
+                "as 'S[age]'. The value of a state without axes is a parameter name"
+            ),
+        )
+    if any(isinstance(token, PinnedToken) for token in tokens):
         raise InvalidRhsSpecError(
             detail=(
                 f"initial_state[{raw_key!r}] shaped entry must set "
-                f"{_INITIAL_STATE_SHAPED_AXES_KEY!r}, because its key {reason}"
+                f"{_INITIAL_STATE_SHAPED_AXES_KEY!r}, because its key selects a single "
+                "coordinate"
             ),
         )
     return [token.axis for token in tokens]
