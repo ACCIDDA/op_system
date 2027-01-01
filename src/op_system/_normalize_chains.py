@@ -737,7 +737,7 @@ def _build_templated_coord_shift_transition(  # ruff: ignore[too-many-arguments]
     }
 
 
-def _expand_coord_shift_for_base(
+def _expand_coord_shift_for_base(  # ruff: ignore[too-many-arguments]
     *,
     where: str,
     base: str,
