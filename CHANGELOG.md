@@ -23,6 +23,9 @@ loosely follows
 - Written-out sums name a cell of a parameter with one axis by its position, `b[0]`, as for
   matrices, and no longer `b__a_p`. This changes the structural identity of transitions
   models whose rate sums such a parameter.
+- Evaluate sums of a one-axis parameter and a matrix diagonal, such as
+  `sum_over(b[a:v] * K[a:v, a:v], a=v)`, which failed with a `NameError` (#440).
+- Evaluate filtered sums with JAX arrays (#441).
 - Fix the derivative of a model in which two equations over the same axes contain the same
   expression and one of them reads it inside a sum, such as `b[a]*S[a]` in
   `sum_over(b[a]*S[a]*K[a, a:v]*I[a:v], a=v)`. The shared array was broadcast along the
