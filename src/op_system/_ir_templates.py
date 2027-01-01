@@ -34,6 +34,7 @@ from ._ir import (
     Reduce,
     Subscript,
     Sym,
+    _map_children,
     free_symbols,
     substitute,
 )
@@ -126,6 +127,36 @@ def _expand_subscript(
 
     rendered = _render_template_name(sub.name, list(axes), assignment)
     return Sym(name=rendered)
+
+
+def mark_fixed_coordinates(
+    expr: Expr, axis_coords: Mapping[str, Sequence[str]]
+) -> Expr:
+    """Mark the coordinates of partly fixed references, such as ``M[age, loc:x]``.
+
+    :func:`expand_inline_templates` then writes the reference with the name of its cell.
+    With a bare ``age``, it would mean another cell where the expression is inserted.
+
+    Args:
+        expr: Expression without sums, so every coordinate is a fixed one.
+        axis_coords: Coordinates of each axis.
+
+    Returns:
+        The expression with the kind ``COORD`` for these coordinates.
+    """
+    if not isinstance(expr, Subscript):
+        return _map_children(expr, lambda e: mark_fixed_coordinates(e, axis_coords))
+    if all(idx.coord is not None for idx in expr.indices):
+        return expr
+    return Subscript(
+        expr.name,
+        tuple(
+            AxisIndex(idx.axis, idx.coord, AxisKind.COORD)
+            if idx.coord in axis_coords.get(idx.axis, ())
+            else idx
+            for idx in expr.indices
+        ),
+    )
 
 
 def _fill_indices(
@@ -495,6 +526,7 @@ __all__ = [
     "expand_over_axes",
     "free_axes",
     "inline_aliases",
+    "mark_fixed_coordinates",
 ]
 
 _CYCLE_WHITE = 0

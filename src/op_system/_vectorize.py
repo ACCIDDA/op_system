@@ -46,6 +46,7 @@ from op_system._ir import (
     Reduce,
     Subscript,
     Sym,
+    _map_children,
     extract_common_subexpressions,
     walk,
 )
@@ -327,6 +328,32 @@ def _compile_cse_eq_groups(
     return eq_groups
 
 
+def _children(node: Expr) -> tuple[Expr, ...]:
+    """List the arguments of a call, or the signal and options of a history operator.
+
+    Returns:
+        The expressions in the order of :func:`op_system._ir._map_children`.
+    """
+    if isinstance(node, Apply):
+        return node.args
+    if isinstance(node, HistoryOp):
+        return (node.body, *(value for _, value in node.options))
+    return ()
+
+
+def _call(node: Expr) -> tuple[object, ...]:
+    """Describe a call without its children.
+
+    Returns:
+        A value that is equal for two calls that differ in their children only.
+    """
+    if isinstance(node, Apply):
+        return Apply, node.op, len(node.args)
+    if isinstance(node, HistoryOp):
+        return HistoryOp, node.kind, tuple(key for key, _ in node.options)
+    return (type(node),)
+
+
 class _CellLifter:
     """Rewrites the expression of one cell so that it can stand for many cells.
 
@@ -413,14 +440,12 @@ class _CellLifter:
                 agree with ``coords`` are left free along them.
 
         Returns:
-            The expression with indexed buffers. A history operator that reads
-            another cell raises ``UnsupportedIRLoweringError``, because history
-            signals cannot record it.
+            The expression with indexed buffers.
         """
         own = {axis: coords[axis] for axis in axes if axis in coords}
-        return self._lift(expr, own, past=False)
+        return self._lift(expr, own)
 
-    def _lift(self, node: Expr, own: Mapping[str, str], *, past: bool) -> Expr:
+    def _lift(self, node: Expr, own: Mapping[str, str]) -> Expr:
         labels = self._labels(node)
         if labels:
             free: set[str] = set()
@@ -430,9 +455,6 @@ class _CellLifter:
                 if own.get(axis) == coord and axis not in free:
                     free.add(axis)
                     indices.append(AxisIndex(axis=axis, kind=AxisKind.FREE))
-                elif past:
-                    msg = f"a history operator reads the fixed coordinate {coord!r}"
-                    raise UnsupportedIRLoweringError(msg)
                 else:
                     indices.append(
                         AxisIndex(axis=axis, coord=coord, kind=AxisKind.COORD)
@@ -446,22 +468,21 @@ class _CellLifter:
         if isinstance(node, Sym) and node.name in self._templates:
             return Sym(name=f"{self._templates[node.name].base}_buf")
         if isinstance(node, Apply):
-            args = tuple(self._lift(arg, own, past=past) for arg in node.args)
+            args = tuple(self._lift(arg, own) for arg in node.args)
             changed = any(a is not b for a, b in zip(args, node.args, strict=True))
             return replace(node, args=args) if changed else node
         if isinstance(node, Reduce):
             # Inside the reduction a bound name no longer means the cell's own axis.
             bound = {variable for _, variable in node.bindings}
             inner = {axis: coord for axis, coord in own.items() if axis not in bound}
-            body = self._lift(node.body, inner, past=past)
+            body = self._lift(node.body, inner)
             return node if body is node.body else replace(node, body=body)
         if isinstance(node, HistoryOp):
             return replace(
                 node,
-                body=self._lift(node.body, own, past=True),
+                body=self._lift(node.body, own),
                 options=tuple(
-                    (key, self._lift(value, own, past=True))
-                    for key, value in node.options
+                    (key, self._lift(value, own)) for key, value in node.options
                 ),
             )
         return node
@@ -491,7 +512,74 @@ class _CellLifter:
         # Every cell may read the same fixed cells.
         if all(expr is first or expr == first for expr, _ in cells):
             return self.lift(first, {}, axes)
-        return None
+        # They may read fixed cells next to their own.
+        own = [{ax: at[ax] for ax in axes if ax in at} for _, at in cells]
+        return self._lift_together([expr for expr, _ in cells], own)
+
+    def _lift_together(
+        self, nodes: Sequence[Expr], own: Sequence[Mapping[str, str]]
+    ) -> Expr | None:
+        """Compare the expressions of all cells position by position.
+
+        In the first cell, its own coordinate and a fixed one can look the same. Only
+        the other cells show which one is meant.
+
+        Returns:
+            The expression, or ``None`` if the cells differ.
+        """
+        first = nodes[0]
+        if not any(self.names_cells(node) for node in nodes):
+            same = all(node is first or node == first for node in nodes)
+            return self._lift(first, {}) if same else None
+        labels = [self._labels(node) for node in nodes]
+        if any(labels):
+            return self._lift_reference(nodes, labels, own)
+        if len({_call(node) for node in nodes}) > 1 or not _children(first):
+            return None
+        children: list[Expr] = []
+        for parts in zip(*map(_children, nodes), strict=True):
+            child = self._lift_together(parts, own)
+            if child is None:
+                return None
+            children.append(child)
+        lifted = iter(children)
+        return _map_children(first, lambda _child: next(lifted))
+
+    def _lift_reference(
+        self,
+        nodes: Sequence[Expr],
+        labels: Sequence[tuple[tuple[str, str], ...]],
+        own: Sequence[Mapping[str, str]],
+    ) -> Expr | None:
+        """Tell for each axis of a reference if it is the cell's own or a fixed one.
+
+        Returns:
+            The reference, or ``None`` if the cells differ.
+        """
+        names = {
+            self._templates[node.name].base if isinstance(node, Sym) else node.name
+            for node in nodes
+            if isinstance(node, (Sym, Subscript))
+        }
+        axes = {tuple(axis for axis, _ in label) for label in labels}
+        if len(names) != 1 or len(axes) != 1:
+            return None
+        indices: list[AxisIndex] = []
+        for position, axis in enumerate(axes.pop()):
+            coords = [label[position][1] for label in labels]
+            # An axis can label one position only.
+            used = any(index.axis == axis and index.coord is None for index in indices)
+            if not used and all(
+                at.get(axis) == coord for at, coord in zip(own, coords, strict=True)
+            ):
+                indices.append(AxisIndex(axis=axis, kind=AxisKind.FREE))
+            elif len(set(coords)) == 1:
+                indices.append(
+                    AxisIndex(axis=axis, coord=coords[0], kind=AxisKind.COORD)
+                )
+            else:
+                return None
+        return Subscript(name=names.pop(), indices=tuple(indices))
 
 
 def _try_ir_fast_path(  # ruff: ignore[too-many-arguments]

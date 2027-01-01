@@ -9,6 +9,20 @@ loosely follows
 
 ## [Unreleased]
 
+- Fix aliases that read a fixed coordinate next to the current cell, such as
+  `h[a]: M[a, s:x]`. The expanded texts of all cells had the bare `M[a, s:x]`, and each
+  cell now has its own name, `M__a_p__s_x`. Where another alias read `h[a:p]` in a sum
+  with a matrix diagonal `K[a:v, a:v]`, the derivative was wrong without an error.
+  **Results of such models change**, and the written equations and structural identity of
+  models with such aliases (#439).
+- Fix a sum of a history signal and a matrix diagonal in an alias, such as
+  `sum_over(convolve_history(M[a, s:x], ...) * K[a, a], a=a)`. Every term read the signal
+  of the current cell, without an error. Each term now has its own signal. **Results of
+  such models change** (#437).
+- Compile more aliases and equations that read fixed cells next to the current one.
+- Written-out sums name a cell of a parameter with one axis by its position, `b[0]`, as for
+  matrices, and no longer `b__a_p`. This changes the structural identity of transitions
+  models whose rate sums such a parameter.
 - Fix the derivative of a model in which two equations over the same axes contain the same
   expression and one of them reads it inside a sum, such as `b[a]*S[a]` in
   `sum_over(b[a]*S[a]*K[a, a:v]*I[a:v], a=v)`. The shared array was broadcast along the

@@ -29,6 +29,7 @@ from op_system._ir import (
     Reduce,
     Subscript,
     Sym,
+    _map_children,
 )
 from op_system._sum_values import coordinate_array_axis
 from op_system._templates import _sanitize_fragment
@@ -144,7 +145,18 @@ def _expand_children(  # ruff: ignore[too-many-arguments]
             filters=expr.filters,
             kernel=expr.kernel,
         )
-    return expr
+    # A sum in the signal or in an option of a history operator.
+    return _map_children(
+        expr,
+        lambda child: expand_reduce_pointwise(
+            child,
+            axes=axes,
+            shaped_params=shaped_params,
+            lhs_assignment=lhs_assignment,
+            open_axes=open_axes,
+            axis_coords=axis_coords,
+        ),
+    )
 
 
 def _expand_one_reduce(  # ruff: ignore[too-many-arguments]
@@ -314,7 +326,21 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
             filters=body.filters,
             kernel=body.kernel,
         )
-    return body  # pragma: no cover - exhaustive over Expr union
+    # The signal and the options of a history operator.
+    return _map_children(
+        body,
+        lambda child: _substitute_in_body(
+            child,
+            var_to_coord=var_to_coord,
+            var_to_axis=var_to_axis,
+            bound=bound,
+            axis_order=axis_order,
+            shaped_params=shaped_params,
+            lhs_assignment=lhs_assignment,
+            open_axes=open_axes,
+            axis_coords=axis_coords,
+        ),
+    )
 
 
 def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
@@ -341,7 +367,7 @@ def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
     * Literal ``coord`` indices that happen to equal ``bound[axis]`` are
       consumed; otherwise they remain as-is.
 
-    If every position of a multi-axis shaped parameter is resolved, the
+    If every position of a shaped parameter is resolved, the
     result is a literal-integer :class:`Subscript`. For another reference the
     (axis, coord) pairs become a canonical-order ``__axis_<coord>`` suffix.
 
@@ -372,11 +398,11 @@ def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
     if coordinate_array_axis(name) is not None:
         return Literal(float(indices[0].coord or ""))
 
-    # Multi-axis shaped parameter → integer-indexed Subscript when every axis
+    # Shaped parameter → integer-indexed Subscript when every axis
     # matches the param's declared order positionally.
     pairs = [(idx.axis, idx.coord or "") for idx in indices]
     param_axes = shaped_params.get(name, ())
-    if len(param_axes) > 1 and param_axes == tuple(axis for axis, _ in pairs):
+    if param_axes and param_axes == tuple(axis for axis, _ in pairs):
         with contextlib.suppress(KeyError, ValueError):
             positions = [list(axis_coords[axis]).index(c) for axis, c in pairs]
             return Subscript(
