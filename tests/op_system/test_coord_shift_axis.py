@@ -277,7 +277,10 @@ def test_jax_jit_matches_numpy() -> None:
         ({"axis": "age", "step": True, "boundary": "stay"}, "nonzero integer"),
         ({"axis": "age", "step": 1.0, "boundary": "stay"}, "nonzero integer"),
         ({"axis": "age", "step": N_AGE, "boundary": "stay"}, "smaller in magnitude"),
-        ({"axis": "age", "boundary": "stay", "rat": "x"}, r"unknown fields.*rat"),
+        (
+            {"axis": "age", "boundary": "stay", "rat": "x"},
+            r"shift\.rat is not a known",
+        ),
         ({"axis": "missing", "boundary": "stay"}, "not defined"),
     ],
 )
@@ -291,7 +294,7 @@ def test_invalid_shift_raises(shift: dict[str, Any], match: str) -> None:
 @pytest.mark.parametrize(
     ("changes", "match"),
     [
-        ({"rate": "other"}, "rate both in coord_shift and on the transition"),
+        ({"rate": "other"}, "rate is given both here and in coord_shift"),
         ({"apply_to": []}, "apply_to"),
         ({"reactants": []}, "does not accept 'reactants'"),
     ],
@@ -307,7 +310,7 @@ def test_missing_rate_raises() -> None:
     """A rate is required somewhere."""
     entry = _axis_wide("stay")
     del entry["coord_shift"]["rate"]
-    with pytest.raises(InvalidRhsSpecError, match="requires a 'rate'"):
+    with pytest.raises(InvalidRhsSpecError, match="rate must be a non-empty string"):
         normalize_transitions_rhs(_spec([entry]))
 
 

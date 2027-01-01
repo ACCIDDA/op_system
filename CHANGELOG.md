@@ -19,6 +19,13 @@ loosely follows
   order. This was only checked for a transition with a `name`; the error now gives
   the transition's place in the specification, such as `transitions[0]`, instead of
   its name (#407).
+- Validate transitions that use `coord_shift` with a Pydantic model. Valid entries
+  expand to the same transitions. An error now lists every invalid field and names
+  the entry, such as `transitions[2].coord_shift.step`. An invalid `name` is
+  rejected instead of ignored, as for other transitions, and so are invalid
+  fields of `catalysts` for states that are written cell by cell. `apply_to` and
+  `catalysts` may be tuples, spaces around the axis name are ignored, and
+  `rate: null` means no rate (#59).
 - Validate the `kernels` block with a Pydantic model. Normalized kernels are
   unchanged. An error now lists every invalid field of a kernel, including every
   missing parameter of its form, and an invalid `name` is reported as

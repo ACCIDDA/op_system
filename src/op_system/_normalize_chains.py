@@ -9,7 +9,7 @@ All public entry points remain in ``_normalize.py``.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, NamedTuple, TypeGuard
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pydantic import ValidationError
 
@@ -21,6 +21,12 @@ from op_system._errors import InvalidRhsSpecError
 from op_system._helpers import _ensure_mapping
 from op_system._infer_reactants import REACTANTS_AUTO
 from op_system._model_tools import error_text, known_fields
+from op_system._shift_models import (
+    AxisShift,
+    CoordShift,
+    is_axis_shift,
+    shift_ends,
+)
 from op_system._templates import (
     PinnedToken,
     _sanitize_fragment,
@@ -35,6 +41,11 @@ _MISSING = {
     ("entry", "from"): "must be a non-empty string",
     ("entry", "rate"): "must be a non-empty string or number",
     ("exit", "to"): "must be a non-empty string",
+}
+_MISSING_SHIFT = {
+    ("apply_to",): "must be a non-empty list",
+    ("catalysts", "state"): "must be a non-empty string",
+    ("catalysts", "order"): "must be a positive integer",
 }
 
 #: Private transition key naming where a normalized transition came from in
@@ -299,91 +310,62 @@ def _apply_transition_chains(
 # ---------------------------------------------------------------------------
 
 
-def _validate_coord_shift_entry(
-    tr: dict[str, Any],
-    axis_lookup: Mapping[str, list[str]],
-) -> tuple[str, str, str, list[Any], str]:
-    """Parse and validate a single ``coord_shift`` transition entry.
+def _read_coord_shift(tr: Mapping[str, Any], *, where: str) -> CoordShift:
+    """Apply the shift model to the keys that it reads.
 
     Returns:
-        ``(axis_name, from_coord, to_coord, apply_to, rate)``
+        The validated entry.
 
     Raises:
-        InvalidRhsSpecError: If validation fails.
+        InvalidRhsSpecError: If a field is invalid, or the entry declares
+            ``reactants``.
     """
-    shift_spec = tr["coord_shift"]
-    if not isinstance(shift_spec, dict) or len(shift_spec) != 1:
+    # One entry generates a transition per ``apply_to`` state, so it cannot name
+    # each one's consumed source; the generator adds it.
+    if "reactants" in tr:
         raise InvalidRhsSpecError(
-            detail="coord_shift must be a mapping with exactly one axis entry",
+            detail=(
+                f"{where} uses coord_shift, which does not accept 'reactants'; "
+                "declare reactants beyond the shifted state as 'catalysts'"
+            ),
         )
+    try:
+        return CoordShift.model_validate(known_fields(dict(tr), CoordShift))
+    except ValidationError as exc:
+        detail = error_text(exc, where=where, missing=_MISSING_SHIFT)
+        raise InvalidRhsSpecError(detail=detail) from exc
 
-    axis_name, arrow = next(iter(shift_spec.items()))
+
+def _check_pair_shift(
+    axis_name: str, arrow: str, axis_lookup: Mapping[str, list[str]], *, where: str
+) -> tuple[str, str]:
+    """Check a shift between two coordinates against the declared axes.
+
+    Returns:
+        The source and target coordinates.
+
+    Raises:
+        InvalidRhsSpecError: If the axis or a coordinate is not declared.
+    """
     if axis_name not in axis_lookup:
         raise InvalidRhsSpecError(
-            detail=f"coord_shift axis {axis_name!r} is not defined",
+            detail=f"{where}.coord_shift axis {axis_name!r} is not defined"
         )
-
-    if not isinstance(arrow, str) or "->" not in arrow:
-        raise InvalidRhsSpecError(
-            detail=f"coord_shift[{axis_name}] must be 'from_coord -> to_coord'",
-        )
-    parts = [p.strip() for p in arrow.split("->")]
-    if len(parts) != 2 or not parts[0] or not parts[1]:
-        raise InvalidRhsSpecError(
-            detail=f"coord_shift[{axis_name}] must be 'from_coord -> to_coord'",
-        )
-    from_coord, to_coord = parts
-    valid_coords = axis_lookup[axis_name]
-    for coord in (from_coord, to_coord):
-        if coord not in valid_coords:
+    ends = shift_ends(arrow)
+    for coord in ends:
+        if coord not in axis_lookup[axis_name]:
             raise InvalidRhsSpecError(
                 detail=(
-                    f"coord_shift coordinate {coord!r} not in "
-                    f"axis {axis_name!r} coords {valid_coords}"
+                    f"{where}.coord_shift coordinate {coord!r} not in "
+                    f"axis {axis_name!r} coords {axis_lookup[axis_name]}"
                 ),
             )
-    _validate_coord_shift_common(tr)
-    return axis_name, from_coord, to_coord, tr["apply_to"], tr["rate"].strip()
+    return ends
 
-
-def _validate_coord_shift_common(tr: Mapping[str, Any]) -> None:
-    """Validate the ``apply_to`` and ``rate`` fields shared by both forms.
-
-    Raises:
-        InvalidRhsSpecError: If either field is missing or malformed.
-    """
-    apply_to = tr.get("apply_to")
-    if not isinstance(apply_to, list) or not apply_to:
-        raise InvalidRhsSpecError(
-            detail="coord_shift requires a non-empty 'apply_to' list",
-        )
-
-    rate_s = tr.get("rate")
-    if not isinstance(rate_s, str) or not rate_s.strip():
-        raise InvalidRhsSpecError(detail="coord_shift requires a 'rate' string")
-
-
-_AXIS_SHIFT_KEYS = frozenset({"axis", "step", "rate", "boundary"})
-_AXIS_SHIFT_BOUNDARIES = ("absorb", "stay", "error")
 
 #: Private transition key carrying a validated axis-wide shift from
 #: ``_apply_coord_shifts`` to equation synthesis and reaction artifacts.
 COORD_SHIFT_KEY = "_op_system_coord_shift"
-
-
-def _is_axis_wide_shift(shift_spec: object) -> TypeGuard[dict[str, Any]]:
-    """Return whether a ``coord_shift`` value uses the axis-wide form.
-
-    The pairwise form is ``{axis_name: "from -> to"}``. An axis that is
-    itself named ``axis`` keeps that meaning, distinguished by the arrow.
-
-    Returns:
-        ``True`` for ``{axis: ..., step: ..., ...}`` mappings.
-    """
-    if not isinstance(shift_spec, dict) or "axis" not in shift_spec:
-        return False
-    value = shift_spec["axis"]
-    return not (len(shift_spec) == 1 and isinstance(value, str) and "->" in value)
 
 
 class _AxisShift(NamedTuple):
@@ -399,64 +381,31 @@ class _AxisShift(NamedTuple):
     boundary: str
 
     @classmethod
-    def from_mapping(
-        cls,
-        shift_spec: Mapping[str, Any],
-        *,
-        axis_lookup: Mapping[str, list[str]],
+    def from_model(
+        cls, shift: AxisShift, *, axis_lookup: Mapping[str, list[str]], where: str
     ) -> _AxisShift:
-        """Parse ``{axis, step, boundary}`` (``rate`` is hoisted already).
+        """Check an axis-wide shift against the declared axes.
 
         Returns:
-            The validated shift.
+            The checked shift.
 
         Raises:
-            InvalidRhsSpecError: If a field is missing, unknown, or invalid,
-                or if ``boundary`` is ``error`` (the default).
+            InvalidRhsSpecError: If the axis is not declared, or is too short for
+                the step.
         """
-        unknown = set(shift_spec) - _AXIS_SHIFT_KEYS
-        if unknown:
+        if shift.axis not in axis_lookup:
             raise InvalidRhsSpecError(
-                detail=f"coord_shift has unknown fields: {sorted(unknown)!r}"
+                detail=f"{where}.coord_shift axis {shift.axis!r} is not defined",
             )
-        axis = shift_spec["axis"]
-        if not isinstance(axis, str) or axis not in axis_lookup:
-            raise InvalidRhsSpecError(
-                detail=f"coord_shift axis {axis!r} is not defined",
-            )
-        n_coords = len(axis_lookup[axis])
-        step = shift_spec.get("step", 1)
-        if (
-            not isinstance(step, int)
-            or isinstance(step, bool)
-            or step == 0
-            or abs(step) >= n_coords
-        ):
+        n_coords = len(axis_lookup[shift.axis])
+        if abs(shift.step) >= n_coords:
             raise InvalidRhsSpecError(
                 detail=(
-                    f"coord_shift step on axis {axis!r} must be a nonzero integer "
-                    f"smaller in magnitude than the axis length {n_coords}; "
-                    f"got {step!r}"
+                    f"{where}.coord_shift.step must be smaller in magnitude than "
+                    f"the length {n_coords} of axis {shift.axis!r}; got {shift.step}"
                 ),
             )
-        boundary = shift_spec.get("boundary", "error")
-        if boundary not in _AXIS_SHIFT_BOUNDARIES:
-            raise InvalidRhsSpecError(
-                detail=(
-                    f"coord_shift boundary must be one of "
-                    f"{list(_AXIS_SHIFT_BOUNDARIES)}; got {boundary!r}"
-                ),
-            )
-        if boundary == "error":
-            edge = "last" if step > 0 else "first"
-            raise InvalidRhsSpecError(
-                detail=(
-                    f"coord_shift step {step:+d} on axis {axis!r} moves the {edge} "
-                    f"{abs(step)} coordinate(s) off the axis; set boundary to "
-                    "'absorb' (mass leaves the system) or 'stay' (mass remains)"
-                ),
-            )
-        return cls(axis=axis, step=step, boundary=boundary)
+        return cls(axis=shift.axis, step=shift.step, boundary=shift.boundary)
 
     def tag(self) -> str:
         """Return a name-safe step label such as ``p1`` or ``m2``.
@@ -506,24 +455,21 @@ def _hoist_coord_shift_rates(transitions_raw: list[Any]) -> None:
 
     Runs before shaped-parameter discovery and time-axis stripping, which
     both read only top-level rates. Entries are replaced, not mutated, so a
-    caller's nested ``coord_shift`` mapping is left untouched.
-
-    Raises:
-        InvalidRhsSpecError: If both places declare a rate.
+    caller's nested ``coord_shift`` mapping is left untouched. An entry with a
+    rate in both places, or an invalid one, is left for the model to reject.
     """
     for idx, tr in enumerate(transitions_raw):
         if not isinstance(tr, dict):
             continue
         shift_spec = tr.get("coord_shift")
-        if not _is_axis_wide_shift(shift_spec) or "rate" not in shift_spec:
+        if (
+            not isinstance(shift_spec, dict)
+            or not is_axis_shift(shift_spec)
+            or not isinstance(shift_spec.get("rate"), str)
+            or not shift_spec["rate"].strip()
+            or tr.get("rate") is not None
+        ):
             continue
-        if "rate" in tr:
-            raise InvalidRhsSpecError(
-                detail=(
-                    f"transitions[{idx}] declares a rate both in coord_shift "
-                    "and on the transition; keep one"
-                )
-            )
         transitions_raw[idx] = {
             **tr,
             "rate": shift_spec["rate"],
@@ -555,8 +501,10 @@ def _wildcard_template_axes(
 
 
 def _expand_axis_wide_shift(
-    tr: Mapping[str, Any],
+    entry: CoordShift,
+    wide: AxisShift,
     *,
+    where: str,
     axis_lookup: dict[str, list[str]],
     state_template_map: Mapping[str, list[tuple[str, dict[str, str]]]],
 ) -> list[dict[str, Any]]:
@@ -572,60 +520,34 @@ def _expand_axis_wide_shift(
     Raises:
         InvalidRhsSpecError: If validation fails.
     """
-    shift = _AxisShift.from_mapping(tr["coord_shift"], axis_lookup=axis_lookup)
-    _validate_coord_shift_common(tr)
-    catalysts = _coord_shift_catalysts(tr)
-    name = tr.get("name")
+    shift = _AxisShift.from_model(wide, axis_lookup=axis_lookup, where=where)
+    catalysts = entry.reactants()
     out: list[dict[str, Any]] = []
     for base in expand_apply_to(
-        tr["apply_to"],
+        entry.apply_to,
         axis_lookup=axis_lookup,
-        context=f"coord_shift[{shift.axis}].apply_to",
+        context=f"{where}.apply_to",
     ):
         axes = _wildcard_template_axes(base, state_template_map)
         if axes is None or shift.axis not in axes:
             raise InvalidRhsSpecError(
                 detail=(
-                    f"axis-wide coord_shift apply_to state {base!r} needs one "
+                    f"{where}.apply_to state {base!r} needs one "
                     f"state template with a wildcard {shift.axis!r} axis and no "
                     "pinned coordinates"
                 ),
             )
         selector = f"{base}[{', '.join(axes)}]"
-        entry: dict[str, Any] = {
+        shifted: dict[str, Any] = {
             "from": selector,
             "to": selector,
-            "rate": tr["rate"].strip(),
+            "rate": entry.rate or wide.rate,
             COORD_SHIFT_KEY: shift,
         }
-        if isinstance(name, str) and name.strip():
-            entry["name"] = f"{name.strip()}_{base}"
-        out.append(_with_reactants(entry, catalysts))
+        if entry.name is not None:
+            shifted["name"] = f"{entry.name}_{base}"
+        out.append(_with_reactants(shifted, catalysts))
     return out
-
-
-def _coord_shift_catalysts(
-    tr: Mapping[str, Any],
-) -> list[dict[str, Any]] | str | None:
-    """Read a ``coord_shift`` entry's ``catalysts``, rejecting ``reactants``.
-
-    One entry generates a transition per ``apply_to`` state, so it cannot
-    name each one's consumed source; the generator adds it.
-
-    Returns:
-        The catalyst mappings, or ``None`` when none are declared.
-
-    Raises:
-        InvalidRhsSpecError: If the entry declares ``reactants``.
-    """
-    if "reactants" in tr:
-        raise InvalidRhsSpecError(
-            detail=(
-                "coord_shift does not accept 'reactants'; declare reactants "
-                "beyond the shifted state as 'catalysts'"
-            ),
-        )
-    return _normalize_catalysts(tr.get("catalysts"), field="coord_shift.catalysts")
 
 
 def _discover_coord_shift_constants(
@@ -698,27 +620,37 @@ def _apply_coord_shifts(
         if "coord_shift" not in tr:
             i += 1
             continue
-        if _is_axis_wide_shift(tr["coord_shift"]):
+        where = str(tr.get(ORIGIN_KEY, f"transitions[{i}]"))
+        entry = _read_coord_shift(tr, where=where)
+        if isinstance(entry.coord_shift, AxisShift):
             shifted = _expand_axis_wide_shift(
-                tr, axis_lookup=axis_lookup, state_template_map=tmpl_map
+                entry,
+                entry.coord_shift,
+                where=where,
+                axis_lookup=axis_lookup,
+                state_template_map=tmpl_map,
             )
         else:
             shifted = _expand_pairwise_shift(
-                tr,
+                entry,
+                entry.coord_shift,
+                where=where,
                 axis_lookup=axis_lookup,
                 state_template_map=tmpl_map,
                 state_expanded=state_expanded,
             )
         if ORIGIN_KEY in tr:
-            for entry in shifted:
-                entry[ORIGIN_KEY] = tr[ORIGIN_KEY]
+            for item in shifted:
+                item[ORIGIN_KEY] = tr[ORIGIN_KEY]
         transitions_raw[i : i + 1] = shifted
         i += len(shifted)
 
 
-def _expand_pairwise_shift(
-    tr: dict[str, Any],
+def _expand_pairwise_shift(  # ruff: ignore[too-many-arguments]
+    entry: CoordShift,
+    pair: Mapping[str, str],
     *,
+    where: str,
     axis_lookup: dict[str, list[str]],
     state_template_map: Mapping[str, list[tuple[str, dict[str, str]]]],
     state_expanded: list[str],
@@ -729,19 +661,18 @@ def _expand_pairwise_shift(
         One template-form transition per base where possible, otherwise one
         concrete transition per matching cell.
     """
-    axis_name, from_coord, to_coord, apply_to, rate_s = _validate_coord_shift_entry(
-        tr, axis_lookup
-    )
-    catalysts = _coord_shift_catalysts(tr)
-    name = tr.get("name")
-    prefix = name.strip() if isinstance(name, str) and name.strip() else None
+    axis_name, arrow = next(iter(pair.items()))
+    from_coord, to_coord = _check_pair_shift(axis_name, arrow, axis_lookup, where=where)
+    rate_s = str(entry.rate)
+    catalysts = entry.reactants()
+    prefix = entry.name
     concrete: list[dict[str, Any]] = []
     from_frag = f"{axis_name}_{_sanitize_fragment(from_coord)}"
     to_frag = f"{axis_name}_{_sanitize_fragment(to_coord)}"
     for base in expand_apply_to(
-        apply_to,
+        entry.apply_to,
         axis_lookup=axis_lookup,
-        context=f"coord_shift[{axis_name}].apply_to",
+        context=f"{where}.apply_to",
     ):
         templated = _build_templated_coord_shift_transition(
             base=base,
@@ -759,6 +690,7 @@ def _expand_pairwise_shift(
         # Per-cell fallback: concrete cell names are not reactant selectors,
         # so these keep the consumed-source fallback.
         for cell in _expand_coord_shift_for_base(
+            where=where,
             base=base,
             from_frag=from_frag,
             to_frag=to_frag,
@@ -805,8 +737,9 @@ def _build_templated_coord_shift_transition(  # ruff: ignore[too-many-arguments]
     }
 
 
-def _expand_coord_shift_for_base(
+def _expand_coord_shift_for_base(  # ruff: ignore[too-many-arguments]
     *,
+    where: str,
     base: str,
     from_frag: str,
     to_frag: str,
@@ -831,7 +764,7 @@ def _expand_coord_shift_for_base(
     if not matching:
         raise InvalidRhsSpecError(
             detail=(
-                f"coord_shift apply_to state {base!r} has no expanded states "
+                f"{where}.apply_to state {base!r} has no expanded states "
                 f"starting with '{prefix}'"
             ),
         )
@@ -847,7 +780,7 @@ def _expand_coord_shift_for_base(
         if target not in expanded_set:
             raise InvalidRhsSpecError(
                 detail=(
-                    f"coord_shift would create transition to {target!r} "
+                    f"{where}.coord_shift would create transition to {target!r} "
                     f"which is not an expanded state"
                 ),
             )
@@ -857,7 +790,7 @@ def _expand_coord_shift_for_base(
     if not concrete:
         raise InvalidRhsSpecError(
             detail=(
-                f"coord_shift apply_to state {base!r} has no expanded states "
+                f"{where}.apply_to state {base!r} has no expanded states "
                 f"with fragment {from_frag!r}"
             ),
         )
