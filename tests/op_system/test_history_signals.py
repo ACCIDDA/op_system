@@ -299,3 +299,72 @@ def test_scalar_alias_is_written_with_its_name() -> None:
     assert [item["signal_expr"] for item in compiled.history_requirements] == [
         "h * U[a]"
     ]
+
+
+DEPTHS = np.array([0.5, 1.5, 2.5])
+
+
+def _over_depth(rate: str, aliases: dict[str, str] | None = None) -> CompiledRhs:
+    continuous = {
+        "name": "z",
+        "type": "continuous",
+        "domain": {"lb": 0.5, "ub": 2.5},
+        "size": 3,
+    }
+    return compile_spec({
+        "kind": "expr",
+        "axes": [{"name": "a", "coords": ["p", "q"]}, continuous],
+        "state": ["U[a]"],
+        "equations": {"U[a]": rate},
+        "aliases": aliases or {},
+    })
+
+
+@pytest.mark.parametrize("in_alias", [False, True])
+@pytest.mark.parametrize(
+    ("window", "values"),
+    [
+        ("v", DEPTHS),
+        ("1*v", DEPTHS),
+        ("lag*v + W[z:v]", 2 * DEPTHS + [1.0, 2.0, 4.0]),
+        ("integrate_over(w, z=w)", 3.0),
+        ("integrate_over(v, z=v) * v", 3.0 * DEPTHS),
+    ],
+)
+def test_options_read_the_value_of_a_sum_variable(
+    window: str, values: np.ndarray[Any, Any] | float, *, in_alias: bool
+) -> None:
+    """The variable is the coordinate, as in the signal (#447)."""
+    weight = np.array([1.0, 2.0, 4.0])
+    signal = f"convolve_history(W[z:v] * U[a], kernel=gamma, window={window})"
+    rate = f"integrate_over({signal}, z=v)"
+    compiled = _over_depth("A[a]", {"A[a]": rate}) if in_alias else _over_depth(rate)
+    result, _ = _query(
+        compiled, {"W": weight, **({"lag": 2.0} if "lag" in window else {})}, U=U
+    )
+    trapezoid = np.array([0.5, 1.0, 0.5])
+    np.testing.assert_allclose(result["U"], U * (trapezoid * weight * values).sum())
+
+
+def test_an_option_can_vary_where_the_signal_does_not() -> None:
+    """The window alone depends on the summed coordinate."""
+    compiled = _over_depth(f"integrate_over({_signal('U[a]')}, z=v)".replace("3", "v"))
+    result, _ = _query(compiled, U=U)
+    np.testing.assert_allclose(result["U"], 3.0 * U)
+
+
+def test_kernel_names_and_parameters_stay_names() -> None:
+    """A kernel can share its name with the variable of a sum."""
+    compiled = _over_depth(
+        "integrate_over(convolve_history(W[z:v] * U[a], kernel=v, window=lag), z=v)"
+    )
+    assert compiled.history_requirements[0]["options"] == {
+        "kernel": "v",
+        "window": "lag",
+    }
+
+
+def test_labels_are_refused_in_options() -> None:
+    """The coordinates of a categorical axis have no value."""
+    with pytest.raises(ValueError, match="'b' is the variable of a sum over 'a'"):
+        _over_depth("sum_over(convolve_history(U[a:b], kernel=gamma, window=b), a=b)")

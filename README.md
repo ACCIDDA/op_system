@@ -584,6 +584,11 @@ signal body exactly once at a known outer-step boundary. This complements
 Each `signal_id` in a query belongs to one record of `history_requirements` and always
 has the same array layout, so a provider can keep one buffer for each id.
 
+An option can use the variable of a sum over a continuous axis, which stands for the value
+of the coordinate. The provider then receives an array that broadcasts against the signal,
+and its result must have the broadcast shape. Numbers and plain names of parameters are
+passed on as they are.
+
 Each history requirement record currently includes: `signal_id`, `scope`, `kind`,
 `signal_expr`, `options`, `required_options`, `missing_required_options`, and
 `unknown_options`.

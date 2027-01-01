@@ -15,6 +15,14 @@ loosely follows
   of its key, in the same order. It is still required if the key selects a single
   coordinate (#446).
 
+### Fixed
+
+- The options of `convolve_history` read the variable of a sum over a continuous axis as
+  the value of the coordinate, as the signal does. In
+  `integrate_over(convolve_history(W[z:v], kernel=gamma, window=v), z=v)`, the provider
+  received the text `"v"` for `window`. It now receives an array that broadcasts against
+  the signal. A plain `kernel=v` remains the name of a kernel (#447).
+
 ## [0.14.0] - 2027-01-01
 
 This release fixes models that gave wrong derivatives, flows, history signals or
