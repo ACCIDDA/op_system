@@ -92,20 +92,31 @@ class _AxesMeta(NamedTuple):
 def _warn_if_moved(where: str, coords: np.ndarray, points: Sequence[float]) -> None:
     """Warn if the points of a continuous axis are not at the coordinates.
 
-    A thousandth of the smallest distance is allowed for rounded coordinates.
+    A thousandth of the distance to the nearest coordinate is allowed for rounding.
     """
     distance = np.abs(coords - np.asarray(points))
-    spacing = np.min(np.abs(np.diff(coords))) if coords.size > 1 else 1.0
-    if np.all(distance <= 1e-3 * spacing):
+    gaps = np.abs(np.diff(coords)) if coords.size > 1 else np.ones(1)
+    nearest = np.minimum(np.append(gaps, gaps[-1]), np.insert(gaps, 0, gaps[0]))
+    if np.all(distance <= 1e-3 * nearest):
         return
-    worst = int(np.argmax(distance))
+    worst = int(np.argmax(distance - 1e-3 * nearest))
     warnings.warn(
-        f"{where} have different coordinates, for example {coords[worst]:g} and "
-        f"{points[worst]:g} at position {worst}. A parameter that depends on the "
-        "coordinate is evaluated at the second. A later release will raise an error.",
+        f"{where} have different coordinates, for example {coords[worst]:.10g} and "
+        f"{points[worst]:.10g} at position {worst}. A parameter that depends on the "
+        "coordinate is evaluated at the second, the midpoint of a bin. Change the "
+        "domain, or use labels in the configuration if parameters are given as arrays. "
+        "A later release will raise an error.",
         FutureWarning,
         stacklevel=4,
     )
+
+
+def _numbers(labels: tuple[object, ...]) -> np.ndarray | None:
+    """Return the coordinates of an axis, or None if its labels are not numbers."""
+    try:
+        return np.asarray(labels, dtype=float)
+    except ValueError:
+        return None
 
 
 class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: ignore[undocumented-public-class]
@@ -605,10 +616,11 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             full axes including the configured time axis.
 
         Raises:
-            ValueError: If an axis has another size or other labels than in the
-                specification, if an `initial_state` entry has an unexpected type,
-                or a shaped IC entry collides with an existing request that
-                declares a different axis tuple for the same parameter name.
+            ValueError: If an axis of a parameter has another size or other labels
+                than in the specification, if an `initial_state` entry has an
+                unexpected type, or a shaped IC entry collides with an existing
+                request that declares a different axis tuple for the same parameter
+                name.
 
         Notes:
             Initial-state seed names (referenced from `meta['initial_state']`
@@ -618,9 +630,8 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             request nothing.
             Mixing-kernel names are computed internally and excluded.
             A continuous axis with other coordinates than in the specification gives
-            a ``FutureWarning``.
+            a ``FutureWarning`` if a parameter has this axis.
         """
-        self._compare_axes(axes)
         requests: dict[IdentifierString, ParameterRequest] = {}
         mixing_kernel_names = set((self.options or {}).get("mixing_kernels", {}).keys())
         # Names provided by the compiled-RHS runtime environment, not by config
@@ -716,40 +727,44 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
         # the compiled rhs eval_fn), but still need to be in the params dict.
         for op in self._compiled_rhs.operators:
             self._collect_operator_param_requests(op, requests)
+        self._compare_axes(
+            axes, {name for request in requests.values() for name in request.axes}
+        )
         return requests
 
-    def _compare_axes(self, axes: AxisCollection) -> None:
+    def _compare_axes(self, axes: AxisCollection, used: set[str]) -> None:
         """Compare the axes of the specification with those of the configuration.
 
-        Only axes that both declare are compared. flepimop2 reports a missing one when
-        it builds a parameter.
+        Only the axes of a requested parameter are compared. The configuration may
+        declare others for another system. flepimop2 reports a missing axis when it
+        builds the parameter.
 
         Raises:
             ValueError: If the size, the labels or their order differ.
         """
-        for declared in self._compiled_rhs.meta.get("axes") or ():
+        meta = self._compiled_rhs.meta
+        generated = meta.get("op_system_sparse_edge_axes", ())
+        for declared in meta.get("axes") or ():
             name = str(declared["name"])
             given = axes.get(name)
             coords = tuple(declared.get("coords") or ())
-            if given is None or not coords:
+            if name not in used or given is None or not coords:
                 continue
             where = f"axis {name!r} of the op_system spec and of the configuration"
             if given.size != len(coords):
                 msg = f"{where} have different sizes: {len(coords)} and {given.size}"
                 raise ValueError(msg)
-            continuous = declared.get("type") == "continuous"
-            if given.labels is not None and not continuous:
-                labels = tuple(map(str, coords))
-                if labels != given.labels:
-                    own, other = next(
-                        pair
-                        for pair in zip(labels, given.labels, strict=True)
-                        if pair[0] != pair[1]
-                    )
-                    msg = f"{where} have different labels: {own!r} and {other!r}"
-                    raise ValueError(msg)
-            elif continuous and given.domain is not None and given.spacing is not None:
-                _warn_if_moved(where, np.asarray(coords, dtype=float), given.points())
+            if given.labels is not None:
+                if declared.get("type") == "continuous" or name in generated:
+                    continue
+                for own, other in zip(map(str, coords), given.labels, strict=True):
+                    if own != other.strip():
+                        msg = f"{where} have different labels: {own!r} and {other!r}"
+                        raise ValueError(msg)
+            elif given.domain is not None and given.spacing is not None:
+                numbers = _numbers(coords)
+                if numbers is not None:
+                    _warn_if_moved(where, numbers, given.points())
 
     @staticmethod
     def _collect_operator_param_requests(

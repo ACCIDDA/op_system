@@ -31,14 +31,20 @@ PLACES = {"name": "loc", "coords": ["a", "b"]}
 AGE_GRID = {"kind": "continuous", "domain": [0, 60], "size": 3}
 
 
-def _requests(axis: dict[str, Any], **configured: dict[str, Any]) -> set[str]:
+LOG_GRID = {"kind": "continuous", "domain": [1, 1e8], "size": 8, "spacing": "log"}
+LOG_POINTS = [float(f"{10 ** (i + 0.5):.8g}") for i in range(8)]
+
+
+def _requests(
+    axis: dict[str, Any], *, rate: str | None = None, **configured: dict[str, Any]
+) -> set[str]:
     name = axis["name"]
     system = OpSystemSystem(
         spec={
             "kind": "expr",
             "axes": [axis],
             "state": [f"S[{name}]"],
-            "equations": {f"S[{name}]": f"-b[{name}] * S[{name}]"},
+            "equations": {f"S[{name}]": f"-{rate or f'b[{name}]'} * S[{name}]"},
         }
     )
     axes = AxisCollection.from_config(configured)
@@ -57,6 +63,11 @@ def _requests(axis: dict[str, Any], **configured: dict[str, Any]) -> set[str]:
             AGES | {"coords": [16.667, 50.0, 83.333]},
             {"age": AGE_GRID | {"domain": [0, 100]}},
         ),
+        # Rounded coordinates, with very different distances.
+        (AGES | {"coords": LOG_POINTS}, {"age": LOG_GRID}),
+        # Numbers as labels.
+        ({"name": "age", "coords": ["10", "30", "50"]}, {"age": AGE_GRID}),
+        (PLACES, {"loc": {"kind": "categorical", "labels": ["a ", "b"]}}),
         # flepimop2 reports a missing axis when it builds a parameter.
         (AGES, {}),
         (AGES, {"loc": {"kind": "categorical", "labels": ["a"]}}),
@@ -93,8 +104,50 @@ def test_other_cells_are_an_error(
         _requests(axis, **configured)
 
 
-def test_other_coordinates_give_a_warning() -> None:
+@pytest.mark.parametrize(
+    "axis", [AGES, {"name": "age", "coords": ["10", "30", "50"]}], ids=str
+)
+def test_other_coordinates_give_a_warning(axis: dict[str, Any]) -> None:
     """A function of age would use 33 for the cell of age 50."""
     grid = AGE_GRID | {"domain": [0, 40]}
-    with pytest.warns(FutureWarning, match="example 50 and 33.3333 at position 2"):
-        assert _requests(AGES, age=grid) == {"b"}
+    with pytest.warns(FutureWarning, match=r"50 and 33\.33333333 at position 2"):
+        assert _requests(axis, age=grid) == {"b"}
+
+
+def test_a_small_difference_is_visible() -> None:
+    """The message shows enough digits for large coordinates."""
+    days = {"name": "day", "type": "continuous", "coords": [738000.0, 738001.0]}
+    grid = {"kind": "continuous", "domain": [737999.6, 738001.6], "size": 2}
+    with pytest.warns(FutureWarning, match=r"738000 and 738000\.1 "):
+        _requests(days, day=grid)
+
+
+@pytest.mark.parametrize(
+    "configured", [AGE_GRID | {"size": 5}, {"kind": "categorical", "labels": ["x"]}]
+)
+def test_axes_without_a_parameter_are_not_compared(configured: dict[str, Any]) -> None:
+    """The configuration may declare the axis for another system."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert _requests(AGES, rate="b", age=configured) == {"b"}
+
+
+def test_time_axis_of_a_parameter() -> None:
+    """A time-varying parameter is compared too, although no state has its axis."""
+    times = {"name": "time", "type": "continuous", "coords": [0.0, 30.0, 60.0]}
+    system = OpSystemSystem(
+        spec={
+            "kind": "expr",
+            "axes": [times],
+            "state": ["S"],
+            "equations": {"S": "-b[time] * S"},
+        }
+    )
+    grid = {"kind": "continuous", "domain": [-15, 75], "size": 3}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        system.requested_parameters(AxisCollection.from_config({"time": grid}))
+    with pytest.raises(ValueError, match="different sizes: 3 and 4"):
+        system.requested_parameters(
+            AxisCollection.from_config({"time": grid | {"size": 4}})
+        )
