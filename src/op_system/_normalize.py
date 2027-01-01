@@ -1557,8 +1557,13 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
             # Collect wildcard axes
             wildcard_axes: list[str] = []
             seen_wc: set[str] = set()
-            for tok in frm_tokens + to_tokens:
-                if isinstance(tok, WildcardToken) and tok.axis not in seen_wc:
+            for side, tokens in (("from", frm_tokens), ("to", to_tokens)):
+                for tok in tokens:
+                    if not isinstance(tok, WildcardToken) or tok.axis in seen_wc:
+                        continue
+                    if tok.axis not in ax_lookup_dict:
+                        msg = f"{where}.{side} references unknown axis {tok.axis!r}"
+                        raise InvalidRhsSpecError(detail=msg)
                     wildcard_axes.append(tok.axis)
                     seen_wc.add(tok.axis)
             skip_shaped = set(shaped)

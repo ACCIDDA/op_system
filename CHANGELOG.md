@@ -20,6 +20,9 @@ loosely follows
   the number was wrong after an entry with `coord_shift` and for chains. An entry
   that is not a mapping raises `InvalidRhsSpecError`, not `TypeError` or
   `ValueError` (#21).
+- Report an undefined axis in a transition's `from` or `to` selector, such as
+  `R[agee]`, with an `InvalidRhsSpecError` that names the transition and the axis.
+  It raised a bare `KeyError`.
 - Validate the `chain` block with Pydantic models. Expanded stages, equations and
   transitions are unchanged. An error now lists every invalid field of a chain
   instead of only the first, and an invalid chain `name` is reported as
