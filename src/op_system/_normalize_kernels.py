@@ -26,10 +26,10 @@ from op_system._kernel_models import Kernel
 from op_system._model_tools import error_text, known_fields
 from op_system._operator_models import (
     OPERATOR,
-    AdvectionOperator,
     AxisKernelOperator,
     JumpIntegralOperator,
     known_operator_fields,
+    write_operator,
 )
 from op_system._templates import (
     build_axis_lookup,
@@ -179,24 +179,37 @@ def _expand_states(
             of its cells. An engine applies an operator to complete states.
     """
     lookup = build_axis_lookup(axes or [])
-    declared = {parse_selector(state)[0]: state for state in states}
-    cells: dict[str, None] = {}
+    declared: dict[str, list[str]] = {}
+    for state in states:
+        declared.setdefault(parse_selector(state)[0], []).append(state)
+    own = {
+        state: [cell for cell, _ in expand_selector(state, axis_lookup=lookup)]
+        for state in states
+    }
+    result: dict[str, None] = {}
     for index, name in enumerate(names):
+        place = f"{where}[{index}]"
         base, tokens = parse_selector(name)
-        state = declared.get(base)
-        if state is None:
-            raise InvalidRhsSpecError(detail=f"{where}[{index}]={name!r} not in state")
-        own = parse_selector(state)[1]
-        if tokens and set(tokens) != set(own):
-            raise InvalidRhsSpecError(
-                detail=f"{where}[{index}]={name!r} must be {base!r} or {state!r}"
-            )
-        cells.update(
-            dict.fromkeys(
-                cell for cell, _ in expand_selector(state, axis_lookup=lookup)
-            )
-        )
-    return list(cells)
+        templates = declared.get(base, [])
+        same = [s for s in templates if set(parse_selector(s)[1]) == set(tokens)]
+        if same or not tokens:
+            # A bare name without a state of exactly this form means all its parts.
+            selected = [cell for state in same or templates for cell in own[state]]
+        else:
+            # Such as ``S[x]`` for the written-out states ``S__x_i`` and ``S__x_j``.
+            wanted = expand_selector(name, axis_lookup=lookup, context=place)
+            selected = [cell for cell, _ in wanted]
+            touched = [cells for cells in own.values() if set(cells) & set(selected)]
+            if set(selected) != {cell for cells in touched for cell in cells}:
+                selected = []
+        if not selected:
+            detail = f"{place}={name!r} not in state"
+            if templates:
+                forms = " or ".join(repr(s) for s in dict.fromkeys([base, *templates]))
+                detail = f"{place}={name!r} must be {forms}"
+            raise InvalidRhsSpecError(detail=detail)
+        result.update(dict.fromkeys(selected))
+    return list(result)
 
 
 def _check_transfer(
@@ -259,18 +272,12 @@ def _normalize_single_operator(
             detail=f"{where} references unknown axis {operator.axis!r}"
         )
 
-    out = {**entry, "axis": operator.axis, "kind": operator.kind}
-    optional: dict[str, object] = {"name": operator.name, "bc": operator.bc}
+    out = write_operator(entry, operator)
     if operator.apply_to is not None:
-        optional["apply_to"] = _expand_states(
-            operator.apply_to,
-            where=f"{where}.apply_to",
-            axes=axes,
-            states=states,
+        out["apply_to"] = _expand_states(
+            operator.apply_to, where=f"{where}.apply_to", axes=axes, states=states
         )
-    if isinstance(operator, AdvectionOperator):
-        optional |= {"velocity": operator.velocity, "direction": operator.direction}
-    elif isinstance(operator, JumpIntegralOperator):
+    if isinstance(operator, JumpIntegralOperator):
         types = {ax.get("name"): ax.get("type") for ax in axes or ()}
         if (
             types.get(operator.axis) in {None, "categorical"}
@@ -279,17 +286,11 @@ def _normalize_single_operator(
             raise InvalidRhsSpecError(
                 detail=f"{where}.direction must be 'both' for a categorical axis"
             )
-        names = {"form": operator.kernel.form, "params": dict(operator.kernel.params)}
-        optional |= {
-            "rate": operator.rate,
-            "direction": operator.direction,
-            "kernel": {**entry["kernel"], **names},
-        }
     elif isinstance(operator, AxisKernelOperator) and operator.kernel.transfer:
         _check_transfer(
             operator.kernel.transfer, where=f"{where}.kernel.transfer", axes=axes
         )
-    return out | {key: value for key, value in optional.items() if value is not None}
+    return out
 
 
 def _normalize_operators(

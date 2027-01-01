@@ -72,9 +72,11 @@ loosely follows
   of an operator at once, and checks `velocity`, `rate`, `direction` and `kernel` also for
   kinds that it does not know, such as `diffusion`. `operators` given as a tuple was not
   checked at all; it is now read like a list (#422).
-- Accept states with axes in `apply_to` of an operator, as `S` or `S[x]`. Only states
-  without axes were accepted, so an operator could not be limited to some of the states
-  that have its axis. The descriptor lists all cells of each state.
+  Numbers, spaces and unset fields of an operator are written the same way for all kinds,
+  so the structural identity of a model with, say, `rate: 2` for `diffusion` changes.
+- Accept declared states with axes in `apply_to` of an operator, as `S` or `S[x]`. Only
+  states without axes and written-out cells were accepted, so an operator could not be
+  limited to some of the states that have its axis. The descriptor lists every cell once.
 - Refuse `factorize_axes` for an axis whose blocks have different equations, or whose
   equations read a cell of a fixed block by name, such as `S__loc_a`. The block
   function was built from the first block and used for all, so it was wrong for the

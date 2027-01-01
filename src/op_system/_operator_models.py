@@ -7,9 +7,11 @@ axes and their coordinates, and the states in ``apply_to``.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -63,17 +65,30 @@ def _parameter(value: object) -> str:
 
 
 def _mapping(value: object) -> object:
-    if not isinstance(value, dict):
+    # A descriptor of a compiled model has read-only mappings.
+    if not isinstance(value, Mapping):
         msg = "must be a mapping"
         raise ValueError(msg)  # ruff: ignore[type-check-without-type-error]
-    return value
+    return dict(value)
 
 
 def _matrix_params(value: object) -> object:
-    if not isinstance(value, dict) or set(value) != {"matrix"}:
+    if not isinstance(value, Mapping) or set(value) != {"matrix"}:
         msg = "must be a mapping that contains only 'matrix'"
         raise ValueError(msg)
+    return dict(value)
+
+
+def _other_kind(value: str) -> str:
+    if value in _MODELS:
+        msg = f"{value!r} has its own model, {_MODELS[value].__name__}"
+        raise ValueError(msg)
     return value
+
+
+def _require_kind(schema: dict[str, Any]) -> None:
+    # Python code may leave out the kind, as the class says it. A dictionary may not.
+    schema["required"] = ["kind", *(k for k in schema["required"] if k != "kind")]
 
 
 Scalar = Annotated[
@@ -90,7 +105,9 @@ _ParameterAxes = Annotated[
 class _OperatorModel(BaseModel):
     """Settings and fields shared by every kind of operator."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", json_schema_extra=_require_kind
+    )
 
     axis: Text = Field(description="Axis along which the operator acts.")
     name: Text | None = Field(default=None, description="Name for the engine.")
@@ -215,7 +232,9 @@ class AxisKernel(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    form: Literal["generator", "stochastic"]
+    form: Annotated[
+        Literal["generator", "stochastic"], _one_of("generator", "stochastic")
+    ]
     params: Annotated[
         dict[str, Any], BeforeValidator(_mapping, json_schema_input_type=dict)
     ]
@@ -268,7 +287,7 @@ class CustomOperator(_OperatorModel):
     """An operator of another kind, such as ``"diffusion"``, for the engine to read.
 
     Attributes:
-        kind: Any other kind.
+        kind: Any kind without a model of its own.
         velocity: Velocity, as a number or the name of a parameter.
         rate: Rate or coefficient, as a number or the name of a parameter.
         direction: Direction in the words of the engine.
@@ -280,7 +299,12 @@ class CustomOperator(_OperatorModel):
         'D'
     """
 
-    kind: _Word
+    kind: Annotated[_Word, AfterValidator(_other_kind)] = Field(
+        # The kinds of the other models, so that a JSON entry matches one model only.
+        json_schema_extra={
+            "not": {"enum": ["advection", "transport", "jump_integral", "axis_kernel"]}
+        }
+    )
     velocity: Scalar | None = None
     rate: Scalar | None = None
     direction: Text | None = None
@@ -353,14 +377,51 @@ def known_operator_fields(value: object) -> object:
     Returns:
         A new dictionary, or ``value`` itself if it is not a dictionary.
     """
-    fields = known_fields(value, operator_model(value))
-    if not isinstance(fields, dict) or not isinstance(fields.get("kernel"), dict):
+    model = operator_model(value)
+    fields = known_fields(value, model)
+    if not isinstance(fields, dict) or not isinstance(fields.get("kernel"), Mapping):
         return fields
-    nested: dict[object, type[BaseModel]] = {
-        JumpIntegralOperator: JumpKernel,
-        AxisKernelOperator: AxisKernel,
-    }
-    model = nested.get(operator_model(value))
-    return (
-        fields | {"kernel": known_fields(fields["kernel"], model)} if model else fields
-    )
+    kernel: object = dict(fields["kernel"])
+    if model is JumpIntegralOperator:
+        kernel = known_fields(kernel, JumpKernel)
+    elif model is AxisKernelOperator:
+        kernel = known_fields(kernel, AxisKernel)
+        if isinstance(kernel, dict) and isinstance(kernel.get("transfer"), Mapping):
+            transfer = known_fields(dict(kernel["transfer"]), KernelTransfer)
+            kernel = {**kernel, "transfer": transfer}
+    return {**fields, "kernel": kernel}
+
+
+def write_operator(
+    entry: Mapping[str, Any], operator: _OperatorModel
+) -> dict[str, Any]:
+    """Write the values that the model read into the entry of an operator.
+
+    The entry is then the same whether it came from a dictionary or from a model.
+
+    Returns:
+        A new entry. Keys that the kind does not read stay, and unset ones are left out.
+    """
+    return _write(entry, operator.model_dump(exclude_none=True), type(operator))
+
+
+def _write(
+    entry: Mapping[str, Any], values: Mapping[str, Any], model: type[BaseModel]
+) -> dict[str, Any]:
+    out = {key: value for key, value in entry.items() if key not in model.model_fields}
+    for key, value in values.items():
+        nested = _BLOCKS.get((model, key))
+        if nested is not None:
+            out[key] = _write(entry[key], value, nested)
+        elif key == "param_axes":
+            out[key] = {name: list(axes) for name, axes in value.items()}
+        else:
+            out[key] = list(value) if isinstance(value, tuple) else value
+    return out
+
+
+_BLOCKS: dict[tuple[type[BaseModel], str], type[BaseModel]] = {
+    (JumpIntegralOperator, "kernel"): JumpKernel,
+    (AxisKernelOperator, "kernel"): AxisKernel,
+    (AxisKernel, "transfer"): KernelTransfer,
+}

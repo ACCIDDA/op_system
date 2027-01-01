@@ -7,11 +7,13 @@ import re
 from operator import itemgetter
 from typing import Any
 
+import jsonschema
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
 from op_system import compile_spec, normalize_rhs, structural_model_json
 from op_system._errors import InvalidRhsSpecError
+from op_system._operator_models import _MODELS
 from op_system._spec_keys import _ENTRY_KEYS, _NESTED_KEYS
 from op_system.models import (
     AdvectionOperator,
@@ -67,6 +69,12 @@ OPERATORS = [
     GENERATOR,
     TRANSFER,
     DIFFUSION,
+    {**DIFFUSION, "rate": 2, "direction": " Both ", "bc": None},
+    {**DIFFUSION, "rate": " D ", "kernel": {"form": "any"}},
+    {
+        **JUMP,
+        "kernel": {"params": {"matrix": " J "}, "param_axes": {" J": ["x ", "x"]}},
+    },
 ]
 
 
@@ -98,9 +106,7 @@ def test_typed_and_plain_operators_agree(operator: dict[str, Any]) -> None:
     ):
         compiled = compile_spec(other)
         assert compiled.operators == plain.operators
-    assert structural_model_json(compile_spec(typed)) == structural_model_json(
-        compile_spec(as_mapping(typed))
-    )
+        assert structural_model_json(compiled) == structural_model_json(plain)
 
 
 def test_python_models_need_no_kind() -> None:
@@ -185,6 +191,24 @@ def test_compiler_keeps_keys_of_other_kinds() -> None:
     assert rhs.meta["operators"][0]["rate"] == "r"
 
 
+def test_compiler_keeps_unknown_keys_of_a_kernel() -> None:
+    """They were accepted in ``transfer``, too."""
+    kernel = TRANSFER["kernel"]
+    kernel = {**kernel, "note": 1, "transfer": {**kernel["transfer"], "note": 2}}
+    with pytest.warns(UserWarning, match="note"):
+        rhs = normalize_rhs(_spec({**TRANSFER, "kernel": kernel}))
+    written = rhs.meta["operators"][0]["kernel"]
+    assert (written["note"], written["transfer"]["note"]) == (1, 2)
+
+
+@pytest.mark.parametrize("operator", [JUMP, TRANSFER], ids=itemgetter("kind"))
+def test_kernel_of_a_descriptor_can_be_used_again(operator: dict[str, Any]) -> None:
+    """Descriptors have read-only mappings."""
+    (first,) = compile_spec(_spec(operator)).operators
+    spec = _spec({**operator, "kernel": first.kernel})
+    assert compile_spec(spec).operators == (first,)
+
+
 def test_tuple_of_operators_is_checked() -> None:
     """A tuple was passed on without any check."""
     spec = _spec()
@@ -200,9 +224,36 @@ def test_tuple_of_operators_is_checked() -> None:
 
 @pytest.mark.parametrize("names", [["S"], ["S[x]"], [" S[x] ", "S"]])
 def test_operator_can_be_limited_to_states_with_axes(names: list[str]) -> None:
-    """Only states without axes were accepted."""
+    """All cells of the state are in the descriptor."""
     (operator,) = compile_spec(_spec({**DIFFUSION, "apply_to": names})).operators
     assert operator.apply_to == ("S__x_i", "S__x_j")
+
+
+@pytest.mark.parametrize(
+    ("states", "names", "expected"),
+    [
+        (["S__x_i", "S__x_j"], ["S[x]"], ("S__x_i", "S__x_j")),
+        (["S__x_i", "S__x_j"], ["S[x=i]"], ("S__x_i",)),
+        (["S__x_i", "S__x_j"], ["S__x_j"], ("S__x_j",)),
+        (["S[x=i]", "S[x=j]"], ["S"], ("S__x_i", "S__x_j")),
+        (["S[x=i]", "S[x=j]"], ["S[x]"], ("S__x_i", "S__x_j")),
+        (["S[x=i]", "S[x=j]"], ["S[x=i]"], ("S__x_i",)),
+        (["S", "S[x]"], ["S"], ("S",)),
+        (["S[x]", "S"], ["S[x]"], ("S__x_i", "S__x_j")),
+        (
+            ["S[x, a]"],
+            ["S[a, x]"],
+            ("S__x_i__a_p", "S__x_i__a_q", "S__x_j__a_p", "S__x_j__a_q"),
+        ),
+    ],
+)
+def test_states_written_in_parts(
+    states: list[str], names: list[str], expected: tuple[str, ...]
+) -> None:
+    """A name may select any complete declared states."""
+    spec = _spec({**DIFFUSION, "apply_to": names})
+    spec |= {"state": states, "equations": dict.fromkeys(states, "0")}
+    assert normalize_rhs(spec).meta["operators"][0]["apply_to"] == list(expected)
 
 
 @pytest.mark.parametrize(
@@ -244,8 +295,22 @@ def test_invalid_model_fails_when_it_is_built() -> None:
         )
 
 
-def test_schema_lists_the_kinds() -> None:
-    """Editors see the kinds and fields of operators."""
-    text = json.dumps(TypeAdapter(SystemSpec).json_schema())
-    for name in ("AdvectionOperator", "JumpIntegralOperator", "AxisKernelOperator"):
-        assert name in text
+@pytest.mark.parametrize("operator", OPERATORS[:6], ids=itemgetter("kind"))
+def test_schema_accepts_an_operator_once(operator: dict[str, Any]) -> None:
+    """An entry must match one model of the ``oneOf``, and needs its kind."""
+    schema = TypeAdapter(SystemSpec).json_schema()
+    jsonschema.Draft202012Validator.check_schema(schema)
+    validator = jsonschema.Draft202012Validator(schema)
+    assert validator.is_valid(_spec(operator))
+    without = {key: value for key, value in operator.items() if key != "kind"}
+    assert not validator.is_valid(_spec(without))
+    assert not validator.is_valid(_spec({**operator, "bogus": 1}))
+
+
+def test_schema_and_models_agree_on_the_kinds() -> None:
+    """A kind with its own model is not a custom one."""
+    schema = CustomOperator.model_json_schema()["properties"]["kind"]
+    assert set(schema["not"]["enum"]) == set(_MODELS)
+    for kind in _MODELS:
+        with pytest.raises(ValidationError, match="has its own model"):
+            CustomOperator(kind=str(kind), axis="x")
