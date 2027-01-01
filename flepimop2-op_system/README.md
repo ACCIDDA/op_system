@@ -58,14 +58,46 @@ System options preserve normalized axis metadata for engine providers:
 declared `axis_types`. Consumers can therefore distinguish categorical,
 ordinal, and continuous semantics without inferring them from coordinate values.
 
+An axis that the flepimop2 configuration declares does not have to be declared again. Give
+only its name in the spec:
+
+```yaml
+axes:
+  age: {kind: categorical, labels: [young, old]}
+
+systems:
+  decay:
+    module: op_system
+    state_change: flow
+    spec:
+      kind: expr
+      axes: [age]
+      state: ["S[age]"]
+      equations: {"S[age]": "-b[age] * S[age]"}
+```
+
+This gives the same model as a declaration in the spec with these labels, or with the
+points of a continuous axis as `coords`. `integrate_over` then uses trapezoidal weights
+from the first to the last point. These are midpoints of bins, so the integral leaves out
+half a bin at each end. Declare an axis in the spec to choose its coordinates, to make it
+`ordinal`, or to add units or a measure. Names and declarations can be mixed.
+
+Such a system compiles when it receives the axes: in `set_axes(axes)`, or in
+`model_state(axes)` or `requested_parameters(axes)` if that comes first. Until then it has
+no options and cannot be bound, and an error in its spec is only reported in this call. It
+cannot be used again with other axes. op_engine reads the options when flepimop2 validates
+the system. It therefore needs a flepimop2 version that calls `set_axes` before this
+([flepimop2#391](https://github.com/ACCIDDA/flepimop2/issues/391)). With an older version,
+declare the axes in the spec.
+
 If a parameter has an axis that is declared both in the inline spec and under `axes` of
 the flepimop2 configuration, the two declarations must agree. The provider refuses another
 size, and other labels of a categorical axis. It warns about other coordinates of a
 continuous axis, and a later release will refuse them. flepimop2 evaluates functions at the
 midpoints of bins: for the coordinates 0, 30, 60, use `domain: [-15, 75]` and `size: 3`.
 For unequal distances, declare labels in the configuration and give the parameters as
-arrays. If one declaration has labels that are not numbers and the other has coordinates,
-only the sizes are compared.
+arrays. Labels in the configuration for a continuous axis of the spec are compared by size
+only, and so are labels in the spec that are not numbers with coordinates.
 
 Time-indexed parameter tables select interpolation through the inline spec's
 `time_interpolation` field: `linear` is the default, and `previous` holds the
