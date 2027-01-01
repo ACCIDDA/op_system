@@ -15,6 +15,7 @@ from pydantic import (
     ConfigDict,
     Discriminator,
     Tag,
+    WithJsonSchema,
     model_validator,
 )
 
@@ -23,6 +24,13 @@ from op_system._model_tools import Text, fail, mapping_of, text
 from op_system._transition_models import Reactant
 
 _BOUNDARIES = ("absorb", "stay", "error")
+_PAIR_SCHEMA = {
+    "type": "object",
+    "description": "One axis name with the value 'from_coord -> to_coord'.",
+    "additionalProperties": {"type": "string", "pattern": "->"},
+    "minProperties": 1,
+    "maxProperties": 1,
+}
 
 
 def _optional_text(value: object) -> str | None:
@@ -31,14 +39,14 @@ def _optional_text(value: object) -> str | None:
 
 def _step(value: object) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or value == 0:
-        msg = "must be a nonzero integer"
+        msg = f"must be a nonzero integer, not {value!r}"
         raise ValueError(msg)
     return value
 
 
 def _boundary(value: object) -> object:
     if value not in _BOUNDARIES:
-        msg = f"must be one of {list(_BOUNDARIES)}"
+        msg = f"must be one of {list(_BOUNDARIES)}, not {value!r}"
         raise ValueError(msg)
     return value
 
@@ -64,7 +72,12 @@ class AxisShift(BaseModel):
         1
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    # The schema asks for the boundary, because its default is never valid.
+    model_config = ConfigDict(
+        frozen=True,
+        extra="forbid",
+        json_schema_extra={"required": ["axis", "boundary"]},
+    )
 
     axis: Text
     step: Annotated[int, BeforeValidator(_step)] = 1
@@ -117,10 +130,11 @@ def _one_axis(value: object) -> object:
     if not isinstance(value, dict) or len(value) != 1:
         msg = "must be a mapping with exactly one axis entry"
         raise ValueError(msg)
-    if not isinstance(next(iter(value)), str):
+    axis, arrow = next(iter(value.items()))
+    if not isinstance(axis, str):
         msg = "must name its axis with a string"
         raise ValueError(msg)  # ruff: ignore[type-check-without-type-error]
-    return value
+    return {axis.strip(): arrow}
 
 
 def _mapping(value: object) -> object:
@@ -156,6 +170,7 @@ _Shift = Annotated[
     | Annotated[
         dict[str, Annotated[str, BeforeValidator(_arrow)]],
         BeforeValidator(_one_axis),
+        WithJsonSchema(_PAIR_SCHEMA),
         Tag("<pair>"),
     ],
     Discriminator(lambda value: "<axis>" if is_axis_shift(value) else "<pair>"),

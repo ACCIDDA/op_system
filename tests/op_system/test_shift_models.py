@@ -36,10 +36,10 @@ def test_every_invalid_field_is_reported_at_once() -> None:
     detail = _detail(coord_shift=shift, apply_to=[], name="", catalysts=catalysts)
     assert detail.split("; ") == [
         "transitions[1].coord_shift.axis must be a non-empty string",
-        "transitions[1].coord_shift.step must be a nonzero integer",
+        "transitions[1].coord_shift.step must be a nonzero integer, not 0",
         (
             "transitions[1].coord_shift.boundary must be one of "
-            "['absorb', 'stay', 'error']"
+            "['absorb', 'stay', 'error'], not 'zz'"
         ),
         "transitions[1].coord_shift.stp is not a known field",
         "transitions[1].apply_to must be a non-empty list",
@@ -68,6 +68,10 @@ def test_every_invalid_field_is_reported_at_once() -> None:
         ({"coord_shift": {"axis": "age"}}, ".coord_shift step +1 on axis 'age' moves"),
         ({"coord_shift": _WIDE | {"rate": "b"}}, ".rate is given both here and in"),
         ({"rate": None}, ".rate must be a non-empty string"),
+        (
+            {"coord_shift": _WIDE | {"rate": 3}, "rate": None},
+            ".coord_shift.rate must be a non-empty string",
+        ),
         ({"reactants": []}, " uses coord_shift, which does not accept 'reactants'"),
         ({"catalysts": "C"}, ".catalysts must be a list or 'auto'"),
         ({"apply_to": ["S", 3]}, ".apply_to[1] must be a non-empty string"),
@@ -102,6 +106,42 @@ def test_rate_in_either_place(rate_place: str) -> None:
     assert result.meta["transitions"] == expected.meta["transitions"]
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"coord_shift": {" age ": "y -> m"}},
+        {"coord_shift": {"axis": " age ", "boundary": "stay"}},
+        {"apply_to": ("S",)},
+        {"catalysts": ({"state": "C", "order": 1},)},
+    ],
+)
+def test_spaces_and_tuples(changes: dict[str, Any]) -> None:
+    """Spaces around an axis name and tuples for lists do not matter."""
+    plain = {
+        key: list(value)
+        if isinstance(value, tuple)
+        else {
+            k.strip(): v.strip() if isinstance(v, str) else v for k, v in value.items()
+        }
+        for key, value in changes.items()
+    }
+    entry = {"coord_shift": {"age": "y -> m"}, "apply_to": ["S"], "rate": "g"}
+    result = normalize_rhs(_spec(entry | {"name": "n"} | changes))
+    expected = normalize_rhs(_spec(entry | {"name": "n"} | plain))
+    assert result.equations == expected.equations
+    assert result.meta["transitions"] == expected.meta["transitions"]
+
+
+def test_schema_forms_exclude_each_other() -> None:
+    """A strict validator of the schema finds exactly one form for each entry."""
+    schema = CoordShift.model_json_schema()
+    wide, pair = schema["properties"]["coord_shift"]["oneOf"]
+    assert wide == {"$ref": "#/$defs/AxisShift"}
+    assert schema["$defs"]["AxisShift"]["required"] == ["axis", "boundary"]
+    assert (pair["minProperties"], pair["maxProperties"]) == (1, 1)
+    assert pair["additionalProperties"] == {"type": "string", "pattern": "->"}
+
+
 def test_an_axis_may_be_called_axis() -> None:
     """The arrow tells a shift of the axis named ``axis`` from the wide form."""
     assert not is_axis_shift({"axis": "a -> b"})
@@ -118,4 +158,3 @@ def test_round_trip(shift: dict[str, object], catalysts: object) -> None:
     model = CoordShift.model_validate({"coord_shift": shift} | entry)
     assert CoordShift.model_validate(model.model_dump()) == model
     assert CoordShift.model_validate_json(model.model_dump_json()) == model
-    assert "axis" in str(CoordShift.model_json_schema())

@@ -456,7 +456,7 @@ def _hoist_coord_shift_rates(transitions_raw: list[Any]) -> None:
     Runs before shaped-parameter discovery and time-axis stripping, which
     both read only top-level rates. Entries are replaced, not mutated, so a
     caller's nested ``coord_shift`` mapping is left untouched. An entry with a
-    rate in both places is left for the model to reject.
+    rate in both places, or an invalid one, is left for the model to reject.
     """
     for idx, tr in enumerate(transitions_raw):
         if not isinstance(tr, dict):
@@ -465,7 +465,8 @@ def _hoist_coord_shift_rates(transitions_raw: list[Any]) -> None:
         if (
             not isinstance(shift_spec, dict)
             or not is_axis_shift(shift_spec)
-            or shift_spec.get("rate") is None
+            or not isinstance(shift_spec.get("rate"), str)
+            or not shift_spec["rate"].strip()
             or tr.get("rate") is not None
         ):
             continue
@@ -689,6 +690,7 @@ def _expand_pairwise_shift(  # ruff: ignore[too-many-arguments]
         # Per-cell fallback: concrete cell names are not reactant selectors,
         # so these keep the consumed-source fallback.
         for cell in _expand_coord_shift_for_base(
+            where=where,
             base=base,
             from_frag=from_frag,
             to_frag=to_frag,
@@ -737,6 +739,7 @@ def _build_templated_coord_shift_transition(  # ruff: ignore[too-many-arguments]
 
 def _expand_coord_shift_for_base(
     *,
+    where: str,
     base: str,
     from_frag: str,
     to_frag: str,
@@ -761,7 +764,7 @@ def _expand_coord_shift_for_base(
     if not matching:
         raise InvalidRhsSpecError(
             detail=(
-                f"coord_shift apply_to state {base!r} has no expanded states "
+                f"{where}.apply_to state {base!r} has no expanded states "
                 f"starting with '{prefix}'"
             ),
         )
@@ -777,7 +780,7 @@ def _expand_coord_shift_for_base(
         if target not in expanded_set:
             raise InvalidRhsSpecError(
                 detail=(
-                    f"coord_shift would create transition to {target!r} "
+                    f"{where}.coord_shift would create transition to {target!r} "
                     f"which is not an expanded state"
                 ),
             )
@@ -787,7 +790,7 @@ def _expand_coord_shift_for_base(
     if not concrete:
         raise InvalidRhsSpecError(
             detail=(
-                f"coord_shift apply_to state {base!r} has no expanded states "
+                f"{where}.apply_to state {base!r} has no expanded states "
                 f"with fragment {from_frag!r}"
             ),
         )
