@@ -5,7 +5,7 @@
 [![Docs](https://img.shields.io/badge/docs-provider-blue)](https://accidda.github.io/op_system/dev/)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/ACCIDDA/op_system/blob/main/flepimop2-op_system/LICENSE)
 
-Provider `0.13.0` requires `op-system==0.13.0`. Check PyPI for the versions
+Provider `0.14.0` requires `op-system==0.14.0`. Check PyPI for the versions
 currently published. Use
 [release documentation](https://accidda.github.io/op_system/latest/) for the
 published pair; development links below can describe newer source interfaces.

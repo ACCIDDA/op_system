@@ -9,6 +9,23 @@ loosely follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-01
+
+This release fixes compiled models that gave wrong derivatives, flows or history signals
+without an error. Check results from 0.13.0 and earlier if a model has one of these:
+
+- a sum whose body also reads the current cell, a variable name used in two nested sums,
+  or the bare variable of a sum over a continuous axis;
+- equations or aliases that are written for single cells, or that read a fixed cell;
+- transitions that pin a coordinate, or `coord_shift` with a summed rate;
+- two or more history signals;
+- block functions from `factorize_axes`.
+
+Entries with **Results change** give the details. Some models that were computed wrongly
+are now refused. The structural identity of many models changes, also where their results
+do not, so do not compare identities across this version. Unknown keys in a specification
+now give a warning and will become an error.
+
 - Fix aliases that read a fixed coordinate next to the current cell, such as
   `h[a]: M[a, s:x]`. The expanded texts of all cells had the bare `M[a, s:x]`, and each
   cell now has its own name, `M__a_p__s_x`. Where another alias read `h[a:p]` in a sum

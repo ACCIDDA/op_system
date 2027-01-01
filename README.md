@@ -27,7 +27,7 @@ work through `array-api-compat`, but should be qualified before production use.
 - Python: 3.11 – 3.13
 
 
-Core and provider source metadata is `0.13.0`; check PyPI for the versions
+Core and provider source metadata is `0.14.0`; check PyPI for the versions
 currently published. They are separate
 distributions; the provider pins its matching core exactly. Read
 [stable documentation](https://accidda.github.io/op_system/latest/) for the
