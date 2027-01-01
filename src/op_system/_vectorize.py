@@ -46,6 +46,7 @@ from op_system._ir import (
     Reduce,
     Subscript,
     Sym,
+    _map_children,
     extract_common_subexpressions,
     walk,
 )
@@ -327,6 +328,32 @@ def _compile_cse_eq_groups(
     return eq_groups
 
 
+def _children(node: Expr) -> tuple[Expr, ...]:
+    """List the arguments of a call, or the signal and options of a history operator.
+
+    Returns:
+        The expressions in the order of :func:`op_system._ir._map_children`.
+    """
+    if isinstance(node, Apply):
+        return node.args
+    if isinstance(node, HistoryOp):
+        return (node.body, *(value for _, value in node.options))
+    return ()
+
+
+def _call(node: Expr) -> tuple[object, ...]:
+    """Describe a call without its children.
+
+    Returns:
+        A value that is equal for two calls that differ in their children only.
+    """
+    if isinstance(node, Apply):
+        return Apply, node.op, len(node.args)
+    if isinstance(node, HistoryOp):
+        return HistoryOp, node.kind, tuple(key for key, _ in node.options)
+    return (type(node),)
+
+
 class _CellLifter:
     """Rewrites the expression of one cell so that it can stand for many cells.
 
@@ -413,29 +440,21 @@ class _CellLifter:
                 agree with ``coords`` are left free along them.
 
         Returns:
-            The expression with indexed buffers. A history operator that does not
-            read the own cell raises ``UnsupportedIRLoweringError``, because history
-            signals cannot record it.
+            The expression with indexed buffers.
         """
         own = {axis: coords[axis] for axis in axes if axis in coords}
-        return self._lift(expr, own, past=False)
+        return self._lift(expr, own)
 
-    def _lift(self, node: Expr, own: Mapping[str, str], *, past: bool) -> Expr:
+    def _lift(self, node: Expr, own: Mapping[str, str]) -> Expr:
         labels = self._labels(node)
         if labels:
             free: set[str] = set()
-            # A signal is recorded for the cells of the equation. It may name a fixed
-            # coordinate of another axis only.
-            per_cell = bool(own) and own.items() <= set(labels)
             indices: list[AxisIndex] = []
             for axis, coord in labels:
                 # An axis can label one position only.
                 if own.get(axis) == coord and axis not in free:
                     free.add(axis)
                     indices.append(AxisIndex(axis=axis, kind=AxisKind.FREE))
-                elif past and (axis in own or not per_cell):
-                    msg = f"a history operator reads the fixed coordinate {coord!r}"
-                    raise UnsupportedIRLoweringError(msg)
                 else:
                     indices.append(
                         AxisIndex(axis=axis, coord=coord, kind=AxisKind.COORD)
@@ -449,22 +468,21 @@ class _CellLifter:
         if isinstance(node, Sym) and node.name in self._templates:
             return Sym(name=f"{self._templates[node.name].base}_buf")
         if isinstance(node, Apply):
-            args = tuple(self._lift(arg, own, past=past) for arg in node.args)
+            args = tuple(self._lift(arg, own) for arg in node.args)
             changed = any(a is not b for a, b in zip(args, node.args, strict=True))
             return replace(node, args=args) if changed else node
         if isinstance(node, Reduce):
             # Inside the reduction a bound name no longer means the cell's own axis.
             bound = {variable for _, variable in node.bindings}
             inner = {axis: coord for axis, coord in own.items() if axis not in bound}
-            body = self._lift(node.body, inner, past=past)
+            body = self._lift(node.body, inner)
             return node if body is node.body else replace(node, body=body)
         if isinstance(node, HistoryOp):
             return replace(
                 node,
-                body=self._lift(node.body, own, past=True),
+                body=self._lift(node.body, own),
                 options=tuple(
-                    (key, self._lift(value, own, past=True))
-                    for key, value in node.options
+                    (key, self._lift(value, own)) for key, value in node.options
                 ),
             )
         return node
@@ -512,34 +530,20 @@ class _CellLifter:
         first = nodes[0]
         if not any(self.names_cells(node) for node in nodes):
             same = all(node is first or node == first for node in nodes)
-            return self._lift(first, {}, past=False) if same else None
-        if isinstance(first, HistoryOp):
-            # A signal has no fixed cell on the axes of the equation.
-            lifted = [
-                self._lift(node, at, past=False)
-                for node, at in zip(nodes, own, strict=True)
-            ]
-            return lifted[0] if all(node == lifted[0] for node in lifted) else None
+            return self._lift(first, {}) if same else None
         labels = [self._labels(node) for node in nodes]
         if any(labels):
             return self._lift_reference(nodes, labels, own)
-        calls = [node for node in nodes if isinstance(node, Apply)]
-        if (
-            not isinstance(first, Apply)
-            or len(calls) < len(nodes)
-            or any(
-                (call.op, len(call.args)) != (first.op, len(first.args))
-                for call in calls
-            )
-        ):
+        if len({_call(node) for node in nodes}) > 1 or not _children(first):
             return None
-        args = []
-        for position in range(len(first.args)):
-            arg = self._lift_together([call.args[position] for call in calls], own)
-            if arg is None:
+        children: list[Expr] = []
+        for parts in zip(*map(_children, nodes), strict=True):
+            child = self._lift_together(parts, own)
+            if child is None:
                 return None
-            args.append(arg)
-        return replace(first, args=tuple(args))
+            children.append(child)
+        lifted = iter(children)
+        return _map_children(first, lambda _child: next(lifted))
 
     def _lift_reference(
         self,
