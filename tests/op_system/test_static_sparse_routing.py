@@ -272,6 +272,6 @@ def test_continuous_sparse_routing_is_refused() -> None:
 def test_nested_operator_matrix_reuse_is_refused() -> None:
     """Legacy meta placement cannot bypass the edge-only parameter boundary."""
     spec = _spec(sparse=True)
-    spec["meta"] = {"operators": [{"parameter": "K"}]}
+    spec["meta"] = {"operators": [{"rate": "K"}]}
     with pytest.raises(UnsupportedFeatureError, match="operators"):
         compile_spec(spec)

@@ -60,6 +60,7 @@ def _describe(label: str, report: ValidationReport) -> list[str]:
             f"free={report.gauges['free_reported_scaling_directions']}; "
             "identifiability not assessed"
         )
+    lines.extend(f"     warning: {warning}" for warning in report.warnings)
     lines.extend(f"     error: {error}" for error in report.errors)
     for template, groups in report.shape_groups.items():
         lines.append(f"     template {template!r} has {len(groups)} expression shapes:")

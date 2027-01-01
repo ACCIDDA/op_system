@@ -191,7 +191,11 @@ def _validate_chain_entry(
         raise InvalidRhsSpecError(detail=f"chain[{idx}] must be a mapping")
     cname = _get_required_str(chain, idx=idx, key="name")
     length_obj = chain.get("length")
-    if not isinstance(length_obj, (int, float)) or isinstance(length_obj, bool):
+    if (
+        not isinstance(length_obj, (int, float))
+        or isinstance(length_obj, bool)
+        or (isinstance(length_obj, float) and not length_obj.is_integer())
+    ):
         raise InvalidRhsSpecError(detail=f"chain[{idx}].length must be an integer >= 2")
     clen = int(length_obj)
     if clen < 2:

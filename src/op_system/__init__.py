@@ -43,8 +43,10 @@ from op_system._jump_integral import (
     jump_integral_rhs,
     validate_jump_integral_kernel,
 )
+from op_system._normalize import _normalize_rhs
 from op_system._operators import OperatorDescriptor
 from op_system._reactions import ReactionGap
+from op_system._spec_keys import UnknownSpecKeyWarning, warn_unknown_keys
 from op_system._state_string import StateString
 from op_system._typing import Array, HistoryProvider
 from op_system._validate import ShapeGroup, ValidationReport, validate_spec
@@ -199,7 +201,8 @@ def compile_spec(  # ruff: ignore[non-empty-init-module]
             stacklevel=2,
         )
 
-    rhs = normalize_rhs(spec)
+    warn_unknown_keys(spec, stacklevel=2)
+    rhs = _normalize_rhs(spec)
     return compile_rhs(rhs, detect_gauges=detect_gauges, gauge_fix=gauge_fix)
 
 
@@ -278,6 +281,7 @@ __all__ = [
     "SymbolicDerivatives",
     "TransitionDiagram",
     "TransitionsRhs",
+    "UnknownSpecKeyWarning",
     "ValidationReport",
     "__version__",
     "array_namespace",

@@ -9,6 +9,16 @@ loosely follows
 
 ## [Unreleased]
 
+- Warn with `UnknownSpecKeyWarning` when a specification contains a key that is
+  not recognized at its location, naming its location and the closest valid key. Such keys were ignored,
+  so a misspelled `impulses` block or axis `spacing` changed the model without a
+  message. `validate_spec(...).warnings` and `python -m op_system.validate` list
+  the same messages and do not fail because of them. A later release will raise an
+  error; remove such keys now, or filter the warning while migrating (#400).
+- Reject a fractional chain `length`, and a fractional axis `size` when it is used
+  to generate coordinates. Both were truncated, so
+  `size: 5.7` gave five points (#400).
+
 - Assemble shaped flat RHS outputs with the Array API `concat` operation instead of NumPy's `concatenate` name. Add a required test-only strict namespace slice for flat/structured RHS, shaped parameters and observables in float32/float64 under standard revisions 2024.12 and 2025.12; this does not qualify AD, JIT or accelerators (#398).
 
 ## [0.13.0] - 2026-12-31

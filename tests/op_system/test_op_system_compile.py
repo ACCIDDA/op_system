@@ -894,7 +894,6 @@ def test_compiledrhs_pickle_roundtrip_vectorized_path() -> None:
         "kind": "expr",
         "axes": [{"name": "age", "coords": ["y", "o"]}],
         "state": ["S[age]", "I[age]"],
-        "param": ["beta", "gamma"],
         "equations": {
             "S[age]": "-beta * S[age] * I[age]",
             "I[age]": "beta * S[age] * I[age] - gamma * I[age]",
