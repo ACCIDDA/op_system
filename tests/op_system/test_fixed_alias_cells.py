@@ -8,7 +8,6 @@ import numpy as np
 import pytest
 
 from op_system import compile_spec
-from op_system._errors import UnsupportedFeatureError
 from op_system.specs import normalize_rhs
 
 U = np.array([1.0, 2.0, 4.0])
@@ -105,6 +104,12 @@ class _Provider:
             ["M[a, s:x]"],
             3 * M[:, 0] * np.trace(K),
         ),
+        # Every cell reads the signal of the cell q.
+        (
+            "{q} * sum_over(K[a:v, a:v], a=v) * U[a]",
+            ["M[a:q, s:x]"],
+            3 * M[1, 0] * np.trace(K) * U,
+        ),
     ],
 )
 def test_history_next_to_a_matrix_diagonal(
@@ -112,7 +117,9 @@ def test_history_next_to_a_matrix_diagonal(
 ) -> None:
     """The sum read the signal of the current cell in every term."""
     history = "convolve_history(M[{}, s:x], kernel=gamma, window=3)"
-    text = alias.format(a=history.format("a"), v=history.format("a:v"))
+    text = alias.format(
+        a=history.format("a"), v=history.format("a:v"), q=history.format("a:q")
+    )
     compiled = compile_spec(_spec({"g[a]": text}, "g[a]"))
     assert [r["signal_expr"] for r in compiled.history_requirements] == signals
     assert compiled.history_eval_fn is not None
