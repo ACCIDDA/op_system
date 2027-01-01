@@ -481,6 +481,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guides/typed-specifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Typed Specifications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/parameter-declarations/" class="md-nav__link">
         
   
@@ -3936,6 +3964,34 @@
     
   
     Latex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
   
 
     
@@ -16814,11 +16870,12 @@ selection is required.</p>
                 <code>spec</code>
             </td>
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="object">object</span>]</code>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | <a class="autorefs autorefs-internal" title="ExprSpec (op_system.models.ExprSpec)" href="../models/#op_system.models.ExprSpec">ExprSpec</a> | <a class="autorefs autorefs-internal" title="TransitionsSpec (op_system.models.TransitionsSpec)" href="../models/#op_system.models.TransitionsSpec">TransitionsSpec</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Raw RHS specification mapping (YAML/JSON friendly).</p>
+                <p>Raw RHS specification mapping (YAML/JSON friendly), or its typed form
+from <code>op_system.models</code>.</p>
               </div>
             </td>
             <td>
@@ -16940,8 +16997,7 @@ removed in a future release.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">146</span>
-<span class="normal">147</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">147</span>
 <span class="normal">148</span>
 <span class="normal">149</span>
 <span class="normal">150</span>
@@ -17000,8 +17056,11 @@ removed in a future release.</p>
 <span class="normal">203</span>
 <span class="normal">204</span>
 <span class="normal">205</span>
-<span class="normal">206</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compile_spec</span><span class="p">(</span>  <span class="c1"># ruff: ignore[non-empty-init-module]</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">],</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compile_spec</span><span class="p">(</span>  <span class="c1"># ruff: ignore[non-empty-init-module]</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">ExprSpec</span> <span class="o">|</span> <span class="n">TransitionsSpec</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">xp</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">backend</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"numpy"</span><span class="p">,</span> <span class="s2">"jax"</span><span class="p">]</span> <span class="o">=</span> <span class="n">DEFAULT_ARRAY_BACKEND</span><span class="p">,</span>
@@ -17022,7 +17081,8 @@ removed in a future release.</p>
 <span class="sd">    selection is required.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        spec: Raw RHS specification mapping (YAML/JSON friendly).</span>
+<span class="sd">        spec: Raw RHS specification mapping (YAML/JSON friendly), or its typed form</span>
+<span class="sd">            from ``op_system.models``.</span>
 <span class="sd">        detect_gauges: Opt in to conservative structural scaling detection.</span>
 <span class="sd">        gauge_fix: Positive scalar anchors for the reported scaling action.</span>
 <span class="sd">        xp: **Deprecated.** Formerly the compile-time array namespace.</span>
@@ -17058,6 +17118,7 @@ removed in a future release.</p>
             <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
         <span class="p">)</span>
 
+    <span class="n">spec</span> <span class="o">=</span> <span class="n">as_mapping</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
     <span class="n">warn_unknown_keys</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
     <span class="n">rhs</span> <span class="o">=</span> <span class="n">_normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">compile_rhs</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="n">detect_gauges</span><span class="o">=</span><span class="n">detect_gauges</span><span class="p">,</span> <span class="n">gauge_fix</span><span class="o">=</span><span class="n">gauge_fix</span><span class="p">)</span>
@@ -19168,23 +19229,7 @@ target quadrature has been applied.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/_normalize.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">466</span>
-<span class="normal">467</span>
-<span class="normal">468</span>
-<span class="normal">469</span>
-<span class="normal">470</span>
-<span class="normal">471</span>
-<span class="normal">472</span>
-<span class="normal">473</span>
-<span class="normal">474</span>
-<span class="normal">475</span>
-<span class="normal">476</span>
-<span class="normal">477</span>
-<span class="normal">478</span>
-<span class="normal">479</span>
-<span class="normal">480</span>
-<span class="normal">481</span>
-<span class="normal">482</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">482</span>
 <span class="normal">483</span>
 <span class="normal">484</span>
 <span class="normal">485</span>
@@ -19404,7 +19449,23 @@ target quadrature has been applied.</p>
 <span class="normal">699</span>
 <span class="normal">700</span>
 <span class="normal">701</span>
-<span class="normal">702</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_expr_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">ExprRhs</span><span class="p">:</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-locals, too-many-statements]</span>
+<span class="normal">702</span>
+<span class="normal">703</span>
+<span class="normal">704</span>
+<span class="normal">705</span>
+<span class="normal">706</span>
+<span class="normal">707</span>
+<span class="normal">708</span>
+<span class="normal">709</span>
+<span class="normal">710</span>
+<span class="normal">711</span>
+<span class="normal">712</span>
+<span class="normal">713</span>
+<span class="normal">714</span>
+<span class="normal">715</span>
+<span class="normal">716</span>
+<span class="normal">717</span>
+<span class="normal">718</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_expr_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">ExprRhs</span><span class="p">:</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-locals, too-many-statements]</span>
 <span class="w">    </span><span class="sd">"""Normalize an expression-based RHS specification.</span>
 
 <span class="sd">    Args:</span>
@@ -19572,10 +19633,10 @@ target quadrature has been applied.</p>
     <span class="n">meta</span><span class="p">[</span><span class="s2">"time_axis"</span><span class="p">]</span> <span class="o">=</span> <span class="n">time_axis_name</span>
     <span class="n">meta</span><span class="p">[</span><span class="s2">"time_varying_params"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">time_varying_full</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
 
-    <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"factorize_axes"</span><span class="p">):</span>
-        <span class="n">meta</span><span class="p">[</span><span class="s2">"factorize_axes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_normalize_factorize_axes</span><span class="p">(</span>
-            <span class="n">spec</span><span class="p">[</span><span class="s2">"factorize_axes"</span><span class="p">],</span> <span class="n">axis_names</span><span class="o">=</span><span class="p">[</span><span class="n">ax</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="n">axes_meta</span><span class="p">]</span>
-        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">factorize_axes</span> <span class="o">:=</span> <span class="n">_normalize_factorize_axes</span><span class="p">(</span>
+        <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"factorize_axes"</span><span class="p">),</span> <span class="n">axis_names</span><span class="o">=</span><span class="p">[</span><span class="n">ax</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="n">axes_meta</span><span class="p">]</span>
+    <span class="p">):</span>
+        <span class="n">meta</span><span class="p">[</span><span class="s2">"factorize_axes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">factorize_axes</span>
 
     <span class="n">state_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">state_expanded</span><span class="p">)</span>
     <span class="n">shaped_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">shaped_params</span><span class="p">)</span>
@@ -19658,7 +19719,7 @@ target quadrature has been applied.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Normalize a RHS specification dict into a backend-facing representation.</p>
+        <p>Normalize a RHS specification into a backend-facing representation.</p>
 <p>Keys that op_system does not recognize give an <code>UnknownSpecKeyWarning</code>.</p>
 
 
@@ -19678,11 +19739,11 @@ target quadrature has been applied.</p>
                 <code>spec</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | <a class="autorefs autorefs-internal" title="ExprSpec (op_system.models.ExprSpec)" href="../models/#op_system.models.ExprSpec">ExprSpec</a> | <a class="autorefs autorefs-internal" title="TransitionsSpec (op_system.models.TransitionsSpec)" href="../models/#op_system.models.TransitionsSpec">TransitionsSpec</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Raw RHS specification mapping.</p>
+                <p>Raw RHS specification mapping, or its typed form.</p>
               </div>
             </td>
             <td>
@@ -19718,29 +19779,35 @@ target quadrature has been applied.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/_normalize.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">419</span>
-<span class="normal">420</span>
-<span class="normal">421</span>
-<span class="normal">422</span>
-<span class="normal">423</span>
-<span class="normal">424</span>
-<span class="normal">425</span>
-<span class="normal">426</span>
-<span class="normal">427</span>
-<span class="normal">428</span>
-<span class="normal">429</span>
-<span class="normal">430</span>
-<span class="normal">431</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NormalizedRhs</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Normalize a RHS specification dict into a backend-facing representation.</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">432</span>
+<span class="normal">433</span>
+<span class="normal">434</span>
+<span class="normal">435</span>
+<span class="normal">436</span>
+<span class="normal">437</span>
+<span class="normal">438</span>
+<span class="normal">439</span>
+<span class="normal">440</span>
+<span class="normal">441</span>
+<span class="normal">442</span>
+<span class="normal">443</span>
+<span class="normal">444</span>
+<span class="normal">445</span>
+<span class="normal">446</span>
+<span class="normal">447</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_rhs</span><span class="p">(</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">ExprSpec</span> <span class="o">|</span> <span class="n">TransitionsSpec</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NormalizedRhs</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Normalize a RHS specification into a backend-facing representation.</span>
 
 <span class="sd">    Keys that op_system does not recognize give an ``UnknownSpecKeyWarning``.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        spec: Raw RHS specification mapping.</span>
+<span class="sd">        spec: Raw RHS specification mapping, or its typed form.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        Backend-facing normalized RHS representation.</span>
 <span class="sd">    """</span>
+    <span class="n">spec</span> <span class="o">=</span> <span class="n">as_mapping</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
     <span class="n">warn_unknown_keys</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -19815,23 +19882,7 @@ target quadrature has been applied.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/_normalize.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2133</span>
-<span class="normal">2134</span>
-<span class="normal">2135</span>
-<span class="normal">2136</span>
-<span class="normal">2137</span>
-<span class="normal">2138</span>
-<span class="normal">2139</span>
-<span class="normal">2140</span>
-<span class="normal">2141</span>
-<span class="normal">2142</span>
-<span class="normal">2143</span>
-<span class="normal">2144</span>
-<span class="normal">2145</span>
-<span class="normal">2146</span>
-<span class="normal">2147</span>
-<span class="normal">2148</span>
-<span class="normal">2149</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2149</span>
 <span class="normal">2150</span>
 <span class="normal">2151</span>
 <span class="normal">2152</span>
@@ -20230,7 +20281,23 @@ target quadrature has been applied.</p>
 <span class="normal">2545</span>
 <span class="normal">2546</span>
 <span class="normal">2547</span>
-<span class="normal">2548</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_transitions_rhs</span><span class="p">(</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]</span>
+<span class="normal">2548</span>
+<span class="normal">2549</span>
+<span class="normal">2550</span>
+<span class="normal">2551</span>
+<span class="normal">2552</span>
+<span class="normal">2553</span>
+<span class="normal">2554</span>
+<span class="normal">2555</span>
+<span class="normal">2556</span>
+<span class="normal">2557</span>
+<span class="normal">2558</span>
+<span class="normal">2559</span>
+<span class="normal">2560</span>
+<span class="normal">2561</span>
+<span class="normal">2562</span>
+<span class="normal">2563</span>
+<span class="normal">2564</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_transitions_rhs</span><span class="p">(</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]</span>
     <span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TransitionsRhs</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Normalize a transition-based RHS specification (diagram/hazard semantics).</span>
@@ -20496,10 +20563,10 @@ target quadrature has been applied.</p>
     <span class="n">meta</span><span class="p">[</span><span class="s2">"time_axis"</span><span class="p">]</span> <span class="o">=</span> <span class="n">time_axis_name</span>
     <span class="n">meta</span><span class="p">[</span><span class="s2">"time_varying_params"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">time_varying_full</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
 
-    <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"factorize_axes"</span><span class="p">):</span>
-        <span class="n">meta</span><span class="p">[</span><span class="s2">"factorize_axes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_normalize_factorize_axes</span><span class="p">(</span>
-            <span class="n">spec</span><span class="p">[</span><span class="s2">"factorize_axes"</span><span class="p">],</span> <span class="n">axis_names</span><span class="o">=</span><span class="p">[</span><span class="n">ax</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="n">axes_meta</span><span class="p">]</span>
-        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">factorize_axes</span> <span class="o">:=</span> <span class="n">_normalize_factorize_axes</span><span class="p">(</span>
+        <span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"factorize_axes"</span><span class="p">),</span> <span class="n">axis_names</span><span class="o">=</span><span class="p">[</span><span class="n">ax</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="n">axes_meta</span><span class="p">]</span>
+    <span class="p">):</span>
+        <span class="n">meta</span><span class="p">[</span><span class="s2">"factorize_axes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">factorize_axes</span>
 
     <span class="n">shaped_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">shaped_params</span><span class="p">)</span>
     <span class="n">time_varying_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">time_varying_full</span><span class="p">)</span>
@@ -22636,11 +22703,11 @@ orchestration boundary, not inside a traced numerical solve.</p>
                 <code>spec</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | <a class="autorefs autorefs-internal" title="ExprSpec (op_system.models.ExprSpec)" href="../models/#op_system.models.ExprSpec">ExprSpec</a> | <a class="autorefs autorefs-internal" title="TransitionsSpec (op_system.models.TransitionsSpec)" href="../models/#op_system.models.TransitionsSpec">TransitionsSpec</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A raw RHS specification mapping.</p>
+                <p>A raw RHS specification mapping, or its typed form.</p>
               </div>
             </td>
             <td>
@@ -22740,9 +22807,7 @@ orchestration boundary, not inside a traced numerical solve.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/_validate.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">190</span>
 <span class="normal">191</span>
 <span class="normal">192</span>
 <span class="normal">193</span>
@@ -22797,8 +22862,11 @@ orchestration boundary, not inside a traced numerical solve.</p>
 <span class="normal">242</span>
 <span class="normal">243</span>
 <span class="normal">244</span>
-<span class="normal">245</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_spec</span><span class="p">(</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_spec</span><span class="p">(</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">ExprSpec</span> <span class="o">|</span> <span class="n">TransitionsSpec</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">detect_gauges</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">gauge_fix</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -22806,7 +22874,7 @@ orchestration boundary, not inside a traced numerical solve.</p>
 <span class="w">    </span><span class="sd">"""Validate an op_system specification without raising.</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        spec: A raw RHS specification mapping.</span>
+<span class="sd">        spec: A raw RHS specification mapping, or its typed form.</span>
 <span class="sd">        detect_gauges: Opt in to conservative structural scaling detection.</span>
 <span class="sd">        gauge_fix: Optional positive scalar anchors for the reported action.</span>
 
@@ -22819,6 +22887,7 @@ orchestration boundary, not inside a traced numerical solve.</p>
     <span class="kn">from</span><span class="w"> </span><span class="nn">op_system._normalize</span><span class="w"> </span><span class="kn">import</span> <span class="n">_normalize_rhs</span>  <span class="c1"># ruff: ignore[import-outside-top-level]</span>
 
     <span class="n">stages</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">_STAGES</span><span class="p">,</span> <span class="s2">"skipped"</span><span class="p">)</span>
+    <span class="n">spec</span> <span class="o">=</span> <span class="n">as_mapping</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
     <span class="n">unknown</span> <span class="o">=</span> <span class="n">find_unknown_keys</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">rhs</span> <span class="o">=</span> <span class="n">_normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>

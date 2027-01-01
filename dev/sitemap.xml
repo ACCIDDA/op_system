@@ -49,6 +49,10 @@
          <lastmod>2027-01-01</lastmod>
     </url>
     <url>
+         <loc>https://accidda.github.io/op_system/dev/api-reference/models/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
          <loc>https://accidda.github.io/op_system/dev/api-reference/numba/</loc>
          <lastmod>2027-01-01</lastmod>
     </url>
@@ -258,6 +262,10 @@
     </url>
     <url>
          <loc>https://accidda.github.io/op_system/dev/guides/transition-diagrams/</loc>
+         <lastmod>2027-01-01</lastmod>
+    </url>
+    <url>
+         <loc>https://accidda.github.io/op_system/dev/guides/typed-specifications/</loc>
          <lastmod>2027-01-01</lastmod>
     </url>
     <url>
