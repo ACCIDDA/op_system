@@ -9,6 +9,15 @@ loosely follows
 
 ## [Unreleased]
 
+- Reject a routing transition (`axis:alias`) whose `from` or `to` does not select
+  all axes of its state. A target that omitted an axis, such as `P[age:t]` for
+  state `P[age, loc]`, was accepted and added the whole flow to every cell of the
+  omitted axis, so the total was not conserved. An undeclared state in a routing
+  transition raises `InvalidRhsSpecError`, not `KeyError`.
+- Check the selectors of explicit `reactants` in every transition. An undeclared
+  axis, state or coordinate was only reported for a transition with a `name`;
+  the error now gives the transition's place in the specification, such as
+  `transitions[0]`, instead of its name (#407).
 - Validate the `kernels` block with a Pydantic model. Normalized kernels are
   unchanged. An error now lists every invalid field of a kernel, including every
   missing parameter of its form, and an invalid `name` is reported as

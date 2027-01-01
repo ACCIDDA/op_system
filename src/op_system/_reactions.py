@@ -564,7 +564,48 @@ def _build_reactants_ir(  # ruff: ignore[too-many-arguments]
     )
 
 
-def _explicit_reactants_ir(  # ruff: ignore[complex-structure, too-many-arguments]
+def check_reactant_selector(
+    selector: str,
+    *,
+    where: str,
+    state_axes: Mapping[str, tuple[str, ...]],
+    axis_lookup: Mapping[str, list[str]],
+) -> tuple[str, list[PinnedToken | WildcardToken]]:
+    """Check a reactant's state selector against the declared states and axes.
+
+    Returns:
+        The state's base and its selector tokens.
+
+    Raises:
+        InvalidRhsSpecError: If the selector names an axis, state or coordinate
+            that is not declared, or does not select the state's axes in order.
+    """
+    base, tokens = parse_selector(selector)
+    place = f"{where} reactant state {selector!r}"
+    for token in tokens:
+        if token.axis.partition(":")[0].strip() not in axis_lookup:
+            raise InvalidRhsSpecError(
+                detail=f"{place} references unknown axis {token.axis!r}"
+            )
+    expected_axes = state_axes.get(base)
+    if expected_axes is None:
+        raise InvalidRhsSpecError(detail=f"{place} has unknown state base {base!r}")
+    if tuple(token.axis for token in tokens) != expected_axes:
+        raise InvalidRhsSpecError(
+            detail=f"{place} must select axes {expected_axes!r} in declaration order"
+        )
+    for token in tokens:
+        if (
+            isinstance(token, PinnedToken)
+            and token.coord not in axis_lookup[token.axis]
+        ):
+            raise InvalidRhsSpecError(
+                detail=f"{place} pins unknown coordinate {token.axis}={token.coord}"
+            )
+    return base, tokens
+
+
+def _explicit_reactants_ir(  # ruff: ignore[too-many-arguments]
     raw: object,
     *,
     transition_name: str,
@@ -620,23 +661,13 @@ def _explicit_reactants_ir(  # ruff: ignore[complex-structure, too-many-argument
                 )
             )
 
-        base, tokens = parse_selector(state_s)
-        expected_axes = state_axes.get(base)
-        if expected_axes is None:
-            raise InvalidRhsSpecError(
-                detail=(
-                    f"transition {transition_name!r} reactant state "
-                    f"{state_s!r} has unknown state base {base!r}"
-                )
-            )
+        base, tokens = check_reactant_selector(
+            state_s,
+            where=f"transition {transition_name!r}",
+            state_axes=state_axes,
+            axis_lookup=axis_lookup,
+        )
         reactant_full_axes = tuple(tok.axis for tok in tokens)
-        if reactant_full_axes != expected_axes:
-            raise InvalidRhsSpecError(
-                detail=(
-                    f"transition {transition_name!r} reactant state {state_s!r} "
-                    f"must select axes {expected_axes!r} in declaration order"
-                )
-            )
         reactant_axes = tuple(
             tok.axis for tok in tokens if isinstance(tok, WildcardToken)
         )
@@ -651,14 +682,6 @@ def _explicit_reactants_ir(  # ruff: ignore[complex-structure, too-many-argument
         reactant_pinned = tuple(
             (tok.axis, tok.coord) for tok in tokens if isinstance(tok, PinnedToken)
         )
-        for axis, coord in reactant_pinned:
-            if axis not in axis_lookup or coord not in axis_lookup[axis]:
-                raise InvalidRhsSpecError(
-                    detail=(
-                        f"transition {transition_name!r} reactant state "
-                        f"{state_s!r} pins unknown coordinate {axis}={coord}"
-                    )
-                )
 
         key = (base, reactant_axes, reactant_pinned)
         if key in seen:
