@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from op_system._axis_models import AXIS_ADAPTER, ContinuousAxis
 from op_system._errors import InvalidRhsSpecError
 from op_system._helpers import _ensure_mapping
+from op_system._model_tools import error_text
 from op_system._scientific_meta import AxisMeasure
 
 if TYPE_CHECKING:
@@ -21,6 +22,11 @@ if TYPE_CHECKING:
 
     from op_system._axis_models import AxisDomain, CategoricalAxis
 
+_MISSING = {
+    ("name",): ".name must be a non-empty string",
+    ("domain", "lb"): ".domain.lb must be a number",
+    ("domain", "ub"): ".domain.ub must be a number",
+}
 _STATE_TEMPLATE_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_]*)\[(.+)\]\s*")
 
 
@@ -57,34 +63,6 @@ def _normalize_bracket_key(key: str) -> str:
     return f"{base}[{','.join(parts)}]"
 
 
-def _axis_error_text(error: ValidationError, *, where: str, ax_type: str) -> str:
-    """Render Pydantic errors in the package's ``axes[0].field`` form.
-
-    Returns:
-        Every failed rule, separated by semicolons.
-    """
-    messages: list[str] = []
-    for item in error.errors(include_url=False):
-        # Location entry 0 is the union tag, not part of the specification.
-        loc = item["loc"][1:]
-        path = "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in loc)
-        if item["type"] == "missing" and loc == ("coords",):
-            messages.append(f"{where} {ax_type} requires coords")
-            continue
-        if item["type"] == "missing":
-            text = (
-                "must be a non-empty string" if loc == ("name",) else "must be a number"
-            )
-        else:
-            text = str(item["msg"]).removeprefix("Value error, ")
-        # Rules over several fields carry the field that they are about.
-        field = item.get("ctx", {}).get("field")
-        if field:
-            path = f".{field}"
-        messages.append(f"{where}{path} {text}")
-    return "; ".join(messages)
-
-
 def _validate_axis(
     ax_map: Mapping[str, Any], *, idx: int
 ) -> CategoricalAxis | ContinuousAxis:
@@ -117,9 +95,13 @@ def _validate_axis(
     try:
         return AXIS_ADAPTER.validate_python(fields)
     except ValidationError as exc:
-        raise InvalidRhsSpecError(
-            detail=_axis_error_text(exc, where=where, ax_type=ax_type)
-        ) from exc
+        detail = error_text(
+            exc,
+            where=where,
+            missing=_MISSING | {("coords",): f" {ax_type} requires coords"},
+            tagged=True,
+        )
+        raise InvalidRhsSpecError(detail=detail) from exc
 
 
 def _compute_axis_deltas(coords: list[float], *, idx: int) -> list[float]:

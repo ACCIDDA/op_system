@@ -9,6 +9,10 @@ loosely follows
 
 ## [Unreleased]
 
+- Validate the `chain` block with Pydantic models. Expanded stages, equations and
+  transitions are unchanged. An error now lists every invalid field of a chain
+  instead of only the first, and an invalid chain `name` is reported as
+  `chain[0].name`, not `transitions[0].name` (#26).
 - Validate the `axes` block with Pydantic models, one for categorical and ordinal
   axes and one for continuous axes. Normalized axes are unchanged. An error
   now lists every invalid field of an axis instead of only the first; rules that

@@ -11,18 +11,31 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, NamedTuple, TypeGuard
 
+from pydantic import ValidationError
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+from op_system._chain_models import Chain, ChainEntry, ChainExit
 from op_system._errors import InvalidRhsSpecError
-from op_system._helpers import _ensure_mapping, _get_required_str
+from op_system._helpers import _ensure_mapping
 from op_system._infer_reactants import REACTANTS_AUTO
+from op_system._model_tools import error_text, known_fields
 from op_system._templates import (
     PinnedToken,
     _sanitize_fragment,
     expand_apply_to,
     parse_selector,
 )
+
+_MISSING = {
+    ("name",): ".name must be a non-empty string",
+    ("length",): ".length must be an integer >= 2",
+    ("forward",): ".forward must be a string/number or a list of rates",
+    ("entry", "from"): ".entry.from must be a non-empty string",
+    ("entry", "rate"): ".entry.rate must be a non-empty string or number",
+    ("exit", "to"): ".exit.to must be a non-empty string",
+}
 
 #: Private transition key naming where a normalized transition came from in
 #: the spec (``transitions[2]``, ``chain[0].forward[1]``), so reaction
@@ -32,62 +45,6 @@ ORIGIN_KEY = "_op_system_origin"
 # ---------------------------------------------------------------------------
 # Chain normalization helpers
 # ---------------------------------------------------------------------------
-
-
-def _chain_rate_expr(value: object, *, field: str) -> str:
-    """Normalize a chain rate value into an expression string.
-
-    Returns:
-        A non-empty expression string.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    if isinstance(value, str) and value.strip():
-        return value.strip()
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return str(float(value))
-    raise InvalidRhsSpecError(detail=f"{field} must be a non-empty string or number")
-
-
-def _normalize_chain_forward_rates(
-    forward_raw: object,
-    *,
-    idx: int,
-    length: int,
-) -> list[str]:
-    """Normalize chain forward rates into per-edge expressions.
-
-    Returns:
-        A list of ``length - 1`` rate expression strings.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    if isinstance(forward_raw, (str, int, float)) and not isinstance(forward_raw, bool):
-        expr = _chain_rate_expr(forward_raw, field=f"chain[{idx}].forward")
-        return [expr] * (length - 1)
-
-    if not isinstance(forward_raw, (list, tuple)):
-        raise InvalidRhsSpecError(
-            detail=(
-                f"chain[{idx}].forward must be a string/number or a list of "
-                f"{length - 1} rates"
-            )
-        )
-
-    rates = [
-        _chain_rate_expr(v, field=f"chain[{idx}].forward[{i}]")
-        for i, v in enumerate(forward_raw)
-    ]
-    if len(rates) != length - 1:
-        raise InvalidRhsSpecError(
-            detail=(
-                f"chain[{idx}].forward list length must be {length - 1} "
-                f"for chain length {length}"
-            )
-        )
-    return rates
 
 
 def _build_chain_stage_names(cname: str, *, length: int) -> list[str]:
@@ -110,126 +67,64 @@ def _build_chain_stage_names(cname: str, *, length: int) -> list[str]:
     return [f"{cname}{i}" for i in range(1, length + 1)]
 
 
-def _normalize_chain_entry(
-    chain: Mapping[str, Any], *, idx: int
-) -> tuple[str, str] | None:
-    """Normalize optional chain entry block.
+def _read_chain(chain: object, *, idx: int) -> Chain:
+    """Apply the chain model to the keys that it reads.
 
     Returns:
-        Tuple ``(from_state, rate_expr)`` or ``None`` if no entry provided.
+        The validated chain.
 
     Raises:
-        InvalidRhsSpecError: If validation fails.
+        InvalidRhsSpecError: If a field is invalid.
     """
-    entry_raw = chain.get("entry")
-    if entry_raw is None:
-        return None
-    entry_map = _ensure_mapping(entry_raw, name=f"chain[{idx}].entry")
-    frm = entry_map.get("from")
-    if not isinstance(frm, str) or not frm.strip():
-        raise InvalidRhsSpecError(
-            detail=f"chain[{idx}].entry.from must be a non-empty string"
-        )
-    rate = _chain_rate_expr(entry_map.get("rate"), field=f"chain[{idx}].entry.rate")
-    return frm.strip(), rate
-
-
-def _normalize_chain_exit(
-    chain: Mapping[str, Any],
-    *,
-    idx: int,
-) -> tuple[str, str | None] | None:
-    """Normalize optional chain exit configuration.
-
-    Accepts either ``exit: {to, rate?}`` or legacy ``to``.
-
-    Returns:
-        Tuple ``(to_state, rate_expr_or_none)`` or ``None``.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    exit_raw = chain.get("exit")
-    if exit_raw is not None:
-        exit_map = _ensure_mapping(exit_raw, name=f"chain[{idx}].exit")
-        to_raw = exit_map.get("to")
-        if not isinstance(to_raw, str) or not to_raw.strip():
-            raise InvalidRhsSpecError(
-                detail=f"chain[{idx}].exit.to must be a non-empty string"
-            )
-        rate_raw = exit_map.get("rate")
-        rate_expr = (
-            _chain_rate_expr(rate_raw, field=f"chain[{idx}].exit.rate")
-            if rate_raw is not None
-            else None
-        )
-        return to_raw.strip(), rate_expr
-
-    to_legacy = chain.get("to")
-    if to_legacy is None:
-        return None
-    if not isinstance(to_legacy, str) or not to_legacy.strip():
-        raise InvalidRhsSpecError(detail=f"chain[{idx}].to must be a non-empty string")
-    return to_legacy.strip(), None
+    where = f"chain[{idx}]"
+    fields = known_fields(chain, Chain)
+    if not isinstance(fields, dict):
+        raise InvalidRhsSpecError(detail=f"{where} must be a mapping")
+    fields["entry"] = known_fields(fields.get("entry"), ChainEntry)
+    fields["exit"] = known_fields(fields.get("exit"), ChainExit)
+    if fields["exit"] is not None:
+        fields.pop("to", None)
+    try:
+        return Chain.model_validate(fields)
+    except ValidationError as exc:
+        detail = error_text(exc, where=where, missing=_MISSING)
+        raise InvalidRhsSpecError(detail=detail) from exc
 
 
 def _validate_chain_entry(
     *,
-    chain: Mapping[str, Any],
+    chain: object,
     idx: int,
     state_set: set[str],
-) -> tuple[list[str], list[str], tuple[str, str] | None, tuple[str, str | None] | None]:
-    """Validate a chain entry and return normalized chain configuration.
+) -> tuple[list[str], Chain, tuple[str, str | None] | None]:
+    """Validate a chain entry against its model and the declared states.
 
     Returns:
-        ``(stage_names, forward_rates, entry_cfg, exit_cfg)``.
+        ``(stage_names, chain, exit)``, where ``exit`` is ``(to, rate)`` from
+        either spelling, or ``None``.
 
     Raises:
         InvalidRhsSpecError: If validation fails.
     """
-    if not isinstance(chain, dict):
-        raise InvalidRhsSpecError(detail=f"chain[{idx}] must be a mapping")
-    cname = _get_required_str(chain, idx=idx, key="name")
-    length_obj = chain.get("length")
-    if (
-        not isinstance(length_obj, (int, float))
-        or isinstance(length_obj, bool)
-        or (isinstance(length_obj, float) and not length_obj.is_integer())
+    model = _read_chain(chain, idx=idx)
+    exit_cfg: tuple[str, str | None] | None = None
+    if model.exit is not None:
+        exit_cfg = model.exit.to, model.exit.rate
+    elif model.to is not None:
+        exit_cfg = model.to, None
+    for field, state in (
+        (".entry.from", model.entry.source if model.entry else None),
+        (" exit.to", exit_cfg[0] if exit_cfg else None),
     ):
-        raise InvalidRhsSpecError(detail=f"chain[{idx}].length must be an integer >= 2")
-    clen = int(length_obj)
-    if clen < 2:
-        raise InvalidRhsSpecError(detail=f"chain[{idx}].length must be >= 2")
-
-    forward_rates = _normalize_chain_forward_rates(
-        chain.get("forward"),
-        idx=idx,
-        length=clen,
-    )
-
-    stage_names = _build_chain_stage_names(cname, length=clen)
-
-    entry_cfg = _normalize_chain_entry(chain, idx=idx)
-    if (
-        entry_cfg is not None
-        and not parse_selector(entry_cfg[0])[1]
-        and entry_cfg[0] not in state_set
-    ):
-        raise InvalidRhsSpecError(
-            detail=f"chain[{idx}].entry.from={entry_cfg[0]!r} not in state"
-        )
-
-    exit_cfg = _normalize_chain_exit(chain, idx=idx)
-    if (
-        exit_cfg is not None
-        and not parse_selector(exit_cfg[0])[1]
-        and exit_cfg[0] not in state_set
-    ):
-        raise InvalidRhsSpecError(
-            detail=f"chain[{idx}] exit.to={exit_cfg[0]!r} not in state"
-        )
-
-    return stage_names, forward_rates, entry_cfg, exit_cfg
+        if (
+            state is not None
+            and not parse_selector(state)[1]
+            and state not in state_set
+        ):
+            raise InvalidRhsSpecError(
+                detail=f"chain[{idx}]{field}={state!r} not in state"
+            )
+    return _build_chain_stage_names(model.name, length=model.length), model, exit_cfg
 
 
 def _apply_expr_chains(
@@ -241,11 +136,12 @@ def _apply_expr_chains(
     """Apply chain helper for expr kind by auto-filling equations when missing."""
     state_set = set(state_expanded)
     for c_idx, chain in enumerate(chains):
-        stage_names, forward_rates, _, exit_cfg = _validate_chain_entry(
+        stage_names, model, exit_cfg = _validate_chain_entry(
             chain=chain,
             idx=c_idx,
             state_set=state_set,
         )
+        forward_rates = model.forward
         exit_rate = exit_cfg[1] if exit_cfg is not None else None
         final_out_rate = exit_rate or forward_rates[-1]
         for stage_name in stage_names:
@@ -335,14 +231,15 @@ def _apply_transition_chains(
     chain's ``catalysts`` declare their reactants beyond the consumed stage.
     """
     for c_idx, chain in enumerate(chains):
-        stage_names, forward_rates, entry_cfg, exit_cfg = _validate_chain_entry(
+        stage_names, model, exit_cfg = _validate_chain_entry(
             chain=chain,
             idx=c_idx,
             state_set=state_set,
         )
-        base = parse_selector(chain["name"])[0]
+        forward_rates = model.forward
+        base = parse_selector(model.name)[0]
         stage_catalysts = _normalize_catalysts(
-            chain.get("catalysts"), field=f"chain[{c_idx}].catalysts"
+            model.catalysts, field=f"chain[{c_idx}].catalysts"
         )
 
         for stage_name in stage_names:
@@ -350,19 +247,18 @@ def _apply_transition_chains(
                 state_raw.append(stage_name)
                 state_set.add(stage_name)
 
-        if entry_cfg is not None:
-            entry_from, entry_rate = entry_cfg
+        if model.entry is not None:
             transitions_raw.append(
                 _with_reactants(
                     {
                         "name": f"{base}_entry",
-                        "from": entry_from,
+                        "from": model.entry.source,
                         "to": stage_names[0],
-                        "rate": entry_rate,
+                        "rate": model.entry.rate,
                         ORIGIN_KEY: f"chain[{c_idx}].entry",
                     },
                     _normalize_catalysts(
-                        chain["entry"].get("catalysts"),
+                        model.entry.catalysts,
                         field=f"chain[{c_idx}].entry.catalysts",
                     ),
                 )
