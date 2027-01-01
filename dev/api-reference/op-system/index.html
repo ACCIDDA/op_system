@@ -3286,6 +3286,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#op_system.UnknownSpecKeyWarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UnknownSpecKeyWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#op_system.ValidationReport" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5519,6 +5530,17 @@
         
       </ul>
     </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.UnknownSpecKeyWarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UnknownSpecKeyWarning
+      
+    </span>
+  </a>
   
 </li>
         
@@ -15549,8 +15571,42 @@ as the union type when you need to accept both kinds.</p>
 
 
 
+<h3 id="op_system.UnknownSpecKeyWarning" class="doc doc-heading">
+            <code>UnknownSpecKeyWarning</code>
+
+
+<a href="#op_system.UnknownSpecKeyWarning" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="UserWarning">UserWarning</span></code></p>
+
+
+
+        <p>A specification contains a key that op_system does not recognize.</p>
+<p>The key has no effect on the compiled equations, although extra operator
+keys remain in the normalized <code>meta["operators"]</code>. A later release will raise
+<code>InvalidRhsSpecError</code> instead.</p>
+
+
+
+
+
+
+
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h3 id="op_system.ValidationReport" class="doc doc-heading">
-              <code class="highlight language-python"><span class="n">ValidationReport</span><span class="p">(</span><span class="n">stages</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">cost</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span> <span class="n">parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span> <span class="n">shape_groups</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span> <span class="n">gauges</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+              <code class="highlight language-python"><span class="n">ValidationReport</span><span class="p">(</span><span class="n">stages</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="nb">list</span><span class="p">(),</span> <span class="n">cost</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span> <span class="n">parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span> <span class="n">shape_groups</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span> <span class="n">gauges</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">warnings</span><span class="o">=</span><span class="nb">list</span><span class="p">())</span></code>
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
@@ -15651,6 +15707,18 @@ Does not establish identifiable dimensions.</p>
 have more than one expression shape, with each distinct shape's
 count and an example cell. Empty otherwise, because comparing
 every cell's expanded equation is slow on large specs.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.ValidationReport.warnings">warnings</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keys the specification contains but op_system does not recognize,
+usually misspellings. They do not affect <code>ok</code>.</p>
               </div>
             </td>
           </tr>
@@ -16872,9 +16940,7 @@ removed in a future release.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">144</span>
-<span class="normal">145</span>
-<span class="normal">146</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">146</span>
 <span class="normal">147</span>
 <span class="normal">148</span>
 <span class="normal">149</span>
@@ -16931,7 +16997,10 @@ removed in a future release.</p>
 <span class="normal">200</span>
 <span class="normal">201</span>
 <span class="normal">202</span>
-<span class="normal">203</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compile_spec</span><span class="p">(</span>  <span class="c1"># ruff: ignore[non-empty-init-module]</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compile_spec</span><span class="p">(</span>  <span class="c1"># ruff: ignore[non-empty-init-module]</span>
     <span class="n">spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">],</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">xp</span><span class="p">:</span> <span class="nb">object</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -16989,7 +17058,8 @@ removed in a future release.</p>
             <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="n">rhs</span> <span class="o">=</span> <span class="n">normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+    <span class="n">warn_unknown_keys</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">rhs</span> <span class="o">=</span> <span class="n">_normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">compile_rhs</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="n">detect_gauges</span><span class="o">=</span><span class="n">detect_gauges</span><span class="p">,</span> <span class="n">gauge_fix</span><span class="o">=</span><span class="n">gauge_fix</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -19098,19 +19168,7 @@ target quadrature has been applied.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/_normalize.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">454</span>
-<span class="normal">455</span>
-<span class="normal">456</span>
-<span class="normal">457</span>
-<span class="normal">458</span>
-<span class="normal">459</span>
-<span class="normal">460</span>
-<span class="normal">461</span>
-<span class="normal">462</span>
-<span class="normal">463</span>
-<span class="normal">464</span>
-<span class="normal">465</span>
-<span class="normal">466</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">466</span>
 <span class="normal">467</span>
 <span class="normal">468</span>
 <span class="normal">469</span>
@@ -19336,7 +19394,19 @@ target quadrature has been applied.</p>
 <span class="normal">689</span>
 <span class="normal">690</span>
 <span class="normal">691</span>
-<span class="normal">692</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_expr_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">ExprRhs</span><span class="p">:</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-locals, too-many-statements]</span>
+<span class="normal">692</span>
+<span class="normal">693</span>
+<span class="normal">694</span>
+<span class="normal">695</span>
+<span class="normal">696</span>
+<span class="normal">697</span>
+<span class="normal">698</span>
+<span class="normal">699</span>
+<span class="normal">700</span>
+<span class="normal">701</span>
+<span class="normal">702</span>
+<span class="normal">703</span>
+<span class="normal">704</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_expr_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">ExprRhs</span><span class="p">:</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-locals, too-many-statements]</span>
 <span class="w">    </span><span class="sd">"""Normalize an expression-based RHS specification.</span>
 
 <span class="sd">    Args:</span>
@@ -19593,6 +19663,7 @@ target quadrature has been applied.</p>
     <div class="doc doc-contents ">
 
         <p>Normalize a RHS specification dict into a backend-facing representation.</p>
+<p>Keys that op_system does not recognize give an <code>UnknownSpecKeyWarning</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -19649,39 +19720,6 @@ target quadrature has been applied.</p>
     </table>
 
 
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="op_system._errors.InvalidRhsSpecError">InvalidRhsSpecError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If validation fails.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="op_system._errors.UnsupportedFeatureError">UnsupportedFeatureError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If validation fails.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/_normalize.py</code></summary>
               <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">419</span>
@@ -19696,59 +19734,19 @@ target quadrature has been applied.</p>
 <span class="normal">428</span>
 <span class="normal">429</span>
 <span class="normal">430</span>
-<span class="normal">431</span>
-<span class="normal">432</span>
-<span class="normal">433</span>
-<span class="normal">434</span>
-<span class="normal">435</span>
-<span class="normal">436</span>
-<span class="normal">437</span>
-<span class="normal">438</span>
-<span class="normal">439</span>
-<span class="normal">440</span>
-<span class="normal">441</span>
-<span class="normal">442</span>
-<span class="normal">443</span>
-<span class="normal">444</span>
-<span class="normal">445</span>
-<span class="normal">446</span>
-<span class="normal">447</span>
-<span class="normal">448</span>
-<span class="normal">449</span>
-<span class="normal">450</span>
-<span class="normal">451</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NormalizedRhs</span><span class="p">:</span>
+<span class="normal">431</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NormalizedRhs</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Normalize a RHS specification dict into a backend-facing representation.</span>
+
+<span class="sd">    Keys that op_system does not recognize give an ``UnknownSpecKeyWarning``.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        spec: Raw RHS specification mapping.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        Backend-facing normalized RHS representation.</span>
-
-<span class="sd">    Raises:</span>
-<span class="sd">        InvalidRhsSpecError: If validation fails.</span>
-<span class="sd">        UnsupportedFeatureError: If validation fails.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">spec</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="n">InvalidRhsSpecError</span><span class="p">(</span><span class="n">detail</span><span class="o">=</span><span class="s2">"rhs specification is required"</span><span class="p">)</span>
-
-    <span class="n">kind</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"expr"</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-
-    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"expr"</span><span class="p">:</span>
-        <span class="k">if</span> <span class="s2">"sparse_routing"</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">UnsupportedFeatureError</span><span class="p">(</span>
-                <span class="n">feature</span><span class="o">=</span><span class="s2">"static sparse routing"</span><span class="p">,</span>
-                <span class="n">detail</span><span class="o">=</span><span class="s2">"requires transition specifications"</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">return</span> <span class="n">normalize_expr_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"transitions"</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">normalize_transitions_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
-
-    <span class="k">raise</span> <span class="n">UnsupportedFeatureError</span><span class="p">(</span>
-        <span class="n">feature</span><span class="o">=</span><span class="sa">f</span><span class="s2">"rhs.kind=</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-        <span class="n">detail</span><span class="o">=</span><span class="s2">"Only 'expr' and 'transitions' are supported in v1."</span><span class="p">,</span>
-    <span class="p">)</span>
+    <span class="n">warn_unknown_keys</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -19821,19 +19819,7 @@ target quadrature has been applied.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/_normalize.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2009</span>
-<span class="normal">2010</span>
-<span class="normal">2011</span>
-<span class="normal">2012</span>
-<span class="normal">2013</span>
-<span class="normal">2014</span>
-<span class="normal">2015</span>
-<span class="normal">2016</span>
-<span class="normal">2017</span>
-<span class="normal">2018</span>
-<span class="normal">2019</span>
-<span class="normal">2020</span>
-<span class="normal">2021</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2021</span>
 <span class="normal">2022</span>
 <span class="normal">2023</span>
 <span class="normal">2024</span>
@@ -20232,7 +20218,19 @@ target quadrature has been applied.</p>
 <span class="normal">2417</span>
 <span class="normal">2418</span>
 <span class="normal">2419</span>
-<span class="normal">2420</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_transitions_rhs</span><span class="p">(</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]</span>
+<span class="normal">2420</span>
+<span class="normal">2421</span>
+<span class="normal">2422</span>
+<span class="normal">2423</span>
+<span class="normal">2424</span>
+<span class="normal">2425</span>
+<span class="normal">2426</span>
+<span class="normal">2427</span>
+<span class="normal">2428</span>
+<span class="normal">2429</span>
+<span class="normal">2430</span>
+<span class="normal">2431</span>
+<span class="normal">2432</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_transitions_rhs</span><span class="p">(</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]</span>
     <span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TransitionsRhs</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Normalize a transition-based RHS specification (diagram/hazard semantics).</span>
@@ -22692,7 +22690,7 @@ orchestration boundary, not inside a traced numerical solve.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="ValidationReport(stages, errors=list(), cost=dict(), parameters=dict(), shape_groups=dict(), gauges=None)
+                  <code><a class="autorefs autorefs-internal" title="ValidationReport(stages, errors=list(), cost=dict(), parameters=dict(), shape_groups=dict(), gauges=None, warnings=list())
 
   
       dataclass
@@ -22706,7 +22704,7 @@ orchestration boundary, not inside a traced numerical solve.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="ValidationReport(stages, errors=list(), cost=dict(), parameters=dict(), shape_groups=dict(), gauges=None)
+                  <code><a class="autorefs autorefs-internal" title="ValidationReport(stages, errors=list(), cost=dict(), parameters=dict(), shape_groups=dict(), gauges=None, warnings=list())
 
   
       dataclass
@@ -22720,7 +22718,7 @@ orchestration boundary, not inside a traced numerical solve.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="ValidationReport(stages, errors=list(), cost=dict(), parameters=dict(), shape_groups=dict(), gauges=None)
+                  <code><a class="autorefs autorefs-internal" title="ValidationReport(stages, errors=list(), cost=dict(), parameters=dict(), shape_groups=dict(), gauges=None, warnings=list())
 
   
       dataclass
@@ -22738,11 +22736,7 @@ orchestration boundary, not inside a traced numerical solve.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/_validate.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">184</span>
-<span class="normal">185</span>
-<span class="normal">186</span>
-<span class="normal">187</span>
-<span class="normal">188</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">188</span>
 <span class="normal">189</span>
 <span class="normal">190</span>
 <span class="normal">191</span>
@@ -22789,7 +22783,17 @@ orchestration boundary, not inside a traced numerical solve.</p>
 <span class="normal">232</span>
 <span class="normal">233</span>
 <span class="normal">234</span>
-<span class="normal">235</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_spec</span><span class="p">(</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_spec</span><span class="p">(</span>
     <span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">detect_gauges</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -22807,20 +22811,26 @@ orchestration boundary, not inside a traced numerical solve.</p>
 <span class="sd">        consumed parameters, and expression-shape groups for templates whose</span>
 <span class="sd">        cells differ.</span>
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">op_system</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_rhs</span><span class="p">,</span> <span class="n">normalize_rhs</span>  <span class="c1"># ruff: ignore[import-outside-top-level]</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">op_system</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_rhs</span>  <span class="c1"># ruff: ignore[import-outside-top-level]</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">op_system._normalize</span><span class="w"> </span><span class="kn">import</span> <span class="n">_normalize_rhs</span>  <span class="c1"># ruff: ignore[import-outside-top-level]</span>
 
     <span class="n">stages</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">_STAGES</span><span class="p">,</span> <span class="s2">"skipped"</span><span class="p">)</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="n">find_unknown_keys</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">rhs</span> <span class="o">=</span> <span class="n">normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+        <span class="n">rhs</span> <span class="o">=</span> <span class="n">_normalize_rhs</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># ruff: ignore[blind-except] - reported, not raised</span>
         <span class="n">stages</span><span class="p">[</span><span class="s2">"normalize"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"failed"</span>
         <span class="k">return</span> <span class="n">ValidationReport</span><span class="p">(</span>
-            <span class="n">stages</span><span class="o">=</span><span class="n">stages</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)],</span> <span class="n">cost</span><span class="o">=</span><span class="n">_cost</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">stages</span><span class="o">=</span><span class="n">stages</span><span class="p">,</span>
+            <span class="n">errors</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)],</span>
+            <span class="n">cost</span><span class="o">=</span><span class="n">_cost</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+            <span class="n">warnings</span><span class="o">=</span><span class="n">unknown</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="n">stages</span><span class="p">[</span><span class="s2">"normalize"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"passed"</span>
     <span class="n">report_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"cost"</span><span class="p">:</span> <span class="n">_cost</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rhs</span><span class="p">),</span>
         <span class="s2">"parameters"</span><span class="p">:</span> <span class="n">_parameters</span><span class="p">(</span><span class="n">rhs</span><span class="p">),</span>
+        <span class="s2">"warnings"</span><span class="p">:</span> <span class="n">unknown</span><span class="p">,</span>
     <span class="p">}</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">compiled</span> <span class="o">=</span> <span class="n">compile_rhs</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="n">detect_gauges</span><span class="o">=</span><span class="n">detect_gauges</span><span class="p">,</span> <span class="n">gauge_fix</span><span class="o">=</span><span class="n">gauge_fix</span><span class="p">)</span>

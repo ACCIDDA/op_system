@@ -405,6 +405,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#misspelled-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Misspelled keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-complete-age-structured-seir-model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2599,6 +2610,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#misspelled-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Misspelled keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-complete-age-structured-seir-model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2697,6 +2719,21 @@ returns a structural report. There is no public <code>load_spec</code> file load
 <p>Optional <a href="../parameter-declarations/">parameter declarations</a> attach support,
 units, descriptions and fixed/free status to inferred RHS parameters for
 downstream consumers, without changing numerical evaluation.</p>
+<h3 id="misspelled-keys">Misspelled keys<a class="headerlink" href="#misspelled-keys" title="Permanent link">&para;</a></h3>
+<p>A key that <code>op_system</code> does not recognize has no effect on the equations, so <code>impulse</code> instead of
+<code>impulses</code> would silently drop a scheduled event. <code>compile_spec</code> and
+<code>normalize_rhs</code> give an <code>UnknownSpecKeyWarning</code> that names the location and the
+closest valid key. <code>validate_spec(spec).warnings</code> and
+<code>python -m op_system.validate model.yml</code> list the same messages. Keys inside the
+free-form <code>meta</code> block are not checked, except in <code>meta.kernels</code> and
+<code>meta.operators</code>. Names inside kernel <code>params</code>, and keys that only another operator
+kind or transition form uses, are not checked either.</p>
+<p>A later release will turn this warning into an error. To apply that rule now:</p>
+<pre><code class="language-python">import warnings
+from op_system import UnknownSpecKeyWarning
+
+warnings.simplefilter(&quot;error&quot;, UnknownSpecKeyWarning)
+</code></pre>
 <h2 id="a-complete-age-structured-seir-model">A complete age-structured SEIR model<a class="headerlink" href="#a-complete-age-structured-seir-model" title="Permanent link">&para;</a></h2>
 <p>Save the following as <code>examples/age-seir.yaml</code> (create the <code>examples</code> directory
 first), or use the <a href="https://github.com/ACCIDDA/op_system/blob/main/examples/age-seir.yaml">checked example</a>.
