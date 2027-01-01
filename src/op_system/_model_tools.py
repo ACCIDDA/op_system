@@ -122,6 +122,10 @@ def known_fields(value: object, model: type[BaseModel]) -> object:
 
 #: Tags of the block models' unions. Error places leave them out.
 UNION_TAGS = frozenset({
+    "<AdvectionOperator>",
+    "<AxisKernelOperator>",
+    "<CustomOperator>",
+    "<JumpIntegralOperator>",
     "<auto>",
     "<axis>",
     "<continuous>",

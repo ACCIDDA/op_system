@@ -4,6 +4,10 @@
 typed `OperatorDescriptor` values. Engines own spatial discretization and
 solver staging, but they must agree on the meaning of the descriptor.
 
+`apply_to` limits an operator to some states, such as `apply_to: [S, I]` or
+`apply_to: ["S[age]"]`. An operator acts on complete states, so one cell, such as
+`S[age=old]`, cannot be selected.
+
 ## Advection and transport
 
 Advection acts along the declared coordinate order. With no `direction`,

@@ -63,6 +63,14 @@ loosely follows
   `parse_spec` checks a dictionary and names every invalid field, `as_mapping` writes
   a model as a dictionary, and `SystemSpec` gives a JSON schema (#59, #27). `kind` is
   now optional for a specification with `transitions` and no `equations`.
+- Add typed models for the entries of `operators`. `parse_spec` now finds unknown keys and
+  invalid fields there, and the compiler uses the same rules. It names all invalid fields
+  of an operator at once, and checks `velocity`, `rate`, `direction` and `kernel` also for
+  kinds that it does not know, such as `diffusion`. `operators` given as a tuple was not
+  checked at all; it is now read like a list (#422).
+- Accept states with axes in `apply_to` of an operator, as `S` or `S[x]`. Only states
+  without axes were accepted, so an operator could not be limited to some of the states
+  that have its axis. The descriptor lists all cells of each state.
 - Refuse `factorize_axes` for an axis whose blocks have different equations, or whose
   equations read a cell of a fixed block by name, such as `S__loc_a`. The block
   function was built from the first block and used for all, so it was wrong for the
