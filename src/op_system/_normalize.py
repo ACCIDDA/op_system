@@ -112,6 +112,7 @@ from op_system._reactions import (
     ReactionGap,
     _apply_axis_substitution,
     build_reaction_artifacts_ir,
+    check_reactant_selector,
     offdiag_constant_name,
     routing_offdiag_axis,
 )
@@ -1011,8 +1012,8 @@ def _check_wildcard_axes(
 ) -> None:
     """Reject a selector that names an axis which is not declared.
 
-    ``_routing_parts`` checks routed ``axis:alias`` tokens, and pinned
-    coordinates fail the lookup of the state that they select.
+    ``_routing_parts`` checks routed ``axis:alias`` tokens. An unknown pinned
+    coordinate is found when the selected state is looked up.
 
     Raises:
         InvalidRhsSpecError: If a wildcard axis is not declared.
@@ -1023,6 +1024,60 @@ def _check_wildcard_axes(
         if token.axis not in axis_lookup:
             raise InvalidRhsSpecError(
                 detail=f"{where} references unknown axis {token.axis!r}"
+            )
+
+
+def _check_reactants(
+    reactants: object,
+    *,
+    where: str,
+    state_axes: Mapping[str, tuple[str, ...]],
+    axis_lookup: Mapping[str, list[str]],
+) -> None:
+    """Check each explicit reactant's selector, whether or not it is used.
+
+    Only a named transition becomes a reaction, which checks its reactants
+    further.
+    """
+    if isinstance(reactants, list):
+        for entry in reactants:
+            check_reactant_selector(
+                entry["state"],
+                where=where,
+                state_axes=state_axes,
+                axis_lookup=axis_lookup,
+            )
+
+
+def _check_routed_state(
+    base: str,
+    tokens: Sequence[PinnedToken | WildcardToken],
+    *,
+    state_axes: Mapping[str, tuple[str, ...]],
+    axis_lookup: Mapping[str, list[str]],
+    where: str,
+) -> None:
+    """Reject a routing selector that does not select a declared state's axes.
+
+    Raises:
+        InvalidRhsSpecError: If the state, its set of axes or a coordinate does not
+            match.
+    """
+    if base not in state_axes:
+        raise InvalidRhsSpecError(detail=f"{where} not in state")
+    # Spaces around the colon of ``axis : alias`` are allowed.
+    axes = {token.axis.partition(":")[0].strip() for token in tokens}
+    if axes != set(state_axes[base]):
+        raise InvalidRhsSpecError(
+            detail=f"{where} must select axes {state_axes[base]!r} of state {base!r}"
+        )
+    for token in tokens:
+        if (
+            isinstance(token, PinnedToken)
+            and token.coord not in axis_lookup[token.axis]
+        ):
+            raise InvalidRhsSpecError(
+                detail=f"{where} pins unknown coordinate {token.axis}={token.coord}"
             )
 
 
@@ -1427,6 +1482,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
     axes: list[dict[str, Any]],
     axis_lookup: dict[str, list[str]],
     template_map: Mapping[str, list[tuple[str, dict[str, str]]]],
+    state_axes: Mapping[str, tuple[str, ...]],
     shaped_params: Mapping[str, tuple[str, ...]] | None = None,
     mask_names: Mapping[tuple[str, str], str] | None = None,
     time_axis_name: str | None = None,
@@ -1503,6 +1559,12 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
             to_base, to_tokens = parse_selector(to_s)
             _check_wildcard_axes(frm_tokens, ax_lookup_dict, where=f"{where}.from")
             _check_wildcard_axes(to_tokens, ax_lookup_dict, where=f"{where}.to")
+            _check_reactants(
+                tr_valid.get("reactants"),
+                where=where,
+                state_axes=state_axes,
+                axis_lookup=ax_lookup_dict,
+            )
 
             shift = tr_valid.get(COORD_SHIFT_KEY)
             if isinstance(shift, _AxisShift):
@@ -1545,6 +1607,20 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 where=where,
             )
             if routing is not None:
+                _check_routed_state(
+                    frm_base,
+                    frm_tokens,
+                    state_axes=state_axes,
+                    axis_lookup=ax_lookup_dict,
+                    where=f"{where}.from={frm_s!r}",
+                )
+                _check_routed_state(
+                    to_base,
+                    to_tokens,
+                    state_axes=state_axes,
+                    axis_lookup=ax_lookup_dict,
+                    where=f"{where}.to={to_s!r}",
+                )
                 _synthesize_routing(
                     parts=routing,
                     frm_base=frm_base,
@@ -2242,6 +2318,11 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
         shaped_params.update(shift_axes)
         meta["op_system_synth_constants"] = {**pinned_mask_values, **shift_values}
 
+    declared_state_axes = {
+        base: tuple(tok.axis for tok in tokens)
+        for state_s in state_raw
+        for base, tokens in (parse_selector(state_s),)
+    }
     equations_ir_pre_inline, equations_ir_reduce, transitions_expanded, rate_syms = (
         _build_transition_equations_ir(
             transitions_raw,
@@ -2250,6 +2331,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
             axes=axes_meta,
             axis_lookup=axis_lookup_dict,
             template_map=template_map_all,
+            state_axes=declared_state_axes,
             shaped_params=shaped_params,
             mask_names=pinned_mask_names,
             time_axis_name=time_axis_name,
@@ -2267,11 +2349,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
         shaped_params=shaped_params,
         time_axis_name=time_axis_name,
         aliases_raw=aliases_raw_map,
-        state_axes={
-            base: tuple(tok.axis for tok in tokens)
-            for state_s in state_raw
-            for base, tokens in (parse_selector(state_s),)
-        },
+        state_axes=declared_state_axes,
     )
 
     _maybe_attach_initial_state(
