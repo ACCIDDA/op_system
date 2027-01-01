@@ -29,6 +29,16 @@ loosely follows
   stays in its place: `I[age, imm:X0]` instead of `I__imm_X0[age]`. Names of
   cells have the axis order of the declaration, also if the `axes` block has another.
   Also keep the parentheses in `a - (b + c)` and `a / (b * c)` (#417, #418).
+- `dependency_structure` left out some inputs, so a sparsity pattern made from it could be
+  wrong. It now lists what a model reads through an alias in the rate of a transition,
+  such as `f[age]`, array parameters inside a sum, such as `k` in
+  `sum_over(k[age:a]*I[age:a], age=a)`, and the states behind `sum_state()` and
+  `sum_prefix()`. The status is `unsupported` if a name cannot be
+  resolved, or if a model reads a coordinate that has the name of an axis (#426). The
+  report is also much faster for large models with aliases (#423).
+- `param_names` of a model with transitions no longer has the cells of an array parameter
+  that a rate sums, such as `k__age_old` next to `k`. The structural identity of these
+  models changes.
 - Write out the expanded form of an alias cell only when it is read. Normalizing large
   matrix products needs much less time and memory.
 - Add typed specifications in `op_system.models`. `compile_spec`, `normalize_rhs` and

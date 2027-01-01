@@ -60,14 +60,17 @@ Statistical likelihoods and priors require their own dependency analysis; an RHS
 block proof alone does not establish posterior or Hessian factorization.
 
 Operators, history and gauge-fixed execution return `status="unsupported"` with
-explicit reasons and **None patterns**. Supported constant equations return
+explicit reasons and **None patterns**. So does a name that cannot be resolved to a
+state, parameter or alias of the model, and a reference such as `U[a:s]` to a
+coordinate `s` if an axis is also named `s`. Supported constant equations return
 empty input rows instead. Preserve the original compiler/source identity when
 saving the report and compare independently expected identities in the consuming
 artifact's loading contract. The JSON export supplies data, without a generic
 report loader or source authentication.
 
 The defaults bound expanded states to 4,096, total edges across four families to
-262,144, and traversed expanded IR nodes to 1,000,000. Invalid/exceeded limits
+262,144, and traversed expanded IR nodes to 1,000,000. Equal equations and the cells
+of an alias are traversed and counted once. Invalid/exceeded limits
 raise instead of returning truncated rows. Storage follows the retained rows and
 edges; lazy equations are traversed row by row so an exceeded budget does not
 first materialize every expanded row. Genuinely dense coupling can require
