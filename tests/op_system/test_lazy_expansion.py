@@ -87,3 +87,21 @@ def test_history_flag_follows_the_raw_spec() -> None:
     history_rhs = normalize_rhs(delayed)
     assert history_rhs.meta["op_system_may_have_history"] is True
     assert compile_rhs(history_rhs).history_requirements
+
+
+def test_every_cell_has_its_aliases_inlined() -> None:
+    """A cell expanded on its own does not reuse what was cached for a freed one."""
+    names = ("loc", "age", "imm")
+    spec: dict[str, Any] = {
+        "kind": "expr",
+        "axes": [{"name": a, "coords": [f"{a}{i}" for i in range(4)]} for a in names],
+        "state": ["X[loc, age, imm]", "E[loc, age]"],
+        "aliases": {"f[loc]": "sum_over(X[loc, age:a, imm:m], age=a, imm=m)"},
+        "equations": {
+            "X[loc, age, imm]": "-f[loc]*X[loc, age, imm]",
+            "E[loc, age]": "f[loc]*sum_over(X[loc, age, imm:m], imm=m)",
+        },
+    }
+    first = list(normalize_rhs(spec).equations)
+    assert not [text for text in first if "f__" in text]
+    assert list(normalize_rhs(spec).equations) == first
