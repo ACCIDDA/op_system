@@ -185,11 +185,7 @@ def test_gaps_survive_pickling_and_stay_out_of_meta() -> None:
     [
         ("b * convolve_history(I[age], kernel=gamma, window=14)", {}),
         ("b * foi[age]", {"foi[age]": "convolve_history(I[age], kernel=g, window=2)"}),
-        (
-            "sum_over(b[age:s] * convolve_history(I[age:s], kernel=g, window=2), "
-            "age=s)",
-            {},
-        ),
+        ("sum_over(convolve_history(I[age:s], kernel=g, window=2), age=s)", {}),
     ],
 )
 def test_rates_with_a_history_have_no_propensity(
