@@ -594,9 +594,7 @@ def _lower_history_op(  # ruff: ignore[too-many-arguments]
         raise UnsupportedIRLoweringError(msg)
 
     # Build lookup key: (kind, body_repr, options_tuple).
-    body_repr = unparse_ir(expr.body)
-    options_tuple = tuple((k, unparse_ir(v)) for k, v in expr.options)
-    lookup_key = (expr.kind, body_repr, options_tuple)
+    lookup_key = history_key(expr)
     signal_id = history_signal_id_map.get(lookup_key)
     if signal_id is None:
         msg = (
@@ -1122,6 +1120,7 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
         rebind={binding: axis for axis, binding in expr.bindings},
         axis_relabel=axis_relabel,
     )
+    signal_ids = _rebound_signal_ids(expr.body, rebound_body, history_signal_id_map)
 
     extended_target = target_axes + tuple(
         lbl for lbl in bound_labels if lbl not in target_axes
@@ -1147,7 +1146,7 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
             axis_alias=child_axis_alias,
-            history_signal_id_map=history_signal_id_map,
+            history_signal_id_map=signal_ids,
         )
 
     unread_labels = [
@@ -1179,7 +1178,7 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
         axis_types=axis_types,
         shaped_param_axes=shaped_param_axes,
         axis_alias=child_axis_alias,
-        history_signal_id_map=history_signal_id_map,
+        history_signal_id_map=signal_ids,
     )
 
     # A body that does not vary along a bound axis is still added once per
@@ -1454,7 +1453,7 @@ def _binding_needs_own_label(  # ruff: ignore[too-many-return-statements]
     return False
 
 
-def _rebind_subscript_indices(  # ruff: ignore[too-many-return-statements]
+def _rebind_subscript_indices(  # ruff: ignore[complex-structure, too-many-return-statements]
     expr: Expr,
     *,
     rebind: Mapping[str, str],
@@ -1518,7 +1517,53 @@ def _rebind_subscript_indices(  # ruff: ignore[too-many-return-statements]
                 kernel=expr.kernel,
             )
         return expr
+    if isinstance(expr, HistoryOp):
+        body = _rebind_subscript_indices(expr.body, rebind=rebind, axis_relabel=relabel)
+        options = tuple(
+            (
+                key,
+                _rebind_subscript_indices(value, rebind=rebind, axis_relabel=relabel),
+            )
+            for key, value in expr.options
+        )
+        same = all(
+            new is old for (_, new), (_, old) in zip(options, expr.options, strict=True)
+        )
+        if body is expr.body and same:
+            return expr
+        return HistoryOp(kind=expr.kind, body=body, options=options)
     return expr
+
+
+def history_key(node: HistoryOp) -> tuple[str, str, tuple[tuple[str, str], ...]]:
+    """Return the text by which equal history signals are recognized."""
+    options = tuple((key, unparse_ir(value)) for key, value in node.options)
+    return node.kind, unparse_ir(node.body), options
+
+
+def _rebound_signal_ids(
+    original: Expr,
+    rebound: Expr,
+    signal_ids: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], int] | None,
+) -> Mapping[tuple[str, str, tuple[tuple[str, str], ...]], int] | None:
+    """Give the history signals in a sum their ids under the rewritten text.
+
+    Inside ``sum_over(..., a=v)`` the signal ``U[a:v]`` is lowered as ``U[a]``. This
+    stays apart from a signal ``U[a]`` outside the sum, and a body that reads both has
+    the label ``v`` instead.
+
+    Returns:
+        ``signal_ids`` with the rewritten texts of the signals in ``original``.
+    """
+    if signal_ids is None or rebound is original:
+        return signal_ids
+    ids = dict(signal_ids)
+    for old, new in zip(walk(original), walk(rebound), strict=True):
+        if isinstance(old, HistoryOp) and isinstance(new, HistoryOp):
+            signal_id = signal_ids.get(history_key(old))
+            if signal_id is not None:
+                ids[history_key(new)] = signal_id
+    return ids
 
 
 def _lower_apply(  # ruff: ignore[too-many-arguments, too-many-return-statements]

@@ -27,6 +27,10 @@ AXES: list[dict[str, Any]] = [
         ("integrate_over(W[z:v]*v, z=v)", (WEIGHTS * W * Z).sum()),
         ("integrate_over(W[z]*z, z=z)", (WEIGHTS * W * Z).sum()),
         ("integrate_over(v, z=v)", 4.5),
+        ("integrate_over(v, z='v')", 4.5),
+        ("  integrate_over(W[z:v]*v, z=v)", (WEIGHTS * W * Z).sum()),
+        ("\\n    integrate_over(W[z:v]*v, z=v)\\n", (WEIGHTS * W * Z).sum()),
+        ("integrate_over(W[z:\ufb01]*\ufb01, z=\ufb01)", (WEIGHTS * W * Z).sum()),
         ("apply_along(W[z:v]*v**2, z=v)", (WEIGHTS * W * Z**2).sum()),
         (
             "apply_along(\\n W[z:v]\\n *v, z=v, kernel=integrate)",
@@ -166,3 +170,63 @@ def test_other_expressions_stay(text: str) -> None:
     values = CoordinateValues(AXES)
     assert values.rewrite(text, where="rate") is text
     assert values.axes == {}
+
+
+@pytest.mark.parametrize("place", ["equation", "rate"])
+def test_label_after_a_blank_has_no_value(place: str) -> None:
+    """A blank before the expression does not hide the variable."""
+    text = " sum_over(k[s:v]*v, s=v)"
+    spec: dict[str, Any] = {"axes": AXES, "state": ["T", "B"]}
+    if place == "equation":
+        spec |= {"kind": "expr", "equations": {"T": text, "B": "0"}}
+    else:
+        spec |= {
+            "kind": "transitions",
+            "transitions": [{"from": "T", "to": "B", "rate": text, "name": "r"}],
+        }
+    with pytest.raises(InvalidRhsSpecError, match="labels"):
+        normalize_rhs(spec)
+
+
+@pytest.mark.parametrize("extra", ["", "*b[time]"])
+def test_value_on_the_time_axis(extra: str) -> None:
+    """The coordinates of the time axis are not a parameter that changes in time."""
+    spec = {
+        "kind": "expr",
+        "axes": [{"name": "time", "type": "continuous", "coords": [0.0, 1.0, 3.0]}],
+        "state": ["W[time]", "T"],
+        "equations": {
+            "W[time]": "0",
+            "T": f"integrate_over(W[time:v]*v, time=v){extra}",
+        },
+    }
+    compiled = compile_spec(spec)
+    assert [name for name, _ in normalize_rhs(spec).time_varying_params] == (
+        ["b"] if extra else []
+    )
+    params = {"b": np.array([2.0, 2.0, 2.0])} if extra else {}
+    result = compiled.eval_fn(0.5, np.array([*W, 0.0]), **params)
+    np.testing.assert_allclose(result[3], (WEIGHTS * W * Z).sum() * (2 if extra else 1))
+
+
+def test_text_of_a_negative_value_in_a_power() -> None:
+    """``(-2.0) ** 2`` needs its parentheses."""
+    rhs = normalize_rhs({
+        "kind": "expr",
+        "axes": [{"name": "z", "type": "continuous", "coords": [-2.0, -1.0, 3.0]}],
+        "state": ["T"],
+        "equations": {"T": "integrate_over(v**2, z=v)"},
+    })
+    # Trapezoidal weights 0.5, 2.5 and 2.
+    assert eval(rhs.equations[0]) == pytest.approx(2.0 + 2.5 + 18.0)  # ruff: ignore[suspicious-eval-usage]
+
+
+def test_undeclared_axis_is_named() -> None:
+    """A sum over an unknown axis is not reported as a sum over labels."""
+    with pytest.raises(InvalidRhsSpecError, match="nope"):
+        normalize_rhs({
+            "kind": "expr",
+            "axes": AXES,
+            "state": ["W[z]", "T"],
+            "equations": {"W[z]": "0", "T": "integrate_over(W[z:v]*v, nope=v)"},
+        })

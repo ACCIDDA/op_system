@@ -246,6 +246,9 @@ def bind_flow_axes(
     for node in walk(body):
         if isinstance(node, (Sym, Subscript)):
             taken.add(node.name)
+        if isinstance(node, Subscript):
+            # Such as the source ``s:i`` of a routed transition.
+            taken.update(name for i in node.indices for name in (i.axis, i.coord or ""))
         if isinstance(node, Reduce):
             taken.update(var for _, var in node.bindings)
     variables = {}

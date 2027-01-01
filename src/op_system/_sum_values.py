@@ -78,37 +78,38 @@ class CoordinateValues:
         """
         if not any(op in expression for op in _HELPER_REDUCE_OPS):
             return expression
+        source = expression.strip()
         try:
-            parsed = parse_expr_to_ir(expression, lower_helpers=True)
+            parsed = parse_expr_to_ir(source, lower_helpers=True)
         except InvalidExpressionError:
             # The place that reads the expression reports the error.
             return expression
-        found = tuple(_plain_variables(parsed, {}))
+        # A later step reports an axis that is not declared.
+        found = [pair for pair in _plain_variables(parsed, {}) if pair[0] in self._axes]
         if not found:
             return expression
         for axis, variable in found:
-            kind = str(self._axes.get(axis, {}).get("type", "categorical"))
+            kind = str(self._axes[axis].get("type", "categorical"))
             if kind != "continuous":
                 raise InvalidRhsSpecError(
                     detail=(
                         f"{where}: {variable!r} is the variable of a sum over {axis!r} "
                         "and cannot be used as a number, because the coordinates of "
-                        f"a {kind} axis are labels. If {variable!r} is a parameter, "
-                        "give the sum another variable"
+                        f"this axis ({kind}) are labels. If {variable!r} is a "
+                        "parameter, give the sum another variable"
                     )
                 )
             self._used.setdefault(axis)
-        source = expression.strip()
         lines = [line.encode() for line in source.split("\n")]
         tree = ast.parse(source, mode="eval")
         names = sorted(
-            _plain_names(tree.body, {}),
+            (item for item in _plain_names(tree.body, {}) if item[1] in self._axes),
             key=lambda item: (item[0].lineno, item[0].col_offset),
             reverse=True,
         )
         for node, axis in names:
             line = lines[node.lineno - 1]
-            end = node.col_offset + len(node.id.encode())
+            end = node.end_col_offset
             reference = f"{_PREFIX}{axis}[{axis}:{node.id}]".encode()
             lines[node.lineno - 1] = line[: node.col_offset] + reference + line[end:]
         return b"\n".join(lines).decode()
@@ -156,6 +157,10 @@ def _own_variables(call: ast.Call) -> dict[str, str]:
         value = keyword.value
         if isinstance(value, ast.Compare):  # ``z=v in [0.0, 1.0]``
             value = value.left
-        if keyword.arg not in {None, "kernel"} and isinstance(value, ast.Name):
+        if keyword.arg in {None, "kernel"}:
+            continue
+        if isinstance(value, ast.Name):
             own[value.id] = str(keyword.arg)
+        elif isinstance(value, ast.Constant) and isinstance(value.value, str):
+            own[value.value] = str(keyword.arg)  # ``z="v"``
     return own

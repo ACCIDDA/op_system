@@ -31,6 +31,7 @@ from op_system._ir_templates import (
     inline_aliases,
 )
 from op_system._reduced_axes import bind_reduced_axes, template_layouts
+from op_system._sum_values import coordinate_array_axis
 from op_system._templates import (
     _INLINE_TEMPLATE_RE,
     PinnedToken,
@@ -264,7 +265,8 @@ def _partition_time_varying_shaped(
     shaped_reduced: dict[str, tuple[str, ...]] = {}
     time_varying_full: dict[str, tuple[str, ...]] = {}
     for name, axes in shaped_params.items():
-        if time_axis_name not in axes:
+        # The values of the time coordinates do not change with time.
+        if time_axis_name not in axes or coordinate_array_axis(name) is not None:
             shaped_reduced[name] = axes
             continue
         if time_axis_name not in axis_lookup:

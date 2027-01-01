@@ -40,9 +40,13 @@ loosely follows
   instead of this coordinate, so **results of such models change**. The normalized text
   also wrote `U[a]` for `U[a:a]`, and the history signals `U[a:a]` and `U[a]` were taken
   for one signal (#426).
-- Fix the propensity of a reaction that refers to one cell of an alias with a sum
-  `a=a`, such as `h[a:p]` for `h[a]: sum_over(U[a], a=a)`. It read the cell `p` in every
-  term of the sum. The derivatives were right.
+- Fix the index of a cell that replaced the summed cell of a sum `a=a`, with any
+  coordinate names. **Results change** in two places: the propensity of a reaction that
+  refers to one cell of an alias, such as `h[a:p]` for `h[a]: sum_over(U[a], a=a)`, and
+  the derivative of a `coord_shift` along a whole axis with a rate such as
+  `sum_over(k[a], a=a)`. The structural identity of these models changes too.
+- `convolve_history` in a sum can read the summed cell with any variable, as in
+  `sum_over(convolve_history(U[a:v], kernel=gamma, window=3), a=v)`. Only `a=a` compiled.
 - The variable of a sum over a continuous axis now has the value of the coordinate if it
   has no index, so `integrate_over(W[z:v]*v, z=v)` is the first moment of `W`. The
   compiled function read a parameter `v` that `param_names` did not list, while the
