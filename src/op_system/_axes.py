@@ -6,16 +6,20 @@ categorical and continuous axes declared in an op_system spec.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+import re
+from typing import TYPE_CHECKING, Any, cast
+
+from pydantic import ValidationError
+
+from op_system._axis_models import AXIS_ADAPTER, ContinuousAxis
+from op_system._errors import InvalidRhsSpecError
+from op_system._helpers import _ensure_mapping
+from op_system._scientific_meta import AxisMeasure
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-import re
-
-from op_system._errors import InvalidRhsSpecError
-from op_system._helpers import _as_number, _ensure_mapping
-from op_system._scientific_meta import AxisMeasure
+    from op_system._axis_models import AxisDomain, CategoricalAxis
 
 _STATE_TEMPLATE_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_]*)\[(.+)\]\s*")
 
@@ -53,70 +57,69 @@ def _normalize_bracket_key(key: str) -> str:
     return f"{base}[{','.join(parts)}]"
 
 
-def _normalize_axis_name(ax_map: Mapping[str, Any], *, idx: int, seen: set[str]) -> str:
-    name_val = ax_map.get("name")
-    if not isinstance(name_val, str) or not name_val.strip():
-        raise InvalidRhsSpecError(detail=f"axes[{idx}].name must be a non-empty string")
-    name = name_val.strip()
-    if name in seen:
-        raise InvalidRhsSpecError(detail=f"duplicate axis name: {name!r}")
-    seen.add(name)
-    return name
+def _axis_error_text(error: ValidationError, *, where: str, ax_type: str) -> str:
+    """Render Pydantic errors in the package's ``axes[0].field`` form.
 
-
-def _normalize_axis_type(ax_map: Mapping[str, Any], *, idx: int) -> str:
-    ax_type = str(ax_map.get("type", "categorical")).strip().lower()
-    if ax_type not in {"categorical", "ordinal", "continuous"}:
-        raise InvalidRhsSpecError(
-            detail=(
-                f"axes[{idx}].type must be 'categorical', 'ordinal', or 'continuous'"
+    Returns:
+        Every failed rule, separated by semicolons.
+    """
+    messages: list[str] = []
+    for item in error.errors(include_url=False):
+        # Location entry 0 is the union tag, not part of the specification.
+        loc = item["loc"][1:]
+        path = "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in loc)
+        if item["type"] == "missing" and loc == ("coords",):
+            messages.append(f"{where} {ax_type} requires coords")
+            continue
+        if item["type"] == "missing":
+            text = (
+                "must be a non-empty string" if loc == ("name",) else "must be a number"
             )
-        )
-    return ax_type
+        else:
+            text = str(item["msg"]).removeprefix("Value error, ")
+        # Rules over several fields carry the field that they are about.
+        field = item.get("ctx", {}).get("field")
+        if field:
+            path = f".{field}"
+        messages.append(f"{where}{path} {text}")
+    return "; ".join(messages)
 
 
-def _normalize_axis_units(ax_map: Mapping[str, Any], *, idx: int) -> str | None:
-    units_obj = ax_map.get("units")
-    if units_obj is None:
-        return None
-    if not isinstance(units_obj, str) or not units_obj.strip():
+def _validate_axis(
+    ax_map: Mapping[str, Any], *, idx: int
+) -> CategoricalAxis | ContinuousAxis:
+    """Apply the axis models to the fields that the declared type uses.
+
+    Unused and unknown keys are left out here, because
+    ``op_system._spec_keys`` reports them as warnings.
+
+    Returns:
+        The validated axis model.
+
+    Raises:
+        InvalidRhsSpecError: If a field or the combination of fields is invalid.
+    """
+    where = f"axes[{idx}]"
+    ax_type = str(ax_map.get("type", "categorical")).strip().lower()
+    used = ["name", "type", "coords", "units", "measure"]
+    if ax_type == "continuous" and ax_map.get("coords") is None:
+        used += ["domain", "size", "spacing"]
+    fields = {key: ax_map[key] for key in used if key in ax_map}
+    for key in ("coords", "units", "domain"):
+        if fields.get(key) is None:
+            fields.pop(key, None)
+    if isinstance(fields.get("domain"), dict):
+        fields["domain"] = {
+            key: fields["domain"][key]
+            for key in ("lb", "ub")
+            if key in fields["domain"]
+        }
+    try:
+        return AXIS_ADAPTER.validate_python(fields)
+    except ValidationError as exc:
         raise InvalidRhsSpecError(
-            detail=f"axes[{idx}].units must be a non-empty string if provided"
-        )
-    return units_obj.strip()
-
-
-def _normalize_axis_coords(
-    coords_obj: object,
-    *,
-    idx: int,
-    ax_type: str,
-) -> tuple[list[Any], int]:
-    if not isinstance(coords_obj, (list, tuple)) or not coords_obj:
-        raise InvalidRhsSpecError(detail=f"axes[{idx}].coords must be a non-empty list")
-    coords = list(coords_obj)
-    if ax_type in {"categorical", "ordinal"}:
-        for j, v in enumerate(coords):
-            if not isinstance(v, str) or not str(v).strip():
-                raise InvalidRhsSpecError(
-                    detail=f"axes[{idx}].coords[{j}] must be a non-empty string"
-                )
-            coords[j] = str(v).strip()
-        if len(set(coords)) != len(coords):
-            raise InvalidRhsSpecError(detail=f"axes[{idx}].coords must be unique")
-        return coords, len(coords)
-
-    for j, v in enumerate(coords):
-        coords[j] = _as_number(v, name=f"axes[{idx}].coords[{j}]")
-    if len(coords) >= 2:
-        for j in range(1, len(coords)):
-            if coords[j] < coords[j - 1]:
-                raise InvalidRhsSpecError(
-                    detail=(
-                        f"axes[{idx}].coords must be non-decreasing for continuous axes"
-                    )
-                )
-    return coords, len(coords)
+            detail=_axis_error_text(exc, where=where, ax_type=ax_type)
+        ) from exc
 
 
 def _compute_axis_deltas(coords: list[float], *, idx: int) -> list[float]:
@@ -162,65 +165,19 @@ def _compute_axis_deltas(coords: list[float], *, idx: int) -> list[float]:
     return deltas
 
 
-def _generate_continuous_coords(
-    *, domain: object, size_obj: object, spacing: str, idx: int
-) -> tuple[list[float], int]:
-    domain_map = (
-        _ensure_mapping(domain, name=f"axes[{idx}].domain")
-        if domain is not None
-        else None
-    )
-    lb = (
-        _as_number(domain_map.get("lb"), name=f"axes[{idx}].domain.lb")
-        if domain_map
-        else None
-    )
-    ub = (
-        _as_number(domain_map.get("ub"), name=f"axes[{idx}].domain.ub")
-        if domain_map
-        else None
-    )
-    if lb is None or ub is None:
-        raise InvalidRhsSpecError(
-            detail=(
-                f"axes[{idx}] continuous requires domain.lb and domain.ub "
-                "when coords are absent"
-            )
-        )
-    if ub <= lb:
-        raise InvalidRhsSpecError(
-            detail=f"axes[{idx}].domain.ub must be greater than lb"
-        )
+def _generate_continuous_coords(axis: ContinuousAxis) -> list[float]:
+    """Generate the grid declared by ``domain``, ``size`` and ``spacing``.
 
-    if (
-        not isinstance(size_obj, (int, float))
-        or isinstance(size_obj, bool)
-        or (isinstance(size_obj, float) and not size_obj.is_integer())
-    ):
-        raise InvalidRhsSpecError(detail=f"axes[{idx}].size must be an integer >= 2")
-    resolved_size = int(size_obj)
-    if resolved_size < 2:
-        raise InvalidRhsSpecError(detail=f"axes[{idx}].size must be >= 2")
-
-    spacing_allowed = {"linear", "log", "geom"}
-    if spacing not in spacing_allowed:
-        raise InvalidRhsSpecError(
-            detail=f"axes[{idx}].spacing must be one of {sorted(spacing_allowed)}"
-        )
-
-    coords: list[float] = []
-    if spacing == "linear":
-        step = (ub - lb) / (resolved_size - 1)
-        coords = [lb + step * i for i in range(resolved_size)]
-    elif spacing in {"log", "geom"}:
-        if lb <= 0 or ub <= 0:
-            raise InvalidRhsSpecError(
-                detail=f"axes[{idx}] log/geom spacing requires positive lb/ub"
-            )
-        ratio = (ub / lb) ** (1.0 / (resolved_size - 1))
-        coords = [lb * (ratio**i) for i in range(resolved_size)]
-
-    return coords, resolved_size
+    Returns:
+        Grid coordinates from ``domain.lb`` to ``domain.ub``.
+    """
+    domain = cast("AxisDomain", axis.domain)
+    size = cast("int", axis.size)
+    if axis.spacing == "linear":
+        step = (domain.ub - domain.lb) / (size - 1)
+        return [domain.lb + step * i for i in range(size)]
+    ratio = (domain.ub / domain.lb) ** (1.0 / (size - 1))
+    return [domain.lb * (ratio**i) for i in range(size)]
 
 
 def _normalize_single_axis(
@@ -230,48 +187,39 @@ def _normalize_single_axis(
     seen: set[str],
     time_axis_name: str | None = None,
 ) -> dict[str, Any]:
-    name = _normalize_axis_name(ax_map, idx=idx, seen=seen)
-    ax_type = _normalize_axis_type(ax_map, idx=idx)
-    spacing = str(ax_map.get("spacing", "linear")).strip().lower()
-    coords_obj = ax_map.get("coords")
-    domain = ax_map.get("domain")
-    size_obj = ax_map.get("size")
+    axis = _validate_axis(ax_map, idx=idx)
+    if axis.name in seen:
+        raise InvalidRhsSpecError(detail=f"duplicate axis name: {axis.name!r}")
+    seen.add(axis.name)
 
-    if coords_obj is not None:
-        coords, resolved_size = _normalize_axis_coords(
-            coords_obj, idx=idx, ax_type=ax_type
-        )
-    elif ax_type in {"categorical", "ordinal"}:
-        raise InvalidRhsSpecError(detail=f"axes[{idx}] {ax_type} requires coords")
-    else:
-        coords, resolved_size = _generate_continuous_coords(
-            domain=domain, size_obj=size_obj, spacing=spacing, idx=idx
-        )
-
+    coords: list[Any] = (
+        _generate_continuous_coords(axis)
+        if isinstance(axis, ContinuousAxis) and axis.coords is None
+        else list(axis.coords or ())
+    )
     axis_out: dict[str, Any] = {
-        "name": name,
-        "type": ax_type,
+        "name": axis.name,
+        "type": axis.type,
         "coords": coords,
-        "size": resolved_size,
+        "size": len(coords),
     }
-    if ax_type == "continuous":
+    if axis.type == "continuous":
         # A constant time table has zero temporal integration width.
         axis_out["deltas"] = (
             [0.0]
-            if name == time_axis_name and len(coords) == 1
+            if axis.name == time_axis_name and len(coords) == 1
             else _compute_axis_deltas(coords, idx=idx)
         )
+    domain = ax_map.get("domain")
     if domain is not None:
         axis_out["domain"] = domain
+    spacing = str(ax_map.get("spacing", "linear")).strip().lower()
     if spacing:
         axis_out["spacing"] = spacing
-    units = _normalize_axis_units(ax_map, idx=idx)
-    if units is not None:
-        axis_out["units"] = units
-    if "measure" in ax_map:
-        axis_out["measure"] = AxisMeasure.from_mapping(
-            ax_map["measure"], size=resolved_size
-        )
+    if axis.units is not None:
+        axis_out["units"] = axis.units
+    if axis.measure is not None:
+        axis_out["measure"] = AxisMeasure.from_mapping(axis.measure, size=len(coords))
     return axis_out
 
 

@@ -9,6 +9,12 @@ loosely follows
 
 ## [Unreleased]
 
+- Validate the `axes` block with Pydantic models, one for categorical and ordinal
+  axes and one for continuous axes. Normalized axes are unchanged. An error
+  now lists every invalid field of an axis instead of only the first; rules that
+  compare fields, such as unique coordinates, are checked once each field is valid.
+  `measure: null` means no measure, as for the other optional fields. A number too
+  large for a float raises `InvalidRhsSpecError` instead of `OverflowError` (#23).
 - Warn with `UnknownSpecKeyWarning` when a specification contains a key that is
   not recognized at its location, naming its location and the closest valid key. Such keys were ignored,
   so a misspelled `impulses` block or axis `spacing` changed the model without a

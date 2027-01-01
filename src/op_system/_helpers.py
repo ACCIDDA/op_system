@@ -107,39 +107,6 @@ def _sorted_unique(xs: Iterable[str]) -> tuple[str, ...]:
     return tuple(sorted(set(xs)))
 
 
-def _as_number(x: object, *, name: str) -> float:
-    """Ensure *x* is a real number and return it as float.
-
-    ``bool`` values are explicitly rejected (despite being a subclass of
-    ``int``) since accepting them would silently coerce ``True``/``False``
-    into 1.0/0.0 in numeric fields.
-
-    Args:
-        x: Value to coerce; must be ``int`` or ``float`` (not ``bool``).
-        name: Field name used in raised error messages.
-
-    Returns:
-        ``x`` coerced to ``float``.
-
-    Raises:
-        InvalidRhsSpecError: If ``x`` is not a real number.
-
-    Examples:
-        >>> _as_number(3, name="x")
-        3.0
-        >>> _as_number(2.5, name="x")
-        2.5
-        >>> try:
-        ...     _as_number(True, name="x")
-        ... except Exception as exc:
-        ...     print(type(exc).__name__)
-        InvalidRhsSpecError
-    """
-    if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise InvalidRhsSpecError(detail=f"{name} must be a number")
-    return float(x)
-
-
 def _ensure_mapping(x: object, *, name: str) -> Mapping[str, Any]:
     """Ensure *x* is a mapping.
 
