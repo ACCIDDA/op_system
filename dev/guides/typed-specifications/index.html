@@ -2733,10 +2733,13 @@ schema = TypeAdapter(SystemSpec).json_schema()
 </code></pre>
 <p><code>SystemSpec</code> is also the type to use for a field of your own Pydantic model.</p>
 <h2 id="what-is-typed">What is typed<a class="headerlink" href="#what-is-typed" title="Permanent link">&para;</a></h2>
-<p>The entries of <code>axes</code>, <code>transitions</code>, <code>chain</code> and <code>kernels</code> have their own models. The
-entries of <code>operators</code>, <code>constraints</code>, <code>impulses</code>, <code>gauges</code>, <code>observables</code>,
+<p>The entries of <code>axes</code>, <code>transitions</code>, <code>chain</code>, <code>kernels</code> and <code>operators</code> have their own
+models. The entries of <code>constraints</code>, <code>impulses</code>, <code>gauges</code>, <code>observables</code>,
 <code>parameters</code>, <code>state_metadata</code>, <code>initial_state</code> and <code>sparse_routing</code> are dictionaries,
 and are checked when the specification is compiled.</p>
+<p>The model of an operator follows from its <code>kind</code>: <code>AdvectionOperator</code> for <code>advection</code> and
+<code>transport</code>, <code>JumpIntegralOperator</code>, <code>AxisKernelOperator</code>, and <code>CustomOperator</code> for any
+other kind, such as <code>diffusion</code>, which a numerical engine interprets.</p>
 <p><code>kind</code> is optional, also in a dictionary. Without it, a specification with
 <code>transitions</code> and no <code>equations</code> is of the kind <code>transitions</code>.</p>
 

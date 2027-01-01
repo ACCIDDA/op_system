@@ -2653,6 +2653,9 @@
 <p><code>op_system</code> validates operators as model-level metadata and publishes them as
 typed <code>OperatorDescriptor</code> values. Engines own spatial discretization and
 solver staging, but they must agree on the meaning of the descriptor.</p>
+<p><code>apply_to</code> limits an operator to some states, such as <code>apply_to: [S, I]</code> or
+<code>apply_to: ["S[age]"]</code>. An operator acts on complete states, so one cell, such as
+<code>S[age=old]</code>, cannot be selected.</p>
 <h2 id="advection-and-transport">Advection and transport<a class="headerlink" href="#advection-and-transport" title="Permanent link">&para;</a></h2>
 <p>Advection acts along the declared coordinate order. With no <code>direction</code>,
 <code>velocity</code> is signed: positive moves toward increasing indices and negative
