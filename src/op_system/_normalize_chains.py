@@ -29,12 +29,12 @@ from op_system._templates import (
 )
 
 _MISSING = {
-    ("name",): ".name must be a non-empty string",
-    ("length",): ".length must be an integer >= 2",
-    ("forward",): ".forward must be a string/number or a list of rates",
-    ("entry", "from"): ".entry.from must be a non-empty string",
-    ("entry", "rate"): ".entry.rate must be a non-empty string or number",
-    ("exit", "to"): ".exit.to must be a non-empty string",
+    ("name",): "must be a non-empty string",
+    ("length",): "must be an integer >= 2",
+    ("forward",): "must be a string/number or a list of rates",
+    ("entry", "from"): "must be a non-empty string",
+    ("entry", "rate"): "must be a non-empty string or number",
+    ("exit", "to"): "must be a non-empty string",
 }
 
 #: Private transition key naming where a normalized transition came from in

@@ -11,9 +11,10 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationInfo
 
-from op_system._model_tools import (  # ruff: ignore[typing-only-first-party-import] - Pydantic reads them
+from op_system._model_tools import (
     CountFromTwo,
     Text,
+    mapping_of,
 )
 
 
@@ -60,20 +61,13 @@ def _forward(value: object, info: ValidationInfo) -> object:
     return value
 
 
-def _mapping(value: object) -> object:
-    if not isinstance(value, (dict, BaseModel)):
-        msg = "must be a mapping"
-        raise ValueError(msg)  # ruff: ignore[type-check-without-type-error]
-    return value
-
-
-_Rate = Annotated[str, BeforeValidator(_rate)]
+_Rate = Annotated[str, BeforeValidator(_rate, json_schema_input_type=str | float)]
 
 
 class _ChainModel(BaseModel):
     """Settings shared by the chain models."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(frozen=True, extra="forbid", serialize_by_alias=True)
 
 
 class ChainEntry(_ChainModel):
@@ -121,8 +115,13 @@ class Chain(_ChainModel):
 
     name: Text
     length: CountFromTwo
-    forward: Annotated[tuple[_Rate, ...], BeforeValidator(_forward)]
-    entry: Annotated[ChainEntry, BeforeValidator(_mapping)] | None = None
-    exit: Annotated[ChainExit, BeforeValidator(_mapping)] | None = None
+    forward: Annotated[
+        tuple[_Rate, ...],
+        BeforeValidator(
+            _forward, json_schema_input_type=str | float | list[str | float]
+        ),
+    ]
+    entry: Annotated[ChainEntry, mapping_of(ChainEntry)] | None = None
+    exit: Annotated[ChainExit, mapping_of(ChainExit)] | None = None
     to: Text | None = None
     catalysts: Any = None

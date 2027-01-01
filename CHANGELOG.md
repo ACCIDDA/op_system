@@ -9,6 +9,13 @@ loosely follows
 
 ## [Unreleased]
 
+- Validate transitions that name `from`, `to` and `rate` with a Pydantic model.
+  Accepted transitions and their output are unchanged. An error now lists every
+  invalid field of a transition. Errors about a field, an unknown state or routing
+  name the entry of the specification, such as `transitions[2]` or `chain[0].entry`;
+  the number was wrong after an entry with `coord_shift` and for chains. An entry
+  that is not a mapping raises `InvalidRhsSpecError`, not `TypeError` or
+  `ValueError` (#21).
 - Validate the `chain` block with Pydantic models. Expanded stages, equations and
   transitions are unchanged. An error now lists every invalid field of a chain
   instead of only the first, and an invalid chain `name` is reported as
