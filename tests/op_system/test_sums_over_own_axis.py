@@ -170,6 +170,33 @@ def test_sums_in_pinned_flows(
     np.testing.assert_allclose(result.sum(), 0.0, atol=1e-12)
 
 
+@pytest.mark.parametrize(
+    ("text", "scalar", "factor"),
+    [
+        ("sum_over(S[s:x]*x, s=x)", "x", S.sum()),
+        ("sum_over(S[s:p]*p, s=p)", "p", S.sum()),
+        ("sum_over(sum_over(X[s, i]*i, i=i), s=s)", "i", X.sum()),
+        ("sum_over(S[s:u]*sum_over(S[s:u]*u, s=u), s=u)", "u", S.sum() ** 2),
+    ],
+)
+@pytest.mark.parametrize("kind", ["parameter", "state", "alias"])
+def test_scalars_keep_their_name(
+    text: str, scalar: str, factor: float, kind: str
+) -> None:
+    """A parameter, state or alias may share the name of a renamed variable."""
+    spec = _spec(kind="expr", equations={"S[s]": text, "X[s, i]": "0", "D": "s_sum1"})
+    y = [*S, *X.ravel(), 0.0]
+    if kind == "state":
+        spec["state"] = [*spec["state"], scalar]
+        spec["equations"][scalar] = "0"
+        y.append(G)
+    if kind == "alias":
+        spec["aliases"] = {scalar: "2*g"}
+    given = {"parameter": {scalar: G}, "state": {}, "alias": {"g": G / 2}}[kind]
+    result = compile_spec(spec).eval_fn(0.0, np.array(y), s_sum1=9.0, **given)
+    np.testing.assert_allclose(np.asarray(result)[:3], G * factor)
+
+
 def test_new_variable_names_are_unused() -> None:
     """A renamed variable does not take a name that the expression has."""
     text = "sum_over(sum_over(U[i:i_sum1], i=i)*U[i], i=i_sum1)"

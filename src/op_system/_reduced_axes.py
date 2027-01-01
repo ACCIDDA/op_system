@@ -155,12 +155,8 @@ def _cell_axes_needed(expr: Expr, scope: _Scope) -> Iterator[str]:
         yield from _cell_axes_needed(expr.body, scope.enter(expr))
 
 
-def _bind(  # ruff: ignore[too-many-return-statements]
-    expr: Expr, scope: _Scope, context: _Context
-) -> Expr:
-    if isinstance(expr, Sym):
-        _, name = scope.names.get(expr.name, ("", expr.name))
-        return expr if name == expr.name else Sym(name)
+def _bind(expr: Expr, scope: _Scope, context: _Context) -> Expr:
+    # A plain name is a parameter or a scalar, also if a sum variable has this name.
     if isinstance(expr, Subscript):
         indices = tuple(_bind_index(idx, scope, context.free) for idx in expr.indices)
         layout = context.layouts.get(expr.name, ())
