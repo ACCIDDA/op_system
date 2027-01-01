@@ -20,6 +20,9 @@ loosely follows
   of the current cell, without an error. Each term now has its own signal. **Results of
   such models change** (#437).
 - Compile more aliases and equations that read fixed cells next to the current one.
+- Written-out sums name a cell of a parameter with one axis by its position, `b[0]`, as for
+  matrices, and no longer `b__a_p`. This changes the structural identity of transitions
+  models whose rate sums such a parameter.
 - Fix the derivative of a model in which two equations over the same axes contain the same
   expression and one of them reads it inside a sum, such as `b[a]*S[a]` in
   `sum_over(b[a]*S[a]*K[a, a:v]*I[a:v], a=v)`. The shared array was broadcast along the
