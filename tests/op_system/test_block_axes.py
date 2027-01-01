@@ -9,7 +9,7 @@ import pytest
 
 from op_system import BlockAxisInfo, compile_rhs
 from op_system._block_axes import analyze_block_axes
-from op_system._errors import UnsupportedFeatureError
+from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._ir import AxisIndex, Subscript, Sym
 from op_system._normalize_block import _strip_axis_from_ir
 from op_system.specs import normalize_rhs
@@ -652,3 +652,22 @@ def test_written_out_blocks_match_the_full_function() -> None:
     full = compiled.eval_fn(0.0, y.ravel(), c=2.0)
     blocks = [compiled.block_pytree_eval_fn(0.0, {"S": row}, c=2.0)["S"] for row in y]
     np.testing.assert_allclose(np.stack(blocks).ravel(), full)
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [(["locc"], "unknown axis 'locc'"), ("loc", "must be a list"), ([1], "non-empty")],
+)
+def test_factorize_axes_must_list_declared_axes(value: object, message: str) -> None:
+    """A misspelled axis is reported, not ignored."""
+    spec = {
+        "kind": "transitions",
+        "axes": [{"name": "loc", "coords": ["a", "b"]}],
+        "state": ["S[loc]", "R[loc]"],
+        "transitions": [{"from": "S[loc]", "to": "R[loc]", "rate": "g"}],
+        "factorize_axes": value,
+    }
+    with pytest.raises(InvalidRhsSpecError, match=message):
+        normalize_rhs(spec)
+    with pytest.raises(InvalidRhsSpecError, match=message):
+        normalize_rhs(_written_out("-S[s, i]", factorize_axes=value))

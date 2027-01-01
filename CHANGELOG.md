@@ -13,6 +13,8 @@ loosely follows
   equations read a cell of a fixed block by name, such as `S__loc_a`. The block
   function was built from the first block and used for all, so it was wrong for the
   others; `eval_fn` was right (#413).
+  A name in `factorize_axes` that is not a declared axis, or a value that is not a list,
+  is also an error now. It was ignored.
 - Reject a routing transition (`axis:alias`) that pins another axis on one side only,
   such as `S[age:s, loc=a]` to `R[age:t, loc]`. It was accepted and added or removed
   the flow once per coordinate, so the total was not conserved. With `sparse_routing`,
