@@ -1864,7 +1864,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 tpl_flow_reduce = Apply(op="*", args=(tpl_ir_rate_reduce, tpl_from_sub))
                 tpl_neg_flow_full = Apply(op="neg", args=(tpl_flow_full,))
                 tpl_neg_flow_reduce = Apply(op="neg", args=(tpl_flow_reduce,))
-                all_syms |= free_symbols(tpl_ir_rate_full)
+                all_syms |= free_symbols(tpl_ir_rate_reduce)
                 tpl_rate_string = unparse_ir(tpl_ir_rate_full)
             # Reduce bindings: from-template axes that need to be summed
             # away when evaluating the to-side. Always include from-pinned
@@ -2065,7 +2065,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 # assignment, so visit each unique key once.
                 if not tpl_uniform and rate_key not in rate_syms_seen:
                     rate_syms_seen.add(rate_key)
-                    all_syms |= free_symbols(ir_rate_full)
+                    all_syms |= free_symbols(ir_rate_reduce)
 
                 # Build expanded transition dict for meta["transitions"].
                 # In the tpl_uniform fast-path the rate string is the

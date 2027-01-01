@@ -1484,7 +1484,11 @@ def _rebind_subscript_indices(  # ruff: ignore[too-many-return-statements]
         new_indices: list[AxisIndex] = []
         changed = False
         for idx in expr.indices:
-            if idx.coord and idx.coord in rebind and rebind[idx.coord] == idx.axis:
+            if (
+                idx.coord
+                and idx.kind is not AxisKind.COORD
+                and rebind.get(idx.coord) == idx.axis
+            ):
                 new_axis = relabel.get(idx.axis, idx.axis)
                 new_indices.append(AxisIndex(axis=new_axis, kind=AxisKind.FREE))
                 changed = True

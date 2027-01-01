@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
+from typing import Literal as OneOf
 
 from op_system._infer_reactants import (
     NotInferableError,
     StateReference,
     state_dependencies,
 )
-from op_system._ir import Subscript, Sym, walk
+from op_system._ir import Apply, Literal, Subscript, Sym, walk
 from op_system._ir_templates import _detect_alias_cycle, _InlineMemo, inline_aliases
 from op_system._observables import _axis_coordinates
 from op_system.identity import StructuralModelIdentity
@@ -94,7 +95,7 @@ class DependencyStructure:
     """
 
     model: StructuralModelIdentity
-    status: Literal["reported", "unsupported"]
+    status: OneOf["reported", "unsupported"]
     reasons: tuple[str, ...]
     state: DependencyRows | None
     parameters: DependencyRows | None
@@ -226,19 +227,29 @@ class _Collector:
         """Return the parameters that a name reads.
 
         An expanded sum reads a cell of a parameter by name, such as
-        ``k__age_old``. All parameters that can have this cell are returned.
+        ``k__age_old``. All parameters that can have this cell are returned, also
+        if another input has the name of the cell.
         """
-        if name in self.parameter_index:
-            return (name,)
-        if "__" not in name or name in self.state_axes or name in self.rhs.aliases_ir:
-            return ()
+        if "__" not in name:
+            return (name,) if name in self.parameter_index else ()
         if name not in self.parameter_cells:
             self.parameter_cells[name] = tuple(
                 base
                 for base, axes in self.parameter_axes.items()
-                if any(name.startswith(f"{base}__{axis}_") for axis in axes)
+                if base == name
+                or any(name.startswith(f"{base}__{axis}_") for axis in axes)
             )
         return self.parameter_cells[name]
+
+    def _totals(self, node: Apply) -> Iterable[int]:
+        """Return the state columns that ``sum_state`` or ``sum_prefix`` adds up."""
+        if node.op == "sum_state":
+            return range(len(self.states))
+        if node.op != "sum_prefix":
+            return ()
+        prefix = node.args[0] if node.args else None
+        text = str(prefix.value) if isinstance(prefix, Literal) else ""
+        return (i for name, i in self.state_index.items() if name.startswith(text))
 
     def _alias(self, name: str) -> _Reads:
         """Return what one cell of an alias reads, collected once.
@@ -262,6 +273,7 @@ class _Collector:
             State columns, parameter columns and whether time is read.
 
         Raises:
+            NotInferableError: If a name is no input, alias or helper of the model.
             ValueError: If the expression has too many nodes.
         """
         expression = inline_aliases(
@@ -271,6 +283,7 @@ class _Collector:
             skip_cycle_check=True,
         )
         parameter_columns: set[int] = set()
+        state_columns: set[int] = set()
         time = False
         varying = dict(self.rhs.time_varying_params)
         for node in walk(expression):
@@ -282,13 +295,23 @@ class _Collector:
                 names = self._parameters_of(node.name)
                 parameter_columns.update(self.parameter_index[n] for n in names)
                 time = time or node.name == "t" or not varying.keys().isdisjoint(names)
-        state_columns = {
+                if not (
+                    names
+                    or node.name == "t"
+                    or node.name in self.state_axes
+                    or node.name in self.alias_axes
+                ):
+                    msg = f"unknown name {node.name}"
+                    raise NotInferableError(msg)
+            elif isinstance(node, Apply):
+                state_columns.update(self._totals(node))
+        state_columns.update(
             column
             for reference in state_dependencies(
                 expression, state_axes=self.state_axes, axis_lookup=self.coordinates
             )
             for column in self._columns(reference)
-        }
+        )
         for reference in state_dependencies(
             expression, state_axes=self.alias_axes, axis_lookup=self.coordinates
         ):
@@ -367,11 +390,13 @@ def dependency_structure(
         max_states: Positive expanded-state limit, checked before traversal.
         max_edges: Positive limit across all four output/input families.
         max_nodes: Positive traversal-node limit after alias/reduction expansion.
+            Equal equations and cells of an alias are traversed and counted once.
 
     Returns:
         Immutable rows and block snapshots, or explicit unsupported coverage
-        with None rows for operators, history, gauge-fixed execution or state
-        selections outside the existing selector-analysis contract.
+        with None rows for operators, history, gauge-fixed execution, state
+        selections outside the existing selector-analysis contract, or a name that
+        cannot be resolved to an input of the model.
 
     Raises:
         ValueError: Source/layout or limits are invalid, or a limit is exceeded.

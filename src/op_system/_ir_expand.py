@@ -367,9 +367,9 @@ def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
         )
         for idx in sub.indices
     )
-    if indices == sub.indices:
-        return sub
     if any(idx.kind is not AxisKind.COORD for idx in indices):
+        if indices == sub.indices:
+            return sub
         # ``K[age, age:a0]``: the other indices are resolved later, by position.
         return Subscript(name=name, indices=indices)
 

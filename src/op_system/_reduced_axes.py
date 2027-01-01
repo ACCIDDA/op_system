@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 from op_system._ir import (
     Apply,
     AxisIndex,
+    AxisKind,
     Expr,
     HistoryOp,
     Reduce,
@@ -72,9 +73,15 @@ def bind_reduced_axes(
         'sum_over(T[s] * U[i:v], i=v)'
     """
     nodes = tuple(walk(expr))
-    if not any(isinstance(node, Reduce) for node in nodes):
-        return expr
     coords = axis_coords or {}
+    if not any(
+        isinstance(node, Reduce)
+        or (
+            isinstance(node, Subscript) and any(i.coord in coords for i in node.indices)
+        )
+        for node in nodes
+    ):
+        return expr
     avoid = {*coords, *(str(c) for values in coords.values() for c in values)}
     taken = avoid | {n.name for n in nodes if isinstance(n, (Sym, Subscript))}
     for node in nodes:
@@ -84,7 +91,9 @@ def bind_reduced_axes(
             taken.update(name for i in node.indices for name in (i.axis, i.coord or ""))
     scope = _Scope({}, {}, frozenset(avoid), frozenset(taken))
     needed = set(_cell_axes_needed(expr, scope)) & set(cell_axes)
-    context = _Context(frozenset(result_axes) | needed, layouts or {})
+    context = _Context(
+        frozenset(result_axes) | needed, layouts or {}, frozenset(coords)
+    )
     return _bind(expr, scope, context)
 
 
@@ -96,6 +105,8 @@ class _Context:
     """Axes with a current cell."""
     layouts: Mapping[str, tuple[str, ...]]
     """Declared axes of states and aliases."""
+    axes: frozenset[str]
+    """Names of all axes."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,7 +169,7 @@ def _cell_axes_needed(expr: Expr, scope: _Scope) -> Iterator[str]:
 def _bind(expr: Expr, scope: _Scope, context: _Context) -> Expr:
     # A plain name is a parameter or a scalar, also if a sum variable has this name.
     if isinstance(expr, Subscript):
-        indices = tuple(_bind_index(idx, scope, context.free) for idx in expr.indices)
+        indices = tuple(_bind_index(idx, scope, context) for idx in expr.indices)
         layout = context.layouts.get(expr.name, ())
         if len(layout) == len(indices) and {i.axis for i in indices} == set(layout):
             indices = tuple(sorted(indices, key=lambda idx: layout.index(idx.axis)))
@@ -180,15 +191,19 @@ def _bind(expr: Expr, scope: _Scope, context: _Context) -> Expr:
     return expr
 
 
-def _bind_index(idx: AxisIndex, scope: _Scope, free: frozenset[str]) -> AxisIndex:
+def _bind_index(idx: AxisIndex, scope: _Scope, context: _Context) -> AxisIndex:
     if idx.coord is not None:
+        if idx.coord not in scope.names and idx.coord in context.axes:
+            # A coordinate with the name of an axis. A flow adds sums with variables
+            # of this name, which must not take it for their own.
+            return replace(idx, kind=AxisKind.COORD)
         _, name = scope.names.get(idx.coord, ("", idx.coord))
         return idx if name == idx.coord else replace(idx, coord=name)
     if idx.axis in scope.names:
         # A variable used as a label, as in ``sum_over(I[a], age=a)``.
         axis, name = scope.names[idx.axis]
         return idx if name == idx.axis else AxisIndex(axis=axis, coord=name)
-    if idx.axis in free or idx.axis not in scope.variables:
+    if idx.axis in context.free or idx.axis not in scope.variables:
         return idx
     return AxisIndex(axis=idx.axis, coord=scope.variables[idx.axis])
 
