@@ -15,6 +15,12 @@ loosely follows
   of its key, in the same order. It is still required if the key selects a single
   coordinate (#446).
 
+### Fixed
+
+- A named transition whose rate has a history operator is listed in `reaction_gaps` with
+  the reason `history_rate`, and is no longer in `reactions`. Its `propensity_fn` always
+  failed with a `NameError`, although `reaction_gaps` was empty (#454).
+
 ## [0.14.0] - 2027-01-01
 
 This release fixes models that gave wrong derivatives, flows, history signals or

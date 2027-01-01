@@ -2185,6 +2185,10 @@ def _build_reaction_artifacts(  # ruff: ignore[complex-structure, too-many-local
 
     out: list[CompiledReaction] = []
     for r in reactions_ir:
+        if any(isinstance(node, HistoryOp) for node in walk(r.propensity_ir_reduce)):
+            # A propensity has no access to past states.
+            gaps.append(reaction_gap_for(r, "history_rate"))
+            continue
         # Reduce-preserving form, NOT propensity_ir_full: lower_to_vector_ast
         # has native Reduce-node lowering (the same path the deterministic
         # equations use for e.g. apply_along-over-a-kernel force-of-infection

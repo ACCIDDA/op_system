@@ -302,6 +302,8 @@ class ReactionGap:
               after inlining: one on a reference cycle, a templated alias
               referenced by bare name, or a declaration out of scope for
               inlining.
+            - ``history_rate``: the rate has a history operator, and a propensity
+              has no access to past states.
             - ``compile_failed``: the propensity could not be lowered or
               its coordinates could not be resolved.
             - ``gauge_fix_requires_jump_contract``: equation/output covariance
