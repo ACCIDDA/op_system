@@ -1203,15 +1203,12 @@ def _expr_cost(expr: Expr) -> int:
 
 
 def _postorder(expr: Expr, out: dict[Expr, int]) -> None:
+    # A sum is shared only as a whole. Its body has one more dimension than an array
+    # that is computed outside it. The body of a history operator says which signal is
+    # meant, so it stays as it is written.
     if isinstance(expr, Apply):
         for arg in expr.args:
             _postorder(arg, out)
-    elif isinstance(expr, Reduce):
-        _postorder(expr.body, out)
-    elif isinstance(expr, HistoryOp):
-        _postorder(expr.body, out)
-        for _, opt_expr in expr.options:
-            _postorder(opt_expr, out)
     out[expr] = out.get(expr, 0) + 1
 
 
@@ -1264,11 +1261,12 @@ def extract_common_subexpressions(
 
     def replace(expr: Expr) -> Expr:
         name = names.get(expr)
-        if name is not None:
-            return Sym(name=name)
-        return _map_children(expr, replace)
+        return replace_in(expr) if name is None else Sym(name=name)
 
-    bindings = tuple((names[expr], _map_children(expr, replace)) for expr in selected)
+    def replace_in(expr: Expr) -> Expr:
+        return _map_children(expr, replace) if isinstance(expr, Apply) else expr
+
+    bindings = tuple((names[expr], replace_in(expr)) for expr in selected)
     rewritten = tuple(replace(expr) for expr in exprs)
     return bindings, rewritten
 
