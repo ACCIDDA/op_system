@@ -119,7 +119,11 @@ from op_system._reactions import (
     offdiag_constant_name,
     routing_offdiag_axis,
 )
-from op_system._reduced_axes import bind_reduced_axes, transition_axes
+from op_system._reduced_axes import (
+    bind_reduced_axes,
+    template_layouts,
+    transition_axes,
+)
 from op_system._scientific_meta import _state_declaration_metadata
 from op_system._sparse_routing import _lower_sparse_routing
 from op_system._spec_keys import spec_kind, warn_unknown_keys
@@ -593,6 +597,7 @@ def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[comp
             axes=axes_meta,
             shaped_params=shaped_params,
             axis_lookup=axis_lookup_dict,
+            state_axes=template_layouts(state_template_map),
         )
     )
     template_map_all = {**state_template_map, **alias_template_map}
@@ -1558,6 +1563,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
     ax_lookup_dict = dict(axis_lookup)
     ax_positions = _build_axis_positions(ax_lookup_dict)
     alias_base_set: set[str] = set(alias_bases or ())
+    layouts = template_layouts(template_map)
     d_ir_full: dict[str, list[Expr]] = {s: [] for s in state_expanded}
     d_ir_reduce: dict[str, list[Expr]] = {s: [] for s in state_expanded}
     all_syms: set[str] = set()
@@ -1620,6 +1626,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 parse_expr_to_ir(rate_s, lower_helpers=True),
                 result_axes=transition_axes(frm_tokens, to_tokens, name_s),
                 cell_axes=ax_lookup_dict,
+                layouts=layouts,
             )
             shift = tr_valid.get(COORD_SHIFT_KEY)
             if isinstance(shift, _AxisShift):
@@ -2316,6 +2323,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
             axes=axes_meta,
             shaped_params=shaped_params,
             axis_lookup=axis_lookup_dict,
+            state_axes=template_layouts(state_template_map),
         )
     )
     template_map_all = {**state_template_map, **alias_template_map}

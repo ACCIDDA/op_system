@@ -106,6 +106,38 @@ def test_bare_axis_outside_the_result_is_summed(text: str, kind: str) -> None:
     np.testing.assert_allclose(np.asarray(result)[:3], expected)
 
 
+@pytest.mark.parametrize("kind", ["equation", "alias", "rate"])
+@pytest.mark.parametrize("declared", ["s, i", "i, s"])
+@pytest.mark.parametrize("read", ["X[s, i:j]", "X[i:j, s]"])
+def test_references_take_the_declared_axis_order(
+    declared: str, read: str, kind: str
+) -> None:
+    """Names of cells have the order of the declaration, not of the axes block."""
+    total = f"sum_over({read}, i=j)"
+    spec = _spec(kind="expr", equations={"S[s]": total, f"X[{declared}]": "0"})
+    if kind == "alias":
+        spec["aliases"] = {"f[s]": total}
+        spec["equations"]["S[s]"] = "f[s]"
+    if kind == "rate":
+        flow = {"from": "S[s]", "to": "S[s=x]", "rate": total}
+        spec = _spec(kind="transitions", transitions=[flow])
+    spec["state"] = ["S[s]", f"X[{declared}]"]
+    rhs = normalize_rhs(spec)
+    assert rhs.param_names == ()
+    values = X if declared == "s, i" else X.T
+    result = compile_rhs(rhs).eval_fn(0.0, np.concatenate([S, values.ravel()]))
+    expected = X.sum(axis=1)
+    if kind == "rate":
+        expected = -expected * S
+        expected[0] -= expected.sum()
+    np.testing.assert_allclose(np.asarray(result)[:3], expected)
+    if kind != "rate":
+        cells = (
+            ("s_y__i_p", "s_y__i_q") if declared == "s, i" else ("i_p__s_y", "i_q__s_y")
+        )
+        assert rhs.equations[1] == f"X__{cells[0]} + X__{cells[1]}"
+
+
 @pytest.mark.parametrize(
     ("source", "target", "rate", "expected"),
     [

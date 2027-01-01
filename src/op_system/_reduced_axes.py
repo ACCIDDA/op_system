@@ -25,7 +25,11 @@ from op_system._ir import (
     Sym,
     walk,
 )
-from op_system._templates import WildcardToken, _extract_placeholders_from_expr
+from op_system._templates import (
+    WildcardToken,
+    _extract_placeholders_from_expr,
+    parse_selector,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Iterator, Mapping
@@ -34,7 +38,11 @@ if TYPE_CHECKING:
 
 
 def bind_reduced_axes(
-    expr: Expr, *, result_axes: Collection[str], cell_axes: Collection[str] = ()
+    expr: Expr,
+    *,
+    result_axes: Collection[str],
+    cell_axes: Collection[str] = (),
+    layouts: Mapping[str, tuple[str, ...]] | None = None,
 ) -> Expr:
     """Write bare indices that stand for the summed cell with their variable.
 
@@ -46,6 +54,8 @@ def bind_reduced_axes(
             These are the current cell only if the expression needs one: if it also
             reads the bare axis outside the sums over it, or next to the summed index
             of the same axis, as in ``K[age, age:a]``.
+        layouts: Declared axes of states and aliases by name. References with another
+            order get the declared one, which the names of the cells have too.
 
     Returns:
         The expression with ``U[i]`` written as ``U[i:v]`` in ``sum_over(U[i], i=v)``
@@ -60,7 +70,18 @@ def bind_reduced_axes(
     if not any(isinstance(node, Reduce) for node in walk(expr)):
         return expr
     needed = set(_cell_axes_needed(expr, _Scope({}, {}))) & set(cell_axes)
-    return _bind(expr, _Scope({}, {}), frozenset(result_axes) | needed)
+    context = _Context(frozenset(result_axes) | needed, layouts or {})
+    return _bind(expr, _Scope({}, {}), context)
+
+
+@dataclass(frozen=True, slots=True)
+class _Context:
+    """What the place of declaration knows."""
+
+    free: frozenset[str]
+    """Axes with a current cell."""
+    layouts: Mapping[str, tuple[str, ...]]
+    """Declared axes of states and aliases."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,25 +135,28 @@ def _cell_axes_needed(expr: Expr, scope: _Scope) -> Iterator[str]:
 
 
 def _bind(  # ruff: ignore[too-many-return-statements]
-    expr: Expr, scope: _Scope, free: frozenset[str]
+    expr: Expr, scope: _Scope, context: _Context
 ) -> Expr:
     if isinstance(expr, Sym):
         name = scope.names.get(expr.name, expr.name)
         return expr if name == expr.name else Sym(name)
     if isinstance(expr, Subscript):
-        indices = tuple(_bind_index(idx, scope, free) for idx in expr.indices)
+        indices = tuple(_bind_index(idx, scope, context.free) for idx in expr.indices)
+        layout = context.layouts.get(expr.name, ())
+        if len(layout) == len(indices) and {i.axis for i in indices} == set(layout):
+            indices = tuple(sorted(indices, key=lambda idx: layout.index(idx.axis)))
         return expr if indices == expr.indices else replace(expr, indices=indices)
     if isinstance(expr, Apply):
-        args = tuple(_bind(arg, scope, free) for arg in expr.args)
+        args = tuple(_bind(arg, scope, context) for arg in expr.args)
         same = all(new is old for new, old in zip(args, expr.args, strict=True))
         return expr if same else replace(expr, args=args)
     if isinstance(expr, HistoryOp):
-        body = _bind(expr.body, scope, free)
+        body = _bind(expr.body, scope, context)
         return expr if body is expr.body else replace(expr, body=body)
     if isinstance(expr, Reduce):
         inner = scope.enter(expr)
         bindings = tuple((axis, inner.names[var]) for axis, var in expr.bindings)
-        body = _bind(expr.body, inner, free)
+        body = _bind(expr.body, inner, context)
         if body is expr.body and bindings == expr.bindings:
             return expr
         return replace(expr, bindings=bindings, body=body)
@@ -175,3 +199,22 @@ def transition_axes(
     if isinstance(name, str):
         axes |= _extract_placeholders_from_expr(name)
     return axes
+
+
+def template_layouts(templates: Iterable[str]) -> dict[str, tuple[str, ...]]:
+    """Find the declared axes of each template by its name.
+
+    Returns:
+        The axes by base name, without templates that pin an axis.
+
+    Examples:
+        >>> template_layouts(["S[loc, age]", "total", "f[age=old]"])
+        {'S': ('loc', 'age'), 'total': ()}
+    """
+    layouts = {}
+    for template in templates:
+        base, tokens = parse_selector(template)
+        axes = tuple(t.axis for t in tokens if isinstance(t, WildcardToken))
+        if len(axes) == len(tokens):
+            layouts[base] = axes
+    return layouts

@@ -385,9 +385,11 @@ def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
                 indices=tuple(AxisIndex(axis="", coord=str(p)) for p in positions),
             )
 
-    # Otherwise: fold the pairs into a name suffix (canonical axis order).
+    # Otherwise: fold the pairs into a name suffix. References have the declared
+    # order of the axes; only a name that already has a suffix needs sorting.
     base, existing = _split_name_suffix(name, axis_order)
-    return Sym(name=f"{base}{_emit_suffix(existing + pairs, axis_order)}")
+    suffix = _emit_suffix(existing + pairs, axis_order if existing else ())
+    return Sym(name=f"{base}{suffix}")
 
 
 def _resolve_index(  # ruff: ignore[too-many-arguments]

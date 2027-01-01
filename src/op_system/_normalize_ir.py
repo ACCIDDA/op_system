@@ -30,7 +30,7 @@ from op_system._ir_templates import (
     expand_inline_templates,
     inline_aliases,
 )
-from op_system._reduced_axes import bind_reduced_axes
+from op_system._reduced_axes import bind_reduced_axes, template_layouts
 from op_system._templates import (
     _INLINE_TEMPLATE_RE,
     PinnedToken,
@@ -657,6 +657,7 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
     alias_template_map: Mapping[str, Sequence[tuple[str, Mapping[str, str]]]],
     reduce_parsed: dict[str, Expr],
     full_parsed: dict[str, Callable[[], Expr]],
+    layouts: Mapping[str, tuple[str, ...]],
     template_refs: dict[str, set[str]] | None = None,
     alias_stems: frozenset[str] | None = None,
 ) -> None:
@@ -687,7 +688,10 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
     cells = alias_template_map.get(canonical_name, ())
     cell_axes = frozenset(axis for _, assignment in cells for axis in assignment)
     ir_raw = bind_reduced_axes(
-        ir_raw, result_axes=_wildcard_axes(canonical_name), cell_axes=cell_axes
+        ir_raw,
+        result_axes=_wildcard_axes(canonical_name),
+        cell_axes=cell_axes,
+        layouts=layouts,
     )
 
     if template_refs is not None and alias_stems is not None:
@@ -833,6 +837,7 @@ def _build_aliases_ir_from_raw(  # ruff: ignore[too-many-locals]
     axes: list[dict[str, Any]],
     shaped_params: Mapping[str, tuple[str, ...]] | None = None,
     axis_lookup: Mapping[str, list[str]] | None = None,
+    state_axes: Mapping[str, tuple[str, ...]] | None = None,
 ) -> tuple[
     _LazyAliases,
     dict[str, Expr],
@@ -848,6 +853,7 @@ def _build_aliases_ir_from_raw(  # ruff: ignore[too-many-locals]
 
     _, alias_template_map = _expand_state_templates(list(aliases_raw.keys()), axes=axes)
 
+    layouts = {**(state_axes or {}), **template_layouts(alias_template_map)}
     reduce_parsed: dict[str, Expr] = {}
     full_parsed: dict[str, Callable[[], Expr]] = {}
     # Collect cross-alias reference set at the raw (pre-expansion) IR
@@ -876,6 +882,7 @@ def _build_aliases_ir_from_raw(  # ruff: ignore[too-many-locals]
                 alias_template_map=alias_template_map,
                 reduce_parsed=reduce_parsed,
                 full_parsed=full_parsed,
+                layouts=layouts,
                 template_refs=template_refs,
                 alias_stems=alias_stems,
             )
@@ -1021,6 +1028,7 @@ def _build_equations_ir_from_raw(  # ruff: ignore[too-many-arguments, too-many-l
     fs_memo: dict[int, frozenset[str]] = {}
     old_limit = sys.getrecursionlimit()
     needed = max(old_limit, 10_000)
+    layouts = template_layouts(template_map)
     bound: dict[tuple[str, str | None, frozenset[str]], Expr] = {}
     with _raise_recursion_limit(needed, old_limit):
         for index, cell in enumerate(state_expanded):
@@ -1032,6 +1040,7 @@ def _build_equations_ir_from_raw(  # ruff: ignore[too-many-arguments, too-many-l
                     parse_expr_to_ir(raw_expr, lower_helpers=True),
                     result_axes=_wildcard_axes(cell_templates.get(cell, "")),
                     cell_axes=assignment,
+                    layouts=layouts,
                 )
             ir = bound[bound_key]
             ir_tmpl = expand_inline_templates(

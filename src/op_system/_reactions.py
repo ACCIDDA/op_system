@@ -735,6 +735,7 @@ def _parse_alias_templates(
     *,
     shaped_params: Mapping[str, tuple[str, ...]],
     axis_lookup: dict[str, list[str]],
+    state_axes: Mapping[str, tuple[str, ...]],
 ) -> dict[str, _AliasTemplate]:
     """Parse each alias declaration into template-symbolic form.
 
@@ -767,6 +768,7 @@ def _parse_alias_templates(
             bind_reduced_axes(
                 parse_expr_to_ir(expr_val, lower_helpers=True),
                 result_axes=_in_order_wildcard_axes(token_list),
+                layouts=state_axes,
             ),
             assignment={},
             shaped_params=shaped_params,
@@ -1088,6 +1090,7 @@ def _build_alias_bodies(
     *,
     shaped_params: Mapping[str, tuple[str, ...]],
     axis_lookup: dict[str, list[str]],
+    state_axes: Mapping[str, tuple[str, ...]],
 ) -> dict[str, _AliasTemplate]:
     """Build fully-resolved template-symbolic bodies for every alias.
 
@@ -1096,7 +1099,10 @@ def _build_alias_bodies(
         remaining alias references.
     """
     parsed = _parse_alias_templates(
-        aliases_raw, shaped_params=shaped_params, axis_lookup=axis_lookup
+        aliases_raw,
+        shaped_params=shaped_params,
+        axis_lookup=axis_lookup,
+        state_axes=state_axes,
     )
     return _resolve_alias_templates(parsed, axis_names=frozenset(axis_lookup))
 
@@ -1335,7 +1341,10 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
     shaped = shaped_params or {}
     declared_state_axes = state_axes or {}
     alias_bodies = _build_alias_bodies(
-        aliases_raw or {}, shaped_params=shaped, axis_lookup=axis_lookup
+        aliases_raw or {},
+        shaped_params=shaped,
+        axis_lookup=axis_lookup,
+        state_axes=declared_state_axes,
     )
     alias_names = frozenset(
         parse_selector(_normalize_bracket_key(raw_key))[0]
@@ -1402,6 +1411,7 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
                 parse_expr_to_ir(rate_s, lower_helpers=True),
                 result_axes=transition_axes(frm_tokens, to_tokens, name_s),
                 cell_axes=axis_lookup,
+                layouts=declared_state_axes,
             ),
             alias_bodies,
             alias_names=alias_names,
