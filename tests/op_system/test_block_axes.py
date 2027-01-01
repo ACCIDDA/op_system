@@ -603,7 +603,7 @@ def _written_out(equation: str, **fields: object) -> dict[str, object]:
 @pytest.mark.parametrize(
     ("spec", "message"),
     [
-        (_written_out("-{k}*S__s_{s}__i_{i}"), "different equations"),
+        (_written_out("-{k}*S__s_{s}__i_{i}"), "not written the same way"),
         (_written_out("-S__s_y__i_{i}"), "'S' at a fixed coordinate of axis 's'"),
         (
             _written_out(
@@ -612,7 +612,7 @@ def _written_out(equation: str, **fields: object) -> dict[str, object]:
                     f"f[s={s}]": f"{k}*c" for s, k in zip("xyz", "121", strict=True)
                 },
             ),
-            "different equations",
+            "not written the same way",
         ),
         (
             _written_out(
@@ -656,7 +656,12 @@ def test_written_out_blocks_match_the_full_function() -> None:
 
 @pytest.mark.parametrize(
     ("value", "message"),
-    [(["locc"], "unknown axis 'locc'"), ("loc", "must be a list"), ([1], "non-empty")],
+    [
+        (["locc"], "unknown axis 'locc'"),
+        ("loc", "must be a list"),
+        ("", "must be a list"),
+        ([1], "non-empty"),
+    ],
 )
 def test_factorize_axes_must_list_declared_axes(value: object, message: str) -> None:
     """A misspelled axis is reported, not ignored."""

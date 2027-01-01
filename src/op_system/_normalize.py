@@ -381,7 +381,7 @@ def _normalize_factorize_axes(raw: object, *, axis_names: Sequence[str]) -> list
     Raises:
         InvalidRhsSpecError: If ``raw`` is not a list of declared axis names.
     """
-    names = _ensure_str_list(raw, name="factorize_axes")
+    names = [] if raw is None else _ensure_str_list(raw, name="factorize_axes")
     for name in names:
         if name not in axis_names:
             raise InvalidRhsSpecError(
@@ -637,10 +637,10 @@ def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[comp
     meta["time_axis"] = time_axis_name
     meta["time_varying_params"] = tuple(sorted(time_varying_full.items()))
 
-    if spec.get("factorize_axes"):
-        meta["factorize_axes"] = _normalize_factorize_axes(
-            spec["factorize_axes"], axis_names=[ax["name"] for ax in axes_meta]
-        )
+    if factorize_axes := _normalize_factorize_axes(
+        spec.get("factorize_axes"), axis_names=[ax["name"] for ax in axes_meta]
+    ):
+        meta["factorize_axes"] = factorize_axes
 
     state_set = set(state_expanded)
     shaped_set = set(shaped_params)
@@ -2402,10 +2402,10 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
     meta["time_axis"] = time_axis_name
     meta["time_varying_params"] = tuple(sorted(time_varying_full.items()))
 
-    if spec.get("factorize_axes"):
-        meta["factorize_axes"] = _normalize_factorize_axes(
-            spec["factorize_axes"], axis_names=[ax["name"] for ax in axes_meta]
-        )
+    if factorize_axes := _normalize_factorize_axes(
+        spec.get("factorize_axes"), axis_names=[ax["name"] for ax in axes_meta]
+    ):
+        meta["factorize_axes"] = factorize_axes
 
     shaped_set = set(shaped_params)
     time_varying_set = set(time_varying_full)

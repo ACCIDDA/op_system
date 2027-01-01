@@ -249,9 +249,9 @@ def _check_blocks_alike(rhs: NormalizedRhs, axis_name: str) -> None:
         first_name, first = seen.setdefault((tpl.base, *others), (name, lifted))
         if first is not lifted and first != lifted:
             refuse(
-                f"{first_name!r} and {name!r} have different equations. All blocks "
-                f"along axis {axis_name!r} must have the same equations; use a "
-                "parameter with this axis for values that differ."
+                f"{first_name!r} and {name!r} are not written the same way. All "
+                f"blocks along axis {axis_name!r} must have the same equations; "
+                "use a parameter with this axis for values that differ."
             )
 
 
