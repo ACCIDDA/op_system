@@ -6,6 +6,13 @@ provider.
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-01
+
+- Require the matching `op-system==0.14.0` core release. It changes the results of some
+  models that were computed wrongly, and refuses others; see its
+  [changelog](https://github.com/ACCIDDA/op_system/blob/main/CHANGELOG.md). The provider
+  itself has not changed. Publish this provider separately after the core.
+
 ## [0.13.0] - 2026-12-31
 
 - Require the matching `op-system==0.13.0` core release. Publish this provider

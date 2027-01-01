@@ -100,7 +100,7 @@ record only identifiers that resolve to the exact release.
 
 ## Provider publication
 
-Provider 0.13.0 requires `op-system==0.13.0`. Publish the core
+Provider 0.14.0 requires `op-system==0.14.0`. Publish the core
 first. Before provider publication, run `python scripts/release_validate.py
 --scope provider` and `just build-all-provider`, obtain independent review and
 green current-head CI, and complete a non-publishing workflow run:
