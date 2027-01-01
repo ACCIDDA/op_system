@@ -3097,38 +3097,7 @@ provider configuration performs no array namespace coercion.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>flepimop2-op_system/src/flepimop2/system/op_system/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">100</span>
-<span class="normal">101</span>
-<span class="normal">102</span>
-<span class="normal">103</span>
-<span class="normal">104</span>
-<span class="normal">105</span>
-<span class="normal">106</span>
-<span class="normal">107</span>
-<span class="normal">108</span>
-<span class="normal">109</span>
-<span class="normal">110</span>
-<span class="normal">111</span>
-<span class="normal">112</span>
-<span class="normal">113</span>
-<span class="normal">114</span>
-<span class="normal">115</span>
-<span class="normal">116</span>
-<span class="normal">117</span>
-<span class="normal">118</span>
-<span class="normal">119</span>
-<span class="normal">120</span>
-<span class="normal">121</span>
-<span class="normal">122</span>
-<span class="normal">123</span>
-<span class="normal">124</span>
-<span class="normal">125</span>
-<span class="normal">126</span>
-<span class="normal">127</span>
-<span class="normal">128</span>
-<span class="normal">129</span>
-<span class="normal">130</span>
-<span class="normal">131</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">131</span>
 <span class="normal">132</span>
 <span class="normal">133</span>
 <span class="normal">134</span>
@@ -3193,7 +3162,38 @@ provider configuration performs no array namespace coercion.</p>
 <span class="normal">193</span>
 <span class="normal">194</span>
 <span class="normal">195</span>
-<span class="normal">196</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">model_post_init</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># ruff: ignore[any-type]</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">model_post_init</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># ruff: ignore[any-type]</span>
 <span class="w">    </span><span class="sd">"""Compile `op_system` specification and prepare stepper and shape helpers.</span>
 
 <span class="sd">    The compiled ``eval_fn`` is **namespace-polymorphic**: it infers</span>
@@ -3350,30 +3350,30 @@ does not own.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>flepimop2-op_system/src/flepimop2/system/op_system/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">743</span>
-<span class="normal">744</span>
-<span class="normal">745</span>
-<span class="normal">746</span>
-<span class="normal">747</span>
-<span class="normal">748</span>
-<span class="normal">749</span>
-<span class="normal">750</span>
-<span class="normal">751</span>
-<span class="normal">752</span>
-<span class="normal">753</span>
-<span class="normal">754</span>
-<span class="normal">755</span>
-<span class="normal">756</span>
-<span class="normal">757</span>
-<span class="normal">758</span>
-<span class="normal">759</span>
-<span class="normal">760</span>
-<span class="normal">761</span>
-<span class="normal">762</span>
-<span class="normal">763</span>
-<span class="normal">764</span>
-<span class="normal">765</span>
-<span class="normal">766</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@override</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">815</span>
+<span class="normal">816</span>
+<span class="normal">817</span>
+<span class="normal">818</span>
+<span class="normal">819</span>
+<span class="normal">820</span>
+<span class="normal">821</span>
+<span class="normal">822</span>
+<span class="normal">823</span>
+<span class="normal">824</span>
+<span class="normal">825</span>
+<span class="normal">826</span>
+<span class="normal">827</span>
+<span class="normal">828</span>
+<span class="normal">829</span>
+<span class="normal">830</span>
+<span class="normal">831</span>
+<span class="normal">832</span>
+<span class="normal">833</span>
+<span class="normal">834</span>
+<span class="normal">835</span>
+<span class="normal">836</span>
+<span class="normal">837</span>
+<span class="normal">838</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@override</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">model_state</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">axes</span><span class="p">:</span> <span class="n">AxisCollection</span><span class="p">,</span>
@@ -3495,9 +3495,11 @@ does not own.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If an <code>initial_state</code> entry has an unexpected type,
-or a shaped IC entry collides with an existing request that
-declares a different axis tuple for the same parameter name.</p>
+                <p>If an axis of a parameter has another size or other labels
+than in the specification, if an <code>initial_state</code> entry has an
+unexpected type, or a shaped IC entry collides with an existing
+request that declares a different axis tuple for the same parameter
+name.</p>
               </div>
             </td>
           </tr>
@@ -3512,43 +3514,14 @@ but not necessarily from any rate expression) are also requested
 so engine plugins can assemble the state vector from <code>params</code>.
 Literal numeric entries (<code>C[loc]: 0.0</code>) are constants and
 request nothing.
-Mixing-kernel names are computed internally and excluded.</p>
+Mixing-kernel names are computed internally and excluded.
+A continuous axis with other coordinates than in the specification gives
+a <code>FutureWarning</code> if a parameter has this axis.</p>
 </details>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>flepimop2-op_system/src/flepimop2/system/op_system/__init__.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">573</span>
-<span class="normal">574</span>
-<span class="normal">575</span>
-<span class="normal">576</span>
-<span class="normal">577</span>
-<span class="normal">578</span>
-<span class="normal">579</span>
-<span class="normal">580</span>
-<span class="normal">581</span>
-<span class="normal">582</span>
-<span class="normal">583</span>
-<span class="normal">584</span>
-<span class="normal">585</span>
-<span class="normal">586</span>
-<span class="normal">587</span>
-<span class="normal">588</span>
-<span class="normal">589</span>
-<span class="normal">590</span>
-<span class="normal">591</span>
-<span class="normal">592</span>
-<span class="normal">593</span>
-<span class="normal">594</span>
-<span class="normal">595</span>
-<span class="normal">596</span>
-<span class="normal">597</span>
-<span class="normal">598</span>
-<span class="normal">599</span>
-<span class="normal">600</span>
-<span class="normal">601</span>
-<span class="normal">602</span>
-<span class="normal">603</span>
-<span class="normal">604</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">604</span>
 <span class="normal">605</span>
 <span class="normal">606</span>
 <span class="normal">607</span>
@@ -3639,7 +3612,45 @@ Mixing-kernel names are computed internally and excluded.</p>
 <span class="normal">692</span>
 <span class="normal">693</span>
 <span class="normal">694</span>
-<span class="normal">695</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@override</span>
+<span class="normal">695</span>
+<span class="normal">696</span>
+<span class="normal">697</span>
+<span class="normal">698</span>
+<span class="normal">699</span>
+<span class="normal">700</span>
+<span class="normal">701</span>
+<span class="normal">702</span>
+<span class="normal">703</span>
+<span class="normal">704</span>
+<span class="normal">705</span>
+<span class="normal">706</span>
+<span class="normal">707</span>
+<span class="normal">708</span>
+<span class="normal">709</span>
+<span class="normal">710</span>
+<span class="normal">711</span>
+<span class="normal">712</span>
+<span class="normal">713</span>
+<span class="normal">714</span>
+<span class="normal">715</span>
+<span class="normal">716</span>
+<span class="normal">717</span>
+<span class="normal">718</span>
+<span class="normal">719</span>
+<span class="normal">720</span>
+<span class="normal">721</span>
+<span class="normal">722</span>
+<span class="normal">723</span>
+<span class="normal">724</span>
+<span class="normal">725</span>
+<span class="normal">726</span>
+<span class="normal">727</span>
+<span class="normal">728</span>
+<span class="normal">729</span>
+<span class="normal">730</span>
+<span class="normal">731</span>
+<span class="normal">732</span>
+<span class="normal">733</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@override</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">requested_parameters</span><span class="p">(</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-branches]</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">axes</span><span class="p">:</span> <span class="n">AxisCollection</span><span class="p">,</span>
@@ -3654,9 +3665,11 @@ Mixing-kernel names are computed internally and excluded.</p>
 <span class="sd">        full axes including the configured time axis.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        ValueError: If an `initial_state` entry has an unexpected type,</span>
-<span class="sd">            or a shaped IC entry collides with an existing request that</span>
-<span class="sd">            declares a different axis tuple for the same parameter name.</span>
+<span class="sd">        ValueError: If an axis of a parameter has another size or other labels</span>
+<span class="sd">            than in the specification, if an `initial_state` entry has an</span>
+<span class="sd">            unexpected type, or a shaped IC entry collides with an existing</span>
+<span class="sd">            request that declares a different axis tuple for the same parameter</span>
+<span class="sd">            name.</span>
 
 <span class="sd">    Notes:</span>
 <span class="sd">        Initial-state seed names (referenced from `meta['initial_state']`</span>
@@ -3665,6 +3678,8 @@ Mixing-kernel names are computed internally and excluded.</p>
 <span class="sd">        Literal numeric entries (``C[loc]: 0.0``) are constants and</span>
 <span class="sd">        request nothing.</span>
 <span class="sd">        Mixing-kernel names are computed internally and excluded.</span>
+<span class="sd">        A continuous axis with other coordinates than in the specification gives</span>
+<span class="sd">        a ``FutureWarning`` if a parameter has this axis.</span>
 <span class="sd">    """</span>
     <span class="n">requests</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">IdentifierString</span><span class="p">,</span> <span class="n">ParameterRequest</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">mixing_kernel_names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mixing_kernels"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
@@ -3761,6 +3776,9 @@ Mixing-kernel names are computed internally and excluded.</p>
     <span class="c1"># the compiled rhs eval_fn), but still need to be in the params dict.</span>
     <span class="k">for</span> <span class="n">op</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compiled_rhs</span><span class="o">.</span><span class="n">operators</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_collect_operator_param_requests</span><span class="p">(</span><span class="n">op</span><span class="p">,</span> <span class="n">requests</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_compare_axes</span><span class="p">(</span>
+        <span class="n">axes</span><span class="p">,</span> <span class="p">{</span><span class="n">name</span> <span class="k">for</span> <span class="n">request</span> <span class="ow">in</span> <span class="n">requests</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">request</span><span class="o">.</span><span class="n">axes</span><span class="p">}</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="n">requests</span>
 </code></pre></div></td></tr></table></div>
             </details>
