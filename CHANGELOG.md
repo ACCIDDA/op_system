@@ -50,7 +50,8 @@ loosely follows
 - Fix an alias inside a sum that uses the same variable name in a sum of its own, such as
   `h[a]: sum_over(M[a, s:v], s=v)` in `sum_over(h[a]*N[a:v, s:x], a=v)`. The cell of the
   alias was taken for the summed one, without an error. **Results of such models
-  change**: derivatives for an alias in an alias, and reaction propensities (#432).
+  change**: derivatives for an alias in an alias, and reaction propensities. The structural
+  identity of a model with transitions can change too (#432).
 - Fix the ids of history signals. Every equation counted its signals from 0, so a provider
   got two different signals with one `signal_id`, and `body_eval_fn` returned only one of
   them. Each id now belongs to one record of `history_requirements`, in the whole model,
