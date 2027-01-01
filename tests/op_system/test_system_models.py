@@ -169,7 +169,7 @@ def test_subclass_may_redeclare_a_field() -> None:
 
     spec = TransitionsSpec(state=("S", "I"), transitions=(Infection(to="I", rate="b"),))
     assert normalize_rhs(spec).equations == ("-(b * S)", "b * S")
-    chain = Chain(name="I", length=2, forward=("g", "g"), entry=Entry(rate="b"))
+    chain = Chain(name="I", length=2, forward=("g",), entry=Entry(rate="b"))
     spec = TransitionsSpec(state=("S", "I"), chain=(chain,), transitions=())
     assert as_mapping(spec)["chain"][0]["entry"] == {"from": "S", "rate": "b"}
     kernels = as_mapping(
