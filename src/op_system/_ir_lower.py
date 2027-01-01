@@ -46,6 +46,7 @@ from op_system._ir import (
     Sym,
     _map_children,
     classify_axis_index,
+    rename_clashing_sums,
     substitute,
     unparse_ir,
     walk,
@@ -1172,6 +1173,17 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
     filter_map: dict[str, tuple[str, ...]] = dict(expr.filters)
     force_integrate = expr.kind == "integrate_over" or expr.kernel == "integrate"
     force_sum = expr.kernel == "sum"
+
+    # An alias in the body can use the same variable names, or the compiler made them
+    # for both. Each name below labels one array dimension, so they must differ.
+    expr = replace(
+        expr,
+        body=rename_clashing_sums(
+            expr.body,
+            [variable for _, variable in expr.bindings],
+            avoid=axis_names.union(target_axes),
+        ),
+    )
 
     # Decide per-binding whether the bound position needs a synthetic
     # axis label. A synthetic label is required when any body

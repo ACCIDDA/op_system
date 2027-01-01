@@ -11,12 +11,20 @@ import ast
 import re
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import count
 from typing import TYPE_CHECKING, NoReturn
 
 from ._errors import InvalidExpressionError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+    from collections.abc import (
+        Callable,
+        Collection,
+        Iterable,
+        Iterator,
+        Mapping,
+        Sequence,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -1186,6 +1194,104 @@ def _map_children(expr: Expr, fn: Callable[[Expr], Expr]) -> Expr:  # ruff: igno
             return expr
         return HistoryOp(kind=expr.kind, body=new_body, options=new_options)
     return expr
+
+
+def rename_clashing_sums(
+    expr: Expr, names: Collection[str], *, avoid: Collection[str]
+) -> Expr:
+    """Rename the sum variables inside ``expr`` that are in ``names``.
+
+    Each new name is used nowhere in ``expr`` and is not in ``avoid``.
+
+    Returns:
+        ``expr`` itself if no sum in it uses one of the names.
+    """
+    bound = bound_variables(expr)
+    clashes = sorted(bound.intersection(names))
+    if not clashes:
+        return expr
+    taken = {*avoid, *names, *bound}
+    for node in iter_subscripts(expr):
+        taken.update(name for i in node.indices for name in (i.axis, i.coord or ""))
+    renames = {}
+    for name in clashes:
+        fresh = (f"{name}__inner{n}" for n in count(1))
+        renames[name] = next(new for new in fresh if new not in taken)
+        taken.add(renames[name])
+    return _rename_bound_variables(expr, renames)
+
+
+def _rename_bound_variables(expr: Expr, renames: Mapping[str, str]) -> Expr:
+    """Alpha-rename reduction binding variables, respecting their scopes.
+
+    Only names actually bound by a ``Reduce`` inside ``expr`` are
+    renamed, and only within that ``Reduce``'s own body -- a name that is
+    merely referenced (bound by an enclosing scope outside ``expr``) is
+    left alone.
+
+    Returns:
+        A new IR expression with the renames applied; ``expr`` itself
+        when no enclosing binding matches.
+    """
+    if isinstance(expr, Reduce):
+        active = {var: renames[var] for _, var in expr.bindings if var in renames}
+        if not active:
+            return _map_children(expr, lambda e: _rename_bound_variables(e, renames))
+        bindings = tuple((axis, active.get(var, var)) for axis, var in expr.bindings)
+        return Reduce(
+            kind=expr.kind,
+            bindings=bindings,
+            body=_rename_bound_variables(
+                _rename_var_references(expr.body, active), renames
+            ),
+            filters=expr.filters,
+            kernel=expr.kernel,
+        )
+    return _map_children(expr, lambda e: _rename_bound_variables(e, renames))
+
+
+def _rename_var_references(expr: Expr, renames: Mapping[str, str]) -> Expr:
+    """Rewrite subscript positions that name a renamed binding variable.
+
+    A binding variable reaches a ``Subscript`` in two forms: as the coord
+    of a bound position (``I[vax:v]``) and as a bare axis label where the
+    spec uses the variable itself (``I[ap]``) -- both are rewritten, the
+    same pair ``_ir_lower._lower_reduce`` accounts for.
+
+    Returns:
+        A new IR expression with matching positions renamed; ``expr``
+        itself when nothing matches.
+    """
+    if isinstance(expr, Subscript):
+        new_indices: list[AxisIndex] = []
+        changed = False
+        for idx in expr.indices:
+            if idx.coord is not None and idx.coord in renames:
+                new_indices.append(AxisIndex(axis=idx.axis, coord=renames[idx.coord]))
+                changed = True
+            elif idx.coord is None and idx.axis in renames:
+                new_indices.append(AxisIndex(axis=renames[idx.axis]))
+                changed = True
+            else:
+                new_indices.append(idx)
+        if changed:
+            return Subscript(name=expr.name, indices=tuple(new_indices))
+        return expr
+    return _map_children(expr, lambda e: _rename_var_references(e, renames))
+
+
+def bound_variables(expr: Expr) -> frozenset[str]:
+    """Return every reduction binding variable bound anywhere under ``expr``.
+
+    Returns:
+        The set of binding variable names.
+    """
+    return frozenset(
+        var
+        for node in walk(expr)
+        if isinstance(node, Reduce)
+        for _, var in node.bindings
+    )
 
 
 def _is_cse_candidate(expr: Expr) -> bool:
