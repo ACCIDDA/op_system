@@ -143,6 +143,13 @@ class AxisDomain(BaseModel):
     ub: _Number
 
 
+def _domain(value: object) -> object:
+    if not isinstance(value, (dict, AxisDomain)):
+        msg = "must be a mapping"
+        raise ValueError(msg)  # ruff: ignore[type-check-without-type-error]
+    return value
+
+
 class CategoricalAxis(_AxisModel):
     """Axis with named coordinates.
 
@@ -191,7 +198,7 @@ class ContinuousAxis(_AxisModel):
     coords: Annotated[tuple[_Number, ...], BeforeValidator(_non_empty_list)] | None = (
         None
     )
-    domain: AxisDomain | None = None
+    domain: Annotated[AxisDomain, BeforeValidator(_domain)] | None = None
     size: Annotated[int, BeforeValidator(_grid_size)] | None = None
     spacing: Annotated[Literal["linear", "log", "geom"], BeforeValidator(_spacing)] = (
         "linear"

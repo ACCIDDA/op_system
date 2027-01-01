@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from types import MappingProxyType
 
 import pytest
 from pydantic import ValidationError
@@ -98,6 +99,19 @@ def test_errors_name_the_field(axis: dict[str, object], detail: str) -> None:
     with pytest.raises(InvalidRhsSpecError) as caught:
         _normalize_axes([axis])
     assert detail in (caught.value.detail or "")
+
+
+@pytest.mark.parametrize("extra", [{}, {"zz": 1}])
+def test_domain_must_be_a_dict(extra: dict[str, int]) -> None:
+    """Other mappings are rejected, together with any other invalid field."""
+    domain = MappingProxyType({"lb": 0, "ub": 1, **extra})
+    axis = {"name": "x", "type": "continuous", "domain": domain, "size": 1}
+    with pytest.raises(InvalidRhsSpecError) as caught:
+        _normalize_axes([axis])
+    assert (caught.value.detail or "").split("; ") == [
+        "axes[0].domain must be a mapping",
+        "axes[0].size must be >= 2",
+    ]
 
 
 def test_enum_labels_keep_their_established_names() -> None:

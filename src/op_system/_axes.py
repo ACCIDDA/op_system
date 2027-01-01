@@ -75,8 +75,6 @@ def _axis_error_text(error: ValidationError, *, where: str, ax_type: str) -> str
             text = (
                 "must be a non-empty string" if loc == ("name",) else "must be a number"
             )
-        elif item["type"] == "model_type":
-            text = "must be a mapping"
         else:
             text = str(item["msg"]).removeprefix("Value error, ")
         # Rules over several fields carry the field that they are about.
