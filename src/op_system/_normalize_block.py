@@ -348,8 +348,8 @@ def strip_block_axis(rhs: NormalizedRhs, axis_name: str) -> NormalizedRhs:  # ru
     )
 
     new_aliases_ir: dict[str, Any] = {
-        k: _strip_axis_from_ir(v, axis_name, orig_shaped_param_axes)
-        for k, v in rhs.aliases_ir.items()
+        k: _strip_axis_from_ir(rhs.aliases_ir[k], axis_name, orig_shaped_param_axes)
+        for k in rhs.aliases_ir
         if k in alias_keep_cells
     }
     new_aliases_ir_reduce: dict[str, Any] = {
@@ -364,7 +364,7 @@ def strip_block_axis(rhs: NormalizedRhs, axis_name: str) -> NormalizedRhs:  # ru
     #    "I_total__loc_a"), same as aliases_ir.  Keep only first-coord.
     # ------------------------------------------------------------------
     new_aliases: dict[str, str] = {
-        k: v for k, v in rhs.aliases.items() if k in alias_keep_cells
+        k: rhs.aliases[k] for k in rhs.aliases if k in alias_keep_cells
     }
 
     # ------------------------------------------------------------------

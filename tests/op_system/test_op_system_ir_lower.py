@@ -444,7 +444,7 @@ def test_lower_apply_along_with_weights_for_continuous_axis() -> None:
     body = Subscript(
         name="f",
         indices=(
-            AxisIndex(axis="x", kind=AxisKind.FREE),
+            AxisIndex(axis="x", coord="i"),
             AxisIndex(axis="age", kind=AxisKind.FREE),
         ),
     )
@@ -467,7 +467,7 @@ def test_lower_uniform_apply_along_unchanged_when_weights_absent() -> None:
     """Plain ``apply_along`` over a reducible axis still lowers without weights."""
     body = Subscript(
         name="S",
-        indices=(AxisIndex(axis="age", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="age", coord="a"),),
     )
     expr = Reduce(kind="apply_along", bindings=(("age", "a"),), body=body)
     node = lower_to_vector_ast(
@@ -551,7 +551,7 @@ def test_lower_apply_along_with_categorical_filter() -> None:
     """A categorical filter restricts the sum to the listed coords."""
     body = Subscript(
         name="pop",
-        indices=(AxisIndex(axis="vax", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="vax", coord="j"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -577,7 +577,7 @@ def test_lower_apply_along_filter_requires_axis_coords() -> None:
     """Lowering refuses filters when ``axis_coords`` is missing."""
     body = Subscript(
         name="pop",
-        indices=(AxisIndex(axis="vax", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="vax", coord="j"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -599,7 +599,7 @@ def test_lower_apply_along_filter_rejects_unknown_coord() -> None:
     """A filter coord that is not declared on the axis is rejected."""
     body = Subscript(
         name="pop",
-        indices=(AxisIndex(axis="vax", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="vax", coord="j"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -644,7 +644,7 @@ def test_lower_apply_along_kernel_sum_skips_weights_on_continuous_axis() -> None
     """``kernel='sum'`` forces uniform reduction even when weights exist."""
     body = Subscript(
         name="f",
-        indices=(AxisIndex(axis="x", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="x", coord="i"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -670,7 +670,7 @@ def test_lower_apply_along_categorical_filter_with_continuous_weighted_axis() ->
     """Filter on a continuous axis subsets weights as well as body."""
     body = Subscript(
         name="f",
-        indices=(AxisIndex(axis="x", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="x", coord="i"),),
     )
     expr = Reduce(
         kind="integrate_over",
@@ -697,7 +697,7 @@ def test_lower_apply_along_ordinal_range_filter() -> None:
     """Ordinal axis_types maps ``[lo, hi]`` to an inclusive index range."""
     body = Subscript(
         name="pop",
-        indices=(AxisIndex(axis="imm", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="imm", coord="k"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -724,7 +724,7 @@ def test_lower_apply_along_ordinal_range_filter_rejects_non_pair() -> None:
     """An ordinal-axis filter must be exactly ``[lo, hi]``."""
     body = Subscript(
         name="pop",
-        indices=(AxisIndex(axis="imm", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="imm", coord="k"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -748,7 +748,7 @@ def test_lower_apply_along_ordinal_range_filter_rejects_reversed() -> None:
     """An ordinal-axis filter with ``index(lo) > index(hi)`` is rejected."""
     body = Subscript(
         name="pop",
-        indices=(AxisIndex(axis="imm", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="imm", coord="k"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -772,7 +772,7 @@ def test_lower_apply_along_continuous_range_filter_uniform_sum() -> None:
     """Continuous ``[lo, hi]`` filter with kernel='sum' selects coords unweighted."""
     body = Subscript(
         name="f",
-        indices=(AxisIndex(axis="x", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="x", coord="i"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -803,7 +803,7 @@ def test_lower_apply_along_continuous_range_filter_integrate_recomputes_weights(
     """Continuous-axis filter under integrate kernel recomputes trapezoidal weights."""
     body = Subscript(
         name="f",
-        indices=(AxisIndex(axis="x", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="x", coord="i"),),
     )
     # Mirrors test_apply_along_continuous_filter_recomputes_trapezoidal_deltas:
     # declared coords [0.0, 1.0, 3.0, 4.0], filter [1.0, 4.0] -> sub-coords
@@ -834,7 +834,7 @@ def test_lower_apply_along_continuous_range_filter_rejects_non_pair() -> None:
     """A continuous-axis filter must be exactly ``[lo, hi]``."""
     body = Subscript(
         name="f",
-        indices=(AxisIndex(axis="x", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="x", coord="i"),),
     )
     expr = Reduce(
         kind="apply_along",
@@ -860,7 +860,7 @@ def test_lower_apply_along_continuous_range_filter_empty_subinterval_errors() ->
     """A continuous-axis filter that selects no declared coord is rejected."""
     body = Subscript(
         name="f",
-        indices=(AxisIndex(axis="x", kind=AxisKind.FREE),),
+        indices=(AxisIndex(axis="x", coord="i"),),
     )
     expr = Reduce(
         kind="apply_along",

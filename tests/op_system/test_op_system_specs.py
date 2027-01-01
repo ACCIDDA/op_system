@@ -1181,7 +1181,7 @@ def test_transitions_template_endpoint_pinning_expands_correctly() -> None:
     # flow times the endpoint-pinned mask (``imm=X1``). The mask zeros
     # the contribution for cells not on the pinned slab; the IR itself
     # is shared. The Reduce over ``imm`` is pointwise-expanded into a
-    # sum over the imm coords (``waning__imm_X0 * I__imm_X0[age] + ...``).
+    # sum over the imm coords (``waning__imm_X0 * I[age, imm:X0] + ...``).
     for cell in (
         "X__age_u65__imm_X0",
         "X__age_u65__imm_X1",
@@ -1189,8 +1189,8 @@ def test_transitions_template_endpoint_pinning_expands_correctly() -> None:
         "X__age_o65__imm_X1",
     ):
         eq = eqs[cell]
-        assert "waning__imm_X0 * I__imm_X0[age]" in eq
-        assert "waning__imm_X1 * I__imm_X1[age]" in eq
+        assert "waning__imm_X0 * I[age, imm:X0]" in eq
+        assert "waning__imm_X1 * I[age, imm:X1]" in eq
         assert "__op_system_mask__imm__" in eq
 
 

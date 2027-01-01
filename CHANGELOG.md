@@ -9,6 +9,28 @@ loosely follows
 
 ## [Unreleased]
 
+- Fix sums whose body reads the current cell of the summed axis in one reference and
+  the summed cell in another, such as `sum_over(k[age]*I[age:a], age=a)`. The current
+  cell was summed as well, as if it were `k[age:a]`. A body that does not vary along
+  the summed axis, such as `sum_over(g, age=a)`, was counted once instead of once per
+  coordinate. Equations, transition rates, reaction propensities and history operators
+  inside a sum were affected. **Results of such models change.** Sums with both indices
+  in one reference, such as `C[age, age:a]*I[age:a]`, were right (#416).
+- A bare axis inside a sum now has one meaning everywhere: the current cell if the
+  result has this axis, and otherwise the cell of the innermost sum over it. For an
+  equation or alias of a single cell, such as `f[age=old]`, it is the current cell only
+  if the expression also reads the axis outside the sum, or next to the summed index.
+  The variable of a sum can have any name, also that of an axis, of a coordinate or of
+  the variable of another sum around it. The structural identity changes for
+  some models with sums over their own axes, also where the results do not.
+- Fix the normalized text of aliases and transition rates that sum over one of their
+  own axes, and of matrices that two sums select. It used the diagonal of a matrix, the
+  summed cell for the current one, or an undefined name. An index that a sum resolves
+  stays in its place: `I[age, imm:X0]` instead of `I__imm_X0[age]`. Names of
+  cells have the axis order of the declaration, also if the `axes` block has another.
+  Also keep the parentheses in `a - (b + c)` and `a / (b * c)` (#417, #418).
+- Write out the expanded form of an alias cell only when it is read. Normalizing large
+  matrix products needs much less time and memory.
 - Add typed specifications in `op_system.models`. `compile_spec`, `normalize_rhs` and
   `validate_spec` accept an `ExprSpec` or a `TransitionsSpec` as well as a dictionary,
   `parse_spec` checks a dictionary and names every invalid field, `as_mapping` writes

@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, TypeAlias
 from ._ir import (
     Apply,
     AxisIndex,
+    AxisKind,
     Expr,
     HistoryOp,
     Literal,
@@ -99,6 +100,13 @@ def _expand_subscript(
     shaped_params: Mapping[str, tuple[str, ...]],
     axis_positions: Mapping[str, Mapping[str, int]] | None,
 ) -> Expr:
+    if any(idx.kind is AxisKind.COORD for idx in sub.indices):
+        return _fill_indices(
+            sub,
+            assignment=assignment,
+            shaped_params=shaped_params,
+            axis_positions=axis_positions,
+        )
     axes = _expandable_axes(sub.indices)
     if axes is None or not axes:
         return sub
@@ -118,6 +126,42 @@ def _expand_subscript(
 
     rendered = _render_template_name(sub.name, list(axes), assignment)
     return Sym(name=rendered)
+
+
+def _fill_indices(
+    sub: Subscript,
+    *,
+    assignment: Mapping[str, str],
+    shaped_params: Mapping[str, tuple[str, ...]],
+    axis_positions: Mapping[str, Mapping[str, int]] | None,
+) -> Expr:
+    """Fill in the bare indices next to coordinates that a sum resolved.
+
+    Returns:
+        The reference by position, such as ``K[1, 0]`` for ``K[age, age:young]`` and
+        the current cell ``old``, or with the indices that are known so far.
+    """
+    indices = tuple(
+        AxisIndex(idx.axis, assignment[idx.axis], AxisKind.COORD)
+        if idx.coord is None and idx.axis in assignment
+        else idx
+        for idx in sub.indices
+    )
+    axes = tuple(idx.axis for idx in indices)
+    if axis_positions is not None and shaped_params.get(sub.name) == axes:
+        positions = [
+            axis_positions.get(idx.axis, {}).get(idx.coord or "") for idx in indices
+        ]
+        if None not in positions:
+            return Subscript(
+                sub.name, tuple(AxisIndex(axis="", coord=str(p)) for p in positions)
+            )
+    if sub.name not in shaped_params and all(
+        idx.kind is AxisKind.COORD for idx in indices
+    ):
+        assigned = {idx.axis: idx.coord or "" for idx in indices}
+        return Sym(_render_template_name(sub.name, list(axes), assigned))
+    return sub if indices == sub.indices else Subscript(sub.name, indices)
 
 
 def _resolve_axis_positions(
