@@ -369,6 +369,24 @@ def _normalize_common_meta(
     return aliases, state_axes, kernels_meta, operators_meta
 
 
+def _normalize_factorize_axes(raw: object, *, axis_names: Sequence[str]) -> list[str]:
+    """Check that ``factorize_axes`` lists declared axes.
+
+    Returns:
+        The axis names.
+
+    Raises:
+        InvalidRhsSpecError: If ``raw`` is not a list of declared axis names.
+    """
+    names = _ensure_str_list(raw, name="factorize_axes")
+    for name in names:
+        if name not in axis_names:
+            raise InvalidRhsSpecError(
+                detail=f"factorize_axes references unknown axis {name!r}"
+            )
+    return names
+
+
 # ---------------------------------------------------------------------------
 # Public normalization entry points
 # ---------------------------------------------------------------------------
@@ -613,12 +631,10 @@ def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[comp
     meta["time_axis"] = time_axis_name
     meta["time_varying_params"] = tuple(sorted(time_varying_full.items()))
 
-    factorize_axes_raw = spec.get("factorize_axes")
-    if factorize_axes_raw:
-        known_axes = {ax["name"] for ax in axes_meta}
-        meta["factorize_axes"] = [
-            a for a in factorize_axes_raw if isinstance(a, str) and a in known_axes
-        ]
+    if spec.get("factorize_axes"):
+        meta["factorize_axes"] = _normalize_factorize_axes(
+            spec["factorize_axes"], axis_names=[ax["name"] for ax in axes_meta]
+        )
 
     state_set = set(state_expanded)
     shaped_set = set(shaped_params)
@@ -2380,12 +2396,10 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
     meta["time_axis"] = time_axis_name
     meta["time_varying_params"] = tuple(sorted(time_varying_full.items()))
 
-    factorize_axes_raw = spec.get("factorize_axes")
-    if factorize_axes_raw:
-        known_axes = {ax["name"] for ax in axes_meta}
-        meta["factorize_axes"] = [
-            a for a in factorize_axes_raw if isinstance(a, str) and a in known_axes
-        ]
+    if spec.get("factorize_axes"):
+        meta["factorize_axes"] = _normalize_factorize_axes(
+            spec["factorize_axes"], axis_names=[ax["name"] for ax in axes_meta]
+        )
 
     shaped_set = set(shaped_params)
     time_varying_set = set(time_varying_full)

@@ -66,6 +66,7 @@ from op_system.compile import (
 
 if TYPE_CHECKING:
     from op_system._ir import Expr
+    from op_system._normalize_ir import StateTemplate
     from op_system.compile import EvalFn, Float64Array, PytreeEvalFn, StateDict
     from op_system.specs import NormalizedRhs
 else:
@@ -358,7 +359,7 @@ class _CellLifter:
 
     def __init__(
         self,
-        name_to_template: Mapping[str, _BufferTemplate],
+        name_to_template: Mapping[str, _BufferTemplate | StateTemplate],
         *,
         parameter_axes: Mapping[str, tuple[str, ...]],
         axis_coords: Mapping[str, tuple[str, ...]],
