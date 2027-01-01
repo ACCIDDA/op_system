@@ -424,8 +424,8 @@ def _lower_shaped_param_subscript(  # ruff: ignore[too-many-arguments, complex-s
     # Fast path: all indices are literal integer positions (post-expansion
     # form, e.g. ``gamma[0]`` after ``gamma[age]`` was string-expanded).
     # For axes that are in ``target_axes``, emit a full slice (``:``) so
-    # the result vectorizes along that axis and the first-/last-cell AST
-    # equality check in ``_vectorize_template_equations`` passes.  For axes
+    # the result vectorizes along that axis; the caller has checked that
+    # every cell reads its own coordinate there.  For axes
     # NOT in ``target_axes`` (i.e. being unrolled by the caller), emit the
     # literal integer so the access selects the correct element.
     if all(idx.coord is not None and not idx.axis for idx in sub.indices):
