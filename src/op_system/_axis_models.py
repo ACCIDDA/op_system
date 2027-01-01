@@ -45,7 +45,13 @@ def _number(value: object) -> float:
         raise ValueError(msg) from exc
 
 
-def _non_empty_list(value: object) -> object:
+def _bound(value: object) -> object:
+    # Axis metadata, and so the structural identity, keeps the number as written.
+    _number(value)
+    return value
+
+
+def non_empty_list(value: object) -> object:
     if not isinstance(value, (list, tuple)) or not value:
         msg = "must be a non-empty list"
         raise ValueError(msg)
@@ -75,6 +81,7 @@ def _check_measure(measure: object, *, size: int) -> None:
 
 _Label = Annotated[str, BeforeValidator(_label)]
 _Number = Annotated[float, BeforeValidator(_number)]
+_Bound = Annotated[int | float, BeforeValidator(_bound, json_schema_input_type=float)]
 
 
 class _AxisModel(BaseModel):
@@ -100,8 +107,8 @@ class AxisDomain(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    lb: _Number
-    ub: _Number
+    lb: _Bound
+    ub: _Bound
 
 
 class CategoricalAxis(_AxisModel):
@@ -119,7 +126,7 @@ class CategoricalAxis(_AxisModel):
     type: Annotated[Literal["categorical", "ordinal"], BeforeValidator(_lower)] = (
         "categorical"
     )
-    coords: Annotated[tuple[_Label, ...], BeforeValidator(_non_empty_list)]
+    coords: Annotated[tuple[_Label, ...], BeforeValidator(non_empty_list)]
 
     @model_validator(mode="after")
     def _unique(self) -> CategoricalAxis:
@@ -149,7 +156,7 @@ class ContinuousAxis(_AxisModel):
     """
 
     type: Annotated[Literal["continuous"], BeforeValidator(_lower)]
-    coords: Annotated[tuple[_Number, ...], BeforeValidator(_non_empty_list)] | None = (
+    coords: Annotated[tuple[_Number, ...], BeforeValidator(non_empty_list)] | None = (
         None
     )
     domain: Annotated[AxisDomain, mapping_of(AxisDomain)] | None = None

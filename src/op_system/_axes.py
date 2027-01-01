@@ -151,12 +151,13 @@ def _generate_continuous_coords(axis: ContinuousAxis) -> list[float]:
         Grid coordinates from ``domain.lb`` to ``domain.ub``.
     """
     domain = cast("AxisDomain", axis.domain)
+    lb, ub = float(domain.lb), float(domain.ub)
     size = cast("int", axis.size)
     if axis.spacing == "linear":
-        step = (domain.ub - domain.lb) / (size - 1)
-        return [domain.lb + step * i for i in range(size)]
-    ratio = (domain.ub / domain.lb) ** (1.0 / (size - 1))
-    return [domain.lb * (ratio**i) for i in range(size)]
+        step = (ub - lb) / (size - 1)
+        return [lb + step * i for i in range(size)]
+    ratio = (ub / lb) ** (1.0 / (size - 1))
+    return [lb * (ratio**i) for i in range(size)]
 
 
 def _normalize_single_axis(

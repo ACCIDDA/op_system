@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import pickle  # ruff: ignore[suspicious-pickle-import]
 
+import numpy as np
 import pytest
 
 from op_system import BlockAxisInfo, compile_rhs
 from op_system._block_axes import analyze_block_axes
-from op_system._errors import UnsupportedFeatureError
+from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._ir import AxisIndex, Subscript, Sym
 from op_system._normalize_block import _strip_axis_from_ir
 from op_system.specs import normalize_rhs
@@ -569,3 +570,109 @@ def test_block_pytree_eval_fn_pickle_round_trip() -> None:
     r2 = restored.block_pytree_eval_fn(0.0, y_block, beta=0.3, gamma=0.1)
     for base in r1:
         np.testing.assert_array_equal(r1[base], r2[base])
+
+
+# ---------------------------------------------------------------------------
+# Every block has the same equations (#413)
+# ---------------------------------------------------------------------------
+
+
+def _written_out(equation: str, **fields: object) -> dict[str, object]:
+    """Write one equation per cell; ``{s}``, ``{i}`` and ``{k}`` vary by cell.
+
+    Returns:
+        A specification factorized along ``s``.
+    """
+    factors = {"x": 1, "y": 10, "z": 1}
+    return {
+        "kind": "expr",
+        "axes": [
+            {"name": "s", "coords": list(factors)},
+            {"name": "i", "coords": ["p", "q"]},
+        ],
+        "state": ["S[s, i]"],
+        "equations": {
+            f"S__s_{s}__i_{i}": equation.format(s=s, i=i, k=k)
+            for s, k in factors.items()
+            for i in "pq"
+        },
+        "factorize_axes": ["s"],
+    } | fields
+
+
+@pytest.mark.parametrize(
+    ("spec", "message"),
+    [
+        (_written_out("-{k}*S__s_{s}__i_{i}"), "not written the same way"),
+        (_written_out("-S__s_y__i_{i}"), "'S' at a fixed coordinate of axis 's'"),
+        (
+            _written_out(
+                "-f__s_{s}*S__s_{s}__i_{i}",
+                aliases={
+                    f"f[s={s}]": f"{k}*c" for s, k in zip("xyz", "121", strict=True)
+                },
+            ),
+            "not written the same way",
+        ),
+        (
+            _written_out(
+                "-total*S__s_{s}__i_{i}", aliases={"total": "S__s_x__i_p + S__s_y__i_p"}
+            ),
+            "'total' reads 'S' at a fixed coordinate",
+        ),
+        (
+            _written_out("-k[s]*S[s, i]", equations={"S[s, i]": "-f*S[s, i]"})
+            | {"aliases": {"f": "k[s:y]"}},
+            "to literal coord 'y'",
+        ),
+    ],
+)
+def test_blocks_that_differ_or_read_each_other_are_refused(
+    spec: dict[str, object], message: str
+) -> None:
+    """One block function cannot stand for blocks with different equations."""
+    with pytest.raises(UnsupportedFeatureError, match="factorize_axes='s'") as error:
+        compile_rhs(normalize_rhs(spec))
+    assert message in str(error.value)
+    # The same model is fine without the request to factorize.
+    compile_rhs(normalize_rhs(spec | {"factorize_axes": []}))
+
+
+def test_written_out_blocks_match_the_full_function() -> None:
+    """Equal blocks are accepted, and other axes may still differ by cell."""
+    spec = _written_out("")
+    spec["equations"] = {
+        f"S__s_{s}__i_{i}": f"-{factor}*c*S__s_{s}__i_{i} + S__s_{s}__i_p"
+        for s in "xyz"
+        for i, factor in (("p", 1), ("q", 10))
+    }
+    compiled = compile_rhs(normalize_rhs(spec))
+    assert compiled.block_pytree_eval_fn is not None
+    y = np.arange(1.0, 7.0).reshape(3, 2)
+    full = compiled.eval_fn(0.0, y.ravel(), c=2.0)
+    blocks = [compiled.block_pytree_eval_fn(0.0, {"S": row}, c=2.0)["S"] for row in y]
+    np.testing.assert_allclose(np.stack(blocks).ravel(), full)
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        (["locc"], "unknown axis 'locc'"),
+        ("loc", "must be a list"),
+        ("", "must be a list"),
+        ([1], "non-empty"),
+    ],
+)
+def test_factorize_axes_must_list_declared_axes(value: object, message: str) -> None:
+    """A misspelled axis is reported, not ignored."""
+    spec = {
+        "kind": "transitions",
+        "axes": [{"name": "loc", "coords": ["a", "b"]}],
+        "state": ["S[loc]", "R[loc]"],
+        "transitions": [{"from": "S[loc]", "to": "R[loc]", "rate": "g"}],
+        "factorize_axes": value,
+    }
+    with pytest.raises(InvalidRhsSpecError, match=message):
+        normalize_rhs(spec)
+    with pytest.raises(InvalidRhsSpecError, match=message):
+        normalize_rhs(_written_out("-S[s, i]", factorize_axes=value))

@@ -61,6 +61,7 @@ nav:
       - Capabilities and example checks: guides/capabilities.md
       - Array Namespaces: guides/array-namespaces.md
   - Specify dynamics:
+      - Typed Specifications: guides/typed-specifications.md
       - Parameter Declarations: guides/parameter-declarations.md
       - Expression Selectors: guides/expression-selectors.md
       - Named Kernel Products: guides/named-kernel-products.md
@@ -118,6 +119,7 @@ nav:
       - Impulses: api-reference/impulses.md
       - Inventory: api-reference/inventory.md
       - Latex: api-reference/latex.md
+      - Models: api-reference/models.md
       - Numba: api-reference/numba.md
       - Observables: api-reference/observables.md
       - Portable: api-reference/portable.md

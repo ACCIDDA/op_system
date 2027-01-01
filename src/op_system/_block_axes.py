@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from op_system._errors import UnsupportedFeatureError
 from op_system._ir import Apply, Reduce, Subscript, walk
@@ -191,6 +191,70 @@ def _check_expr_separable(
                     )
 
 
+def _check_blocks_alike(rhs: NormalizedRhs, axis_name: str) -> None:
+    """Raise unless every block has the same equations and reads only itself.
+
+    Engines evaluate one compiled block for every coordinate of the axis. Cells are
+    compared after references to a cell's own coordinates are made relative.
+
+    Args:
+        rhs: Normalized RHS with expanded equations and aliases.
+        axis_name: Name of the axis being checked.
+    """
+    # The vectorizer imports the compile module, which imports this one.
+    from op_system._vectorize import _CellLifter  # ruff: ignore[import-outside-top-level]
+
+    templates = (*rhs.state_templates, *rhs.alias_templates)
+    lifter = _CellLifter(
+        {name: tpl for tpl in templates for name in tpl.expanded_names},
+        parameter_axes=dict(rhs.shaped_params),
+        axis_coords={
+            str(axis["name"]): tuple(map(str, axis.get("coords") or ()))
+            for axis in rhs.meta.get("axes") or ()
+        },
+    )
+
+    def refuse(reason: str) -> NoReturn:
+        raise UnsupportedFeatureError(
+            feature=f"factorize_axes={axis_name!r}", detail=reason
+        )
+
+    state_index = {name: i for i, name in enumerate(rhs.state_names)}
+    cells = [
+        (name, rhs.equations_ir_reduce[state_index[name]], tpl, coords)
+        for tpl in rhs.state_templates
+        for name, coords in zip(tpl.expanded_names, tpl.coord_assignments, strict=True)
+    ] + [
+        (name, rhs.aliases_ir_reduce.get(name), tpl, coords)
+        for tpl in rhs.alias_templates
+        for name, coords in zip(tpl.expanded_names, tpl.coord_assignments, strict=True)
+    ]
+    seen: dict[tuple[object, ...], tuple[str, Expr]] = {}
+    for name, expr, tpl, coords in cells:
+        if expr is None:
+            continue
+        lifted = lifter.lift(expr, coords, tpl.axes)
+        for node in walk(lifted):
+            if isinstance(node, Subscript) and any(
+                index.axis == axis_name and index.coord is not None
+                for index in node.indices
+            ):
+                refuse(
+                    f"{name!r} reads {node.name!r} at a fixed coordinate of axis "
+                    f"{axis_name!r}. Each block may only read its own coordinate."
+                )
+        if axis_name not in tpl.axes:
+            continue
+        others = tuple(coords[axis] for axis in tpl.axes if axis != axis_name)
+        first_name, first = seen.setdefault((tpl.base, *others), (name, lifted))
+        if first is not lifted and first != lifted:
+            refuse(
+                f"{first_name!r} and {name!r} are not written the same way. All "
+                f"blocks along axis {axis_name!r} must have the same equations; "
+                "use a parameter with this axis for values that differ."
+            )
+
+
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
@@ -255,6 +319,8 @@ def analyze_block_axes(rhs: NormalizedRhs) -> tuple[BlockAxisInfo, ...]:
       carry the block axis.  All axis-indexed state templates must include
       every declared ``factorize_axis`` so the engine can partition them
       uniformly.
+    - Blocks whose equations differ, or an equation that reads a cell of a fixed
+      block, also when the cells are written out by name.
 
     Args:
         rhs: Normalized RHS produced by
@@ -352,6 +418,9 @@ def analyze_block_axes(rhs: NormalizedRhs) -> tuple[BlockAxisInfo, ...]:
         # --- IR walk: aliases ----------------------------------------------------
         for alias_name, expr in rhs.aliases_ir_reduce.items():
             _check_expr_separable(expr, axis_name, label=f"alias({alias_name})")
+
+        # --- expanded cells ------------------------------------------------------
+        _check_blocks_alike(rhs, axis_name)
 
         # --- state_axis_pos ------------------------------------------------------
         state_axis_pos: dict[str, int] = {

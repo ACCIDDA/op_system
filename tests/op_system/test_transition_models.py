@@ -116,7 +116,7 @@ def test_an_entry_must_be_a_mapping(entry: object) -> None:
 def test_models_and_known_keys_agree(model: type[BaseModel], keys: set[str]) -> None:
     """The unknown-key warning and the models list the same keys."""
     fields = model.model_fields.items()
-    assert {field.alias or name for name, field in fields} == keys
+    assert {field.validation_alias or name for name, field in fields} == keys
 
 
 def test_rules_in_nested_models_report_the_whole_path() -> None:

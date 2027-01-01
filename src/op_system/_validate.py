@@ -22,10 +22,12 @@ from typing import TYPE_CHECKING, Any
 from op_system._errors import UnsupportedFeatureError
 from op_system._gauge_analysis import _gauge_summary
 from op_system._spec_keys import find_unknown_keys
+from op_system.models import as_mapping
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from op_system.models import ExprSpec, TransitionsSpec
     from op_system.specs import NormalizedRhs
 
 _STAGES = ("normalize", "compile", "vectorize")
@@ -186,7 +188,7 @@ def _parameters(rhs: NormalizedRhs) -> dict[str, tuple[str, ...]]:
 
 
 def validate_spec(
-    spec: Mapping[str, Any],
+    spec: Mapping[str, Any] | ExprSpec | TransitionsSpec,
     *,
     detect_gauges: bool = False,
     gauge_fix: Mapping[str, float] | None = None,
@@ -194,7 +196,7 @@ def validate_spec(
     """Validate an op_system specification without raising.
 
     Args:
-        spec: A raw RHS specification mapping.
+        spec: A raw RHS specification mapping, or its typed form.
         detect_gauges: Opt in to conservative structural scaling detection.
         gauge_fix: Optional positive scalar anchors for the reported action.
 
@@ -207,6 +209,7 @@ def validate_spec(
     from op_system._normalize import _normalize_rhs  # ruff: ignore[import-outside-top-level]
 
     stages = dict.fromkeys(_STAGES, "skipped")
+    spec = as_mapping(spec)
     unknown = find_unknown_keys(spec)
     try:
         rhs = _normalize_rhs(spec)
