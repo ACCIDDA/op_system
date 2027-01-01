@@ -9,6 +9,9 @@ loosely follows
 
 ## [Unreleased]
 
+- Reject a routing transition (`axis:alias`) that pins another axis on one side only,
+  such as `S[age:s, loc=a]` to `R[age:t, loc]`. It was accepted and added or removed
+  the flow once per coordinate, so the total was not conserved (#410).
 - Reject a routing transition (`axis:alias`) whose `from` or `to` does not select
   all axes of its state. A target that omitted an axis, such as `P[age:t]` for
   state `P[age, loc]`, was accepted and added the whole flow to every cell of the

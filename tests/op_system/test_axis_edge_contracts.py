@@ -169,3 +169,37 @@ def test_spaces_around_the_colon_of_a_routed_axis(source: str, rate: str) -> Non
     np.testing.assert_allclose(np.sum(results[0]), 0.0, atol=1e-12)
     for result in results[1:]:
         np.testing.assert_array_equal(result, results[0])
+
+
+_PINS = ["loc", "loc=a", "loc=b"]
+
+
+@pytest.mark.parametrize("name", [None, "move"])
+@pytest.mark.parametrize("target", _PINS)
+@pytest.mark.parametrize("source", _PINS)
+@pytest.mark.parametrize("fanout", [False, True])
+def test_routing_conserves_the_total_or_is_rejected(
+    source: str, target: str, name: str | None, *, fanout: bool
+) -> None:
+    """An axis pinned on one side only would repeat or lose part of the flow."""
+    transition: dict[str, object] = {
+        "from": f"C[{source}]" if fanout else f"S[age:s, {source}]",
+        "to": f"P[age:t, {target}]",
+        "rate": "K[age:t]" if fanout else "K[age:s, age:t]",
+    }
+    if name is not None:
+        transition["name"] = name
+    spec: dict[str, object] = {
+        "kind": "transitions",
+        "axes": _TWO_AXES,
+        "state": ["S[age, loc]", "P[age, loc]", "C[loc]"],
+        "transitions": [transition],
+    }
+    if ("=" in source) != ("=" in target):
+        with pytest.raises(InvalidRhsSpecError, match="must pin 'loc' on both"):
+            normalize_rhs(spec)
+        return
+    rates = np.asarray([0.1, 0.2] if fanout else [[0.1, 0.2], [0.3, 0.4]])
+    change = compile_spec(spec).eval_fn(0.0, np.arange(1.0, 11.0), K=rates)
+    assert np.any(change)
+    np.testing.assert_allclose(np.sum(change), 0.0, atol=1e-12)
