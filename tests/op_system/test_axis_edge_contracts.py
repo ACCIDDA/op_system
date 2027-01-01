@@ -121,6 +121,10 @@ def test_invalid_reactant_selector(
             {"from": "S", "rate": "K[age:t]"},
             "transitions[0].from='S' must select axes ('age',) of state 'S'",
         ),
+        (
+            {"from": "P[age:s, loc=c]", "to": "P[age:t, loc=a]"},
+            "transitions[0].from='P[age:s, loc=c]' pins unknown coordinate loc=c",
+        ),
         # Adding the flow to every location would move it more than once.
         (
             {"to": "P[age:t]"},
@@ -143,3 +147,25 @@ def test_invalid_state_in_a_routing_transition(
     }
     with pytest.raises(InvalidRhsSpecError, match=re.escape(detail)):
         normalize_rhs(spec)
+
+
+@pytest.mark.parametrize(
+    ("source", "rate"), [("S[age{}s]", "K[age:s, age:t]"), ("C", "K[age:t]")]
+)
+def test_spaces_around_the_colon_of_a_routed_axis(source: str, rate: str) -> None:
+    """``axis : alias`` means the same as ``axis:alias``."""
+    results = []
+    for colon in (":", " :", ": ", " : "):
+        compiled = compile_spec({
+            "kind": "transitions",
+            "axes": [_TWO_AXES[0]],
+            "state": ["S[age]", "C"],
+            "transitions": [
+                {"from": source.format(colon), "to": f"S[age{colon}t]", "rate": rate}
+            ],
+        })
+        rates = np.asarray([0.1, 0.2] if source == "C" else [[0.1, 0.2], [0.3, 0.4]])
+        results.append(compiled.eval_fn(0.0, np.asarray([2.0, 3.0, 4.0]), K=rates))
+    np.testing.assert_allclose(np.sum(results[0]), 0.0, atol=1e-12)
+    for result in results[1:]:
+        np.testing.assert_array_equal(result, results[0])

@@ -1012,8 +1012,8 @@ def _check_wildcard_axes(
 ) -> None:
     """Reject a selector that names an axis which is not declared.
 
-    ``_routing_parts`` checks routed ``axis:alias`` tokens, and pinned
-    coordinates fail the lookup of the state that they select.
+    ``_routing_parts`` checks routed ``axis:alias`` tokens. An unknown pinned
+    coordinate is found when the selected state is looked up.
 
     Raises:
         InvalidRhsSpecError: If a wildcard axis is not declared.
@@ -1051,22 +1051,34 @@ def _check_reactants(
 
 def _check_routed_state(
     base: str,
-    tokens: Iterable[PinnedToken | WildcardToken],
-    state_axes: Mapping[str, tuple[str, ...]],
+    tokens: Sequence[PinnedToken | WildcardToken],
     *,
+    state_axes: Mapping[str, tuple[str, ...]],
+    axis_lookup: Mapping[str, list[str]],
     where: str,
 ) -> None:
     """Reject a routing selector that does not select a declared state's axes.
 
     Raises:
-        InvalidRhsSpecError: If the state or its set of axes does not match.
+        InvalidRhsSpecError: If the state, its set of axes or a coordinate does not
+            match.
     """
     if base not in state_axes:
         raise InvalidRhsSpecError(detail=f"{where} not in state")
-    if {token.axis.partition(":")[0] for token in tokens} != set(state_axes[base]):
+    # Spaces around the colon of ``axis : alias`` are allowed.
+    axes = {token.axis.partition(":")[0].strip() for token in tokens}
+    if axes != set(state_axes[base]):
         raise InvalidRhsSpecError(
             detail=f"{where} must select axes {state_axes[base]!r} of state {base!r}"
         )
+    for token in tokens:
+        if (
+            isinstance(token, PinnedToken)
+            and token.coord not in axis_lookup[token.axis]
+        ):
+            raise InvalidRhsSpecError(
+                detail=f"{where} pins unknown coordinate {token.axis}={token.coord}"
+            )
 
 
 def _routing_parts(  # ruff: ignore[complex-structure, too-many-branches, too-many-arguments]
@@ -1596,10 +1608,18 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
             )
             if routing is not None:
                 _check_routed_state(
-                    frm_base, frm_tokens, state_axes, where=f"{where}.from={frm_s!r}"
+                    frm_base,
+                    frm_tokens,
+                    state_axes=state_axes,
+                    axis_lookup=ax_lookup_dict,
+                    where=f"{where}.from={frm_s!r}",
                 )
                 _check_routed_state(
-                    to_base, to_tokens, state_axes, where=f"{where}.to={to_s!r}"
+                    to_base,
+                    to_tokens,
+                    state_axes=state_axes,
+                    axis_lookup=ax_lookup_dict,
+                    where=f"{where}.to={to_s!r}",
                 )
                 _synthesize_routing(
                     parts=routing,
