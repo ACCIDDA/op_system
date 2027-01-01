@@ -513,21 +513,24 @@ class _CellLifter:
         if not any(self.names_cells(node) for node in nodes):
             same = all(node is first or node == first for node in nodes)
             return self._lift(first, {}, past=False) if same else None
+        if isinstance(first, HistoryOp):
+            # A signal has no fixed cell on the axes of the equation.
+            lifted = [
+                self._lift(node, at, past=False)
+                for node, at in zip(nodes, own, strict=True)
+            ]
+            return lifted[0] if all(node == lifted[0] for node in lifted) else None
         labels = [self._labels(node) for node in nodes]
         if any(labels):
             return self._lift_reference(nodes, labels, own)
-        if isinstance(first, HistoryOp):
-            lifted = self._lift(first, own[0], past=False)
-            same = all(
-                self._lift(node, at, past=False) == lifted
-                for node, at in zip(nodes[1:], own[1:], strict=True)
-            )
-            return lifted if same else None
-        if not isinstance(first, Apply):
-            return None
         calls = [node for node in nodes if isinstance(node, Apply)]
-        if len(calls) < len(nodes) or any(
-            (call.op, len(call.args)) != (first.op, len(first.args)) for call in calls
+        if (
+            not isinstance(first, Apply)
+            or len(calls) < len(nodes)
+            or any(
+                (call.op, len(call.args)) != (first.op, len(first.args))
+                for call in calls
+            )
         ):
             return None
         args = []

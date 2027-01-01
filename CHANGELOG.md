@@ -15,9 +15,10 @@ loosely follows
   with a matrix diagonal `K[a:v, a:v]`, the derivative was wrong without an error.
   **Results of such models change**, and the written equations and structural identity of
   models with such aliases (#439).
-- Refuse an alias with a matrix diagonal such as `K[a:v, a:v]` if a history signal in it
-  would be recorded for the wrong cells, because it reads a fixed cell of the alias's own
-  axis. The result was wrong without an error (#437).
+- Fix a sum of a history signal and a matrix diagonal in an alias, such as
+  `sum_over(convolve_history(M[a, s:x], ...) * K[a, a], a=a)`. Every term read the signal
+  of the current cell, without an error. Each term now has its own signal. **Results of
+  such models change** (#437).
 - Compile more aliases and equations that read fixed cells next to the current one.
 - Fix the derivative of a model in which two equations over the same axes contain the same
   expression and one of them reads it inside a sum, such as `b[a]*S[a]` in
