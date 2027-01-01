@@ -125,6 +125,10 @@ def test_invalid_reactant_selector(
             {"from": "P[age:s, loc=c]", "to": "P[age:t, loc=a]"},
             "transitions[0].from='P[age:s, loc=c]' pins unknown coordinate loc=c",
         ),
+        (
+            {"from": "S[zz=a, age:s]", "to": "S[zz=a, age:t]"},
+            "transitions[0].from='S[zz=a, age:s]' must select axes ('age',)",
+        ),
         # Adding the flow to every location would move it more than once.
         (
             {"to": "P[age:t]"},

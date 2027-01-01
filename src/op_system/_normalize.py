@@ -1170,7 +1170,8 @@ def _routing_parts(  # ruff: ignore[complex-structure, too-many-branches, too-ma
         {
             token.axis
             for token in tokens
-            if isinstance(token, PinnedToken) and len(axis_lookup[token.axis]) > 1
+            if isinstance(token, PinnedToken)
+            and len(axis_lookup.get(token.axis, ())) > 1
         }
         for tokens in (frm_tokens, to_tokens)
     ]
