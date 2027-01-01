@@ -24,6 +24,7 @@ from ._ir import (
     walk,
 )
 from ._normalize_ir import _resolve_time_axis_name
+from ._reduced_axes import bind_reduced_axes, transition_axes
 from ._templates import PinnedToken, WildcardToken, parse_selector
 
 
@@ -140,9 +141,13 @@ def _lower_transition(
     # than maintaining a second selector/alias contract.
     from ._normalize import _routing_parts  # ruff: ignore[import-outside-top-level]
 
-    expression = parse_expr_to_ir(transition["rate"], lower_helpers=True)
     _, from_tokens = parse_selector(transition.get("from", ""))
     _, to_tokens = parse_selector(transition.get("to", ""))
+    expression = bind_reduced_axes(
+        parse_expr_to_ir(transition["rate"], lower_helpers=True),
+        result_axes=transition_axes(from_tokens, to_tokens, transition.get("name")),
+        cell_axes=axes,
+    )
     routing = _routing_parts(
         frm_tokens=from_tokens,
         to_tokens=to_tokens,

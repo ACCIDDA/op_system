@@ -27,6 +27,7 @@ from op_system._ir import (
     Literal as LiteralExpr,
 )
 from op_system._ir_lower import UnsupportedIRLoweringError, lower_to_vector_ast
+from op_system._reduced_axes import bind_reduced_axes
 from op_system._scientific_meta import AxisMeasure, StateDeclaration, _axis_declarations
 
 if TYPE_CHECKING:
@@ -471,7 +472,11 @@ def _normalize_observables(
                 detail=f"observable {name!r} references an unknown axis"
             )
         expression = _pin_coordinates(
-            parse_expr_to_ir(definition.expression, lower_helpers=True), rhs
+            bind_reduced_axes(
+                parse_expr_to_ir(definition.expression, lower_helpers=True),
+                result_axes=targets,
+            ),
+            rhs,
         )
         states, parameters, time = _expression_dependencies(
             expression, rhs=rhs, targets=targets, observable_names=set(value)

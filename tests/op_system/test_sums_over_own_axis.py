@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import copy
 from itertools import product
 from typing import Any
 
 import numpy as np
 import pytest
 
-from op_system import compile_spec, normalize_rhs
+from op_system import compile_rhs, compile_spec, normalize_rhs
 from op_system._ir import parse_expr_to_ir, unparse_ir
+from op_system._normalize_ir import _LazyAliases
 
 COORDS = {"s": ("x", "y", "z"), "i": ("p", "q")}
 S = np.array([2.0, 3.0, 5.0])
@@ -66,13 +68,133 @@ def test_sum_reads_the_current_cell(text: str, *, through_alias: bool) -> None:
     result = np.asarray(compile_spec(spec).eval_fn(0.0, y, **parameters))
     np.testing.assert_allclose(result[:3], expected)
 
-    if "w[s:u,s:v]" in text:
-        return  # The text names a cell of a matrix that two sums select (#418).
     rhs = normalize_rhs(spec)
     names = dict(zip(rhs.state_names, y, strict=True)) | parameters
     names |= {f"k__s_{c}": value for c, value in zip(COORDS["s"], K, strict=True)}
     written = [eval(rhs.equations[s], {}, names) for s in N]  # ruff: ignore[suspicious-eval-usage] - our own text
     np.testing.assert_allclose(written, expected)
+
+
+# Sums over an axis ``i`` that the result ``S[s]`` does not have.
+OTHER_AXIS: dict[str, Any] = {
+    "sum_over(X[s, i], i=j)": lambda s: X[s].sum(),
+    "sum_over(X[s, i]*sum_over(X[s, i], i=j), i=v)": lambda s: X[s].sum() ** 2,
+    "sum_over(X[s, i:v]*sum_over(X[s, i], i=i), i=v)": lambda s: X[s].sum() ** 2,
+    "sum_over(sum_over(X[s, i:v]*X[s, i], i=i), i=v)": lambda s: X[s].sum() ** 2,
+    "sum_over(S[s]*X[s:u, i], s=u, i=j)": lambda s: S[s] * X.sum(),
+}
+
+
+@pytest.mark.parametrize("kind", ["expr", "alias", "transitions"])
+@pytest.mark.parametrize("text", OTHER_AXIS)
+def test_bare_axis_outside_the_result_is_summed(text: str, kind: str) -> None:
+    """The innermost sum over the axis reads it, and a flow is added once."""
+    if kind == "transitions":
+        blocks: dict[str, Any] = {
+            "transitions": [{"from": "S[s]", "to": "D", "rate": text}]
+        }
+        expected = [-OTHER_AXIS[text](s) * S[s] for s in N]
+    else:
+        alias = kind == "alias"
+        blocks = {
+            "aliases": {"f[s]": text} if alias else {},
+            "equations": {"S[s]": "f[s]" if alias else text, "X[s, i]": "0", "D": "0"},
+        }
+        expected = [OTHER_AXIS[text](s) for s in N]
+    spec = _spec(kind="transitions" if kind == "transitions" else "expr", **blocks)
+    result = compile_spec(spec).eval_fn(0.0, np.concatenate([S, X.ravel(), [0.0]]))
+    np.testing.assert_allclose(np.asarray(result)[:3], expected)
+
+
+@pytest.mark.parametrize(
+    ("source", "target", "rate", "expected"),
+    [
+        ("S[s=x]", "S[s=y]", "sum_over(S[s], s=u)", [-20.0, 20.0, 0.0]),
+        ("D", "S[s=y]", "sum_over(S[s], s=u)", [0.0, 70.0, 0.0]),
+        ("S[s=x]", "S[s]", "sum_over(S[s:u]*S[s], s=u)", [-160.0, 60.0, 100.0]),
+    ],
+)
+def test_sums_in_pinned_flows(
+    source: str, target: str, rate: str, expected: list[float]
+) -> None:
+    """An axis pinned on both sides has no current cell, and a wildcard has one."""
+    spec = _spec(
+        kind="transitions",
+        transitions=[{"from": source, "to": target, "rate": rate}],
+    )
+    y = np.concatenate([S, X.ravel(), [7.0]])
+    result = np.asarray(compile_spec(spec).eval_fn(0.0, y))
+    np.testing.assert_allclose(result[:3], expected)
+
+
+def test_equation_and_alias_of_one_cell() -> None:
+    """A bare axis is summed there, unless the expression needs the current cell."""
+    spec: dict[str, Any] = {
+        "kind": "expr",
+        "axes": [{"name": "s", "coords": ["x", "y"]}],
+        "state": ["S[s]"],
+        "aliases": {"f[s=y]": "sum_over(S[s], s=u)"},
+        "equations": {
+            "S__s_x": "sum_over(w[s, s:u]*S[s:u], s=u)",
+            "S__s_y": "f__s_y",
+        },
+    }
+    texts = normalize_rhs(spec).equations
+    assert list(texts) == ["w[0, 0] * S__s_x + w[0, 1] * S__s_y", "S__s_x + S__s_y"]
+
+
+class _Doubled:
+    """History provider whose convolution is twice the signal."""
+
+    def query(self, signal_id: int, body: object, **options: object) -> object:
+        del self, signal_id, options
+        return 2.0 * np.asarray(body)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("sum_over(convolve_history(S[s], kernel=h, window=3)*S[s:u], s=u)", 20 * S),
+        ("convolve_history(sum_over(S[s]*S[s:u], s=u), kernel=h, window=3)", 20 * S),
+    ],
+)
+def test_history_inside_and_around_a_sum(text: str, expected: Any) -> None:  # ruff: ignore[any-type]
+    """The body of a history operator can read the current cell too."""
+    spec = _spec(kind="expr", equations={"S[s]": text, "X[s, i]": "0", "D": "0"})
+    state = {"S": S, "X": X, "D": np.array(0.0)}
+    compiled = compile_spec(spec)
+    assert compiled.history_eval_fn is not None
+    result = compiled.history_eval_fn(0.0, state, history_provider=_Doubled())
+    np.testing.assert_allclose(result["S"], expected)
+
+
+def test_text_of_a_rate_keeps_the_current_cell() -> None:
+    """The flow is written for the template, with the summed cells resolved."""
+    spec = _spec(
+        kind="transitions",
+        transitions=[
+            {"from": "S[s]", "to": "D", "rate": "sum_over(w[s, s:u]*k[s], s=u)"}
+        ],
+    )
+    terms = " + ".join(f"w[s, s:{u}] * k[s]" for u in COORDS["s"])
+    assert normalize_rhs(spec).equations[0] == f"-(({terms}) * S[s])"
+
+
+def test_alias_cells_are_built_when_read() -> None:
+    """Writing out every cell of a matrix product costs more than the rest."""
+    spec = _spec(
+        kind="expr",
+        aliases={"f[s]": "sum_over(w[s, s:u]*S[s:u], s=u)", "g[s]": "2*f[s]"},
+        equations={"S[s]": "g[s]", "X[s, i]": "0", "D": "0"},
+    )
+    aliases = normalize_rhs(spec).aliases_ir
+    assert isinstance(aliases, _LazyAliases)
+    assert aliases.acyclic
+    compile_rhs(normalize_rhs(spec))
+    assert list(aliases) == [f"{name}__s_{c}" for name in "fg" for c in COORDS["s"]]
+    text = unparse_ir(aliases["g__s_y"])
+    assert text == "2 * (w[1, 0] * S__s_x + w[1, 1] * S__s_y + w[1, 2] * S__s_z)"
+    assert copy.deepcopy(aliases) == dict(aliases)
 
 
 @pytest.mark.parametrize("through_alias", [False, True])

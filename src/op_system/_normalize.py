@@ -116,6 +116,7 @@ from op_system._reactions import (
     offdiag_constant_name,
     routing_offdiag_axis,
 )
+from op_system._reduced_axes import bind_reduced_axes, transition_axes
 from op_system._scientific_meta import _state_declaration_metadata
 from op_system._sparse_routing import _lower_sparse_routing
 from op_system._spec_keys import warn_unknown_keys
@@ -970,14 +971,14 @@ def _synthesize_template_uniform(  # ruff: ignore[too-many-arguments]
         synth_to,
         axes=list(axes),
         shaped_params=shaped,
-        lhs_assignment={},
+        open_axes=ax_lookup_dict,
         axis_coords=ax_lookup_dict,
     )
     synth_neg_full = expand_reduce_pointwise(
         synth_neg,
         axes=list(axes),
         shaped_params=shaped,
-        lhs_assignment={},
+        open_axes=ax_lookup_dict,
         axis_coords=ax_lookup_dict,
     )
     for to_name in to_names_for_synthesis:
@@ -1372,14 +1373,14 @@ def _synthesize_routing(  # ruff: ignore[too-many-arguments, complex-structure]
         inflow,
         axes=list(axes),
         shaped_params=shaped,
-        lhs_assignment={},
+        open_axes=ax_lookup_dict,
         axis_coords=ax_lookup_dict,
     )
     outflow_full = expand_reduce_pointwise(
         outflow,
         axes=list(axes),
         shaped_params=shaped,
-        lhs_assignment={},
+        open_axes=ax_lookup_dict,
         axis_coords=ax_lookup_dict,
     )
 
@@ -1583,13 +1584,18 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 axis_lookup=ax_lookup_dict,
             )
 
+            ir_rate_raw = bind_reduced_axes(
+                parse_expr_to_ir(rate_s, lower_helpers=True),
+                result_axes=transition_axes(frm_tokens, to_tokens, name_s),
+                cell_axes=ax_lookup_dict,
+            )
             shift = tr_valid.get(COORD_SHIFT_KEY)
             if isinstance(shift, _AxisShift):
                 _synthesize_coord_shift(
                     shift=shift,
                     base=frm_base,
                     tokens=frm_tokens,
-                    ir_rate=parse_expr_to_ir(rate_s, lower_helpers=True),
+                    ir_rate=ir_rate_raw,
                     masks=masks,
                     axes=axes,
                     shaped=shaped,
@@ -1619,7 +1625,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 frm_tokens=frm_tokens,
                 to_tokens=to_tokens,
                 source_only=source_only,
-                ir_rate_raw=parse_expr_to_ir(rate_s, lower_helpers=True),
+                ir_rate_raw=ir_rate_raw,
                 axis_lookup=ax_lookup_dict,
                 where=where,
             )
@@ -1642,7 +1648,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                     parts=routing,
                     frm_base=frm_base,
                     to_base=to_base,
-                    ir_rate_raw=parse_expr_to_ir(rate_s, lower_helpers=True),
+                    ir_rate_raw=ir_rate_raw,
                     masks=masks,
                     axes=axes,
                     shaped=shaped,
@@ -1680,7 +1686,6 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
             # A reduction binding is local to the rate, not an additional
             # transition wildcard. Otherwise a pinned birth destination
             # receives the same reduced flux once per bound coordinate.
-            ir_rate_raw = parse_expr_to_ir(rate_s, lower_helpers=True)
             expr_phs = _extract_placeholders_from_expr(
                 rate_s, shaped_param_names=skip_shaped
             ) & _free_axes_in(ir_rate_raw, shaped={}, memo={})
@@ -1806,7 +1811,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                     tpl_ir_rate_reduce,
                     axes=list(axes),
                     shaped_params=shaped,
-                    lhs_assignment={},
+                    open_axes=ax_lookup_dict,
                     axis_coords=ax_lookup_dict,
                 )
                 # ``from`` reference as a template-form Subscript over the

@@ -16,6 +16,7 @@ from ._ir import (
     unparse_ir,
 )
 from ._ir_templates import _free_axes_in
+from ._reduced_axes import bind_reduced_axes, transition_axes
 from ._templates import PinnedToken, parse_selector
 
 if TYPE_CHECKING:
@@ -123,16 +124,18 @@ def _routing(  # ruff: ignore[too-many-locals]
     rate = entry.get("rate")
     if not isinstance(rate, str):
         _invalid()
-    if axis in _free_axes_in(
-        parse_expr_to_ir(rate, lower_helpers=True), shaped={}, memo={}
-    ):
+    _, source_tokens = parse_selector(str(entry.get("from")))
+    _, target_tokens = parse_selector(str(entry.get("to")))
+    bound_rate = bind_reduced_axes(
+        parse_expr_to_ir(rate, lower_helpers=True),
+        result_axes=transition_axes(source_tokens, target_tokens, entry.get("name")),
+    )
+    if axis in _free_axes_in(bound_rate, shaped={}, memo={}):
         msg = (
             "Bare routed-axis rates lack a common flow contract; "
             "use explicit source/target aliases"
         )
         raise UnsupportedFeatureError(feature="transition_diagram", detail=msg)
-    _, source_tokens = parse_selector(str(entry.get("from")))
-    _, target_tokens = parse_selector(str(entry.get("to")))
     source_routed = [
         token.axis.split(":", 1) for token in source_tokens if ":" in token.axis
     ]

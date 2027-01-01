@@ -1,0 +1,177 @@
+"""op_system._reduced_axes.
+
+Write out which index of a sum is the summed one.
+
+Inside ``sum_over(..., age=a)``, ``I[age:a]`` is the summed cell. A bare ``I[age]`` is
+the current cell of the result if the result has the axis ``age``, and the summed cell
+if it does not. Only the place where an expression is declared knows the axes of its
+result, so that place calls :func:`bind_reduced_axes`. Afterwards a bare axis is always
+the current cell, except for a sum that uses the axis name as its variable
+(``age=age``).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
+
+from op_system._ir import (
+    Apply,
+    AxisIndex,
+    Expr,
+    HistoryOp,
+    Reduce,
+    Subscript,
+    Sym,
+    walk,
+)
+from op_system._templates import WildcardToken, _extract_placeholders_from_expr
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterable, Iterator, Mapping
+
+    from op_system._templates import PinnedToken
+
+
+def bind_reduced_axes(
+    expr: Expr, *, result_axes: Collection[str], cell_axes: Collection[str] = ()
+) -> Expr:
+    """Write bare indices that stand for the summed cell with their variable.
+
+    Args:
+        expr: Parsed expression with its sums.
+        result_axes: Axes of the result: a bare one is the current cell.
+        cell_axes: Axes that have a current cell although the result does not name
+            them, such as ``age`` for an equation of the single cell ``S[age=old]``.
+            These are the current cell only if the expression needs one: if it also
+            reads the bare axis outside the sums over it, or next to the summed index
+            of the same axis, as in ``K[age, age:a]``.
+
+    Returns:
+        The expression with ``U[i]`` written as ``U[i:v]`` in ``sum_over(U[i], i=v)``
+        for a result without the axis ``i``, or ``expr`` itself without such an index.
+
+    Examples:
+        >>> from op_system._ir import parse_expr_to_ir, unparse_ir
+        >>> ir = parse_expr_to_ir("sum_over(T[s]*U[i], i=v)", lower_helpers=True)
+        >>> unparse_ir(bind_reduced_axes(ir, result_axes=["s"]))
+        'sum_over(T[s] * U[i:v], i=v)'
+    """
+    if not any(isinstance(node, Reduce) for node in walk(expr)):
+        return expr
+    needed = set(_cell_axes_needed(expr, _Scope({}, {}))) & set(cell_axes)
+    return _bind(expr, _Scope({}, {}), frozenset(result_axes) | needed)
+
+
+@dataclass(frozen=True, slots=True)
+class _Scope:
+    """The sums around an expression."""
+
+    variables: Mapping[str, str]
+    """Variable of the innermost sum over each axis."""
+    names: Mapping[str, str]
+    """New name of each variable in scope, by its written name."""
+
+    def enter(self, node: Reduce) -> _Scope:
+        """Return the scope inside ``node``.
+
+        A variable that has the name of its axis is renamed if another sum over this
+        axis is around it or inside it, because ``U[i]`` would be ambiguous.
+        """
+        new = {}
+        for axis, var in node.bindings:
+            nested = axis in self.variables or any(
+                isinstance(inner, Reduce)
+                and any(axis == other for other, _ in inner.bindings)
+                for inner in walk(node.body)
+            )
+            new[var] = (
+                f"{axis}_sum{len(self.variables) + 1}"
+                if var == axis and nested
+                else var
+            )
+        own = {axis: new[var] for axis, var in node.bindings}
+        return _Scope({**self.variables, **own}, {**self.names, **new})
+
+
+def _cell_axes_needed(expr: Expr, scope: _Scope) -> Iterator[str]:
+    """Yield the axes that ``expr`` reads at a current cell in any case."""
+    if isinstance(expr, Subscript):
+        bare = {idx.axis for idx in expr.indices if idx.coord is None}
+        summed = {idx.axis for idx in expr.indices if idx.coord in scope.names}
+        yield from (
+            axis
+            for axis in bare - set(scope.names)
+            if axis in summed or axis not in scope.variables
+        )
+    elif isinstance(expr, Apply):
+        for arg in expr.args:
+            yield from _cell_axes_needed(arg, scope)
+    elif isinstance(expr, HistoryOp):
+        yield from _cell_axes_needed(expr.body, scope)
+    elif isinstance(expr, Reduce):
+        yield from _cell_axes_needed(expr.body, scope.enter(expr))
+
+
+def _bind(  # ruff: ignore[too-many-return-statements]
+    expr: Expr, scope: _Scope, free: frozenset[str]
+) -> Expr:
+    if isinstance(expr, Sym):
+        name = scope.names.get(expr.name, expr.name)
+        return expr if name == expr.name else Sym(name)
+    if isinstance(expr, Subscript):
+        indices = tuple(_bind_index(idx, scope, free) for idx in expr.indices)
+        return expr if indices == expr.indices else replace(expr, indices=indices)
+    if isinstance(expr, Apply):
+        args = tuple(_bind(arg, scope, free) for arg in expr.args)
+        same = all(new is old for new, old in zip(args, expr.args, strict=True))
+        return expr if same else replace(expr, args=args)
+    if isinstance(expr, HistoryOp):
+        body = _bind(expr.body, scope, free)
+        return expr if body is expr.body else replace(expr, body=body)
+    if isinstance(expr, Reduce):
+        inner = scope.enter(expr)
+        bindings = tuple((axis, inner.names[var]) for axis, var in expr.bindings)
+        body = _bind(expr.body, inner, free)
+        if body is expr.body and bindings == expr.bindings:
+            return expr
+        return replace(expr, bindings=bindings, body=body)
+    return expr
+
+
+def _bind_index(idx: AxisIndex, scope: _Scope, free: frozenset[str]) -> AxisIndex:
+    if idx.coord is not None:
+        name = scope.names.get(idx.coord, idx.coord)
+        return idx if name == idx.coord else replace(idx, coord=name)
+    if idx.axis in scope.names:
+        # A variable used as a label, as in ``sum_over(I[a], age=a)``.
+        name = scope.names[idx.axis]
+        return idx if name == idx.axis else AxisIndex(axis=idx.axis, coord=name)
+    if idx.axis in free or idx.axis not in scope.variables:
+        return idx
+    return AxisIndex(axis=idx.axis, coord=scope.variables[idx.axis])
+
+
+def transition_axes(
+    source: Iterable[PinnedToken | WildcardToken],
+    target: Iterable[PinnedToken | WildcardToken],
+    name: object,
+) -> set[str]:
+    """Find the axes that a transition runs over, whatever its rate reads.
+
+    Args:
+        source: Selector tokens of the source state.
+        target: Selector tokens of the target state.
+        name: Name of the transition, which may be a template.
+
+    Returns:
+        Axis names, without the alias of a routed axis such as ``imm:i``.
+    """
+    axes = {
+        token.axis.partition(":")[0].strip()
+        for token in (*source, *target)
+        if isinstance(token, WildcardToken)
+    }
+    if isinstance(name, str):
+        axes |= _extract_placeholders_from_expr(name)
+    return axes

@@ -13,12 +13,20 @@ loosely follows
   the summed cell in another, such as `sum_over(k[age]*I[age:a], age=a)`. The current
   cell was summed as well, as if it were `k[age:a]`. A body that does not vary along
   the summed axis, such as `sum_over(g, age=a)`, was counted once instead of once per
-  coordinate. Equations, transition rates and reaction propensities were affected.
-  **Results of such models change.** Sums with both indices in one reference, such as
-  `C[age, age:a]*I[age:a]`, were right (#416).
-- Fix the normalized text of templated aliases that sum over one of their own axes. It
-  used the diagonal of a matrix, or the summed cell for the current one. Also keep the
-  parentheses in `a - (b + c)` and `a / (b * c)` (#417).
+  coordinate. Equations, transition rates, reaction propensities and history operators
+  inside a sum were affected. **Results of such models change.** Sums with both indices
+  in one reference, such as `C[age, age:a]*I[age:a]`, were right (#416).
+- A bare axis inside a sum now has one meaning everywhere: the current cell if the
+  result has this axis, and otherwise the cell of the innermost sum over it. For an
+  equation or alias of a single cell, such as `f[age=old]`, it is the current cell only
+  if the expression also reads the axis outside the sum, or next to the summed index.
+- Fix the normalized text of aliases and transition rates that sum over one of their
+  own axes, and of matrices that two sums select. It used the diagonal of a matrix, the
+  summed cell for the current one, or an undefined name. An index that a sum resolves
+  stays in its place: `I[age, imm:X0]` instead of `I__imm_X0[age]`. Also keep the
+  parentheses in `a - (b + c)` and `a / (b * c)` (#417, #418).
+- Write out the expanded form of an alias cell only when it is read. Normalizing large
+  matrix products needs much less time and memory.
 - Fix normalized equations that kept a reference to an alias in some cells, at random.
   Cells with a reduction and an alias could be affected, and normalizing the same model
   again could give different text. A cache looked up an expression by the memory

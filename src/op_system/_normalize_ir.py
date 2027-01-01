@@ -10,28 +10,19 @@ from __future__ import annotations
 
 import contextlib
 import sys
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
+from graphlib import CycleError, TopologicalSorter
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     import re
-    from collections.abc import Iterable
+    from collections.abc import Collection, Iterable
 
 from op_system._axes import _normalize_bracket_key
 from op_system._errors import InvalidExpressionError, InvalidRhsSpecError
-from op_system._ir import (
-    Apply,
-    Expr,
-    HistoryOp,
-    Reduce,
-    Subscript,
-    Sym,
-    free_symbols,
-    parse_expr_to_ir,
-    unparse_ir,
-    walk,
-)
+from op_system._ir import Expr, Sym, free_symbols, parse_expr_to_ir, unparse_ir, walk
 from op_system._ir_templates import (
     _detect_alias_cycle,
     _ExpandResultMemo,
@@ -39,6 +30,7 @@ from op_system._ir_templates import (
     expand_inline_templates,
     inline_aliases,
 )
+from op_system._reduced_axes import bind_reduced_axes
 from op_system._templates import (
     _INLINE_TEMPLATE_RE,
     PinnedToken,
@@ -649,38 +641,10 @@ def _collect_template_refs(
             stack.append(cur.body)
 
 
-def _axes_read_and_reduced(expr: Expr, axes: frozenset[str]) -> frozenset[str]:
-    """Find the axes that a sum runs over while its body reads the current cell.
-
-    Such a sum differs between the cells of these axes, as in
-    ``sum_over(w[age, age:a]*I[age:a], age=a)`` for an alias ``f[age]``.
-
-    Args:
-        expr: Expression of a templated alias.
-        axes: Axes of the alias.
-
-    Returns:
-        These axes, with the other axes of the references that read them.
-    """
-    found: set[str] = set()
-
-    def visit(node: Expr, reduced: frozenset[str]) -> None:
-        if isinstance(node, Subscript):
-            bare = {idx.axis for idx in node.indices if idx.coord is None}
-            if bare & reduced:
-                found.update(bare & axes)
-        elif isinstance(node, Apply):
-            for arg in node.args:
-                visit(arg, reduced)
-        elif isinstance(node, HistoryOp):
-            visit(node.body, reduced)
-        elif isinstance(node, Reduce):
-            own = {axis for axis, var in node.bindings if axis != var}
-            hidden = {var for _, var in node.bindings}
-            visit(node.body, (reduced | (own & axes)) - hidden)
-
-    visit(expr, frozenset())
-    return frozenset(found)
+def _wildcard_axes(selector: str) -> list[str]:
+    """Return the axes that a declared name such as ``S[age, loc=a]`` runs over."""
+    _, tokens = parse_selector(selector)
+    return [token.axis for token in tokens if isinstance(token, WildcardToken)]
 
 
 def _parse_alias_body(  # ruff: ignore[too-many-arguments]
@@ -692,7 +656,7 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
     ax_lookup: Mapping[str, list[str]],
     alias_template_map: Mapping[str, Sequence[tuple[str, Mapping[str, str]]]],
     reduce_parsed: dict[str, Expr],
-    full_parsed: dict[str, Expr],
+    full_parsed: dict[str, Callable[[], Expr]],
     template_refs: dict[str, set[str]] | None = None,
     alias_stems: frozenset[str] | None = None,
 ) -> None:
@@ -720,39 +684,41 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
         raise InvalidRhsSpecError(
             detail=f"aliases[{raw_name!r}] has invalid expression: {exc}"
         ) from exc
+    cells = alias_template_map.get(canonical_name, ())
+    cell_axes = frozenset(axis for _, assignment in cells for axis in assignment)
+    ir_raw = bind_reduced_axes(
+        ir_raw, result_axes=_wildcard_axes(canonical_name), cell_axes=cell_axes
+    )
 
     if template_refs is not None and alias_stems is not None:
         refs: set[str] = set()
         _collect_template_refs(ir_raw, refs, alias_stems)
-        refs.discard(_alias_stem(canonical_name))
         template_refs[canonical_name] = refs
 
     if canonical_name not in alias_template_map:
         reduce_parsed[raw_name] = ir_raw
-        full_parsed[raw_name] = expand_reduce_pointwise(
-            ir_raw,
-            axes=list(axes),
-            shaped_params=shaped,
-            lhs_assignment={},
-            axis_coords=ax_lookup,
+        scalar = expand_reduce_pointwise(
+            ir_raw, axes=list(axes), shaped_params=shaped, axis_coords=ax_lookup
         )
+        full_parsed[raw_name] = lambda: scalar
         return
 
-    # Build the Reduce-expanded body once per coordinate of the axes that a sum
-    # both runs over and reads at the current cell, which is usually once in
-    # all. The only unresolved positions are then the other LHS free-axis
-    # ``AxisIndex(coord=None)`` slots. The per-coord pin step below
+    # Build the Reduce-expanded body ONCE. Its only unresolved positions are the
+    # LHS free-axis ``AxisIndex(coord=None)`` slots, also those next to a reduced
+    # index, as in ``K[age, age:a0]``. The per-coord pin step below
     # collapses those slots via a cheap walk through
     # :func:`expand_inline_templates`, replacing the previous
     # O(coords * reduce-enumeration) cost with
     # O(reduce-enumeration + coords * pin). For the COVID19_USA
     # continuum (21 age coords * a 6500-node alias body) this is the
     # dominant build cost (issue #145).
-    cells = alias_template_map[canonical_name]
-    own_axes = _axes_read_and_reduced(
-        ir_raw, frozenset(axis for _, assignment in cells for axis in assignment)
+    ir_full_root = expand_reduce_pointwise(
+        ir_raw,
+        axes=list(axes),
+        shaped_params=shaped,
+        open_axes=cell_axes,
+        axis_coords=ax_lookup,
     )
-    full_roots: dict[tuple[tuple[str, str], ...], Expr] = {}
     # Shared per-subtree free-axes caches: each per-coord pin call would
     # otherwise re-walk the full body even though most subtrees never
     # reference the pinning axis. The memo lets
@@ -775,15 +741,6 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
     fa_full_result_memo: _ExpandResultMemo = {}
     ax_positions = _build_axis_positions(ax_lookup)
     for expanded_name, assignment in cells:
-        own = tuple((a, c) for a, c in assignment.items() if a in own_axes)
-        if own not in full_roots:
-            full_roots[own] = expand_reduce_pointwise(
-                ir_raw,
-                axes=list(axes),
-                shaped_params=shaped,
-                lhs_assignment=dict(own),
-                axis_coords=ax_lookup,
-            )
         reduce_parsed[expanded_name] = expand_inline_templates(
             ir_raw,
             assignment=assignment,
@@ -792,8 +749,11 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
             _free_axes_memo=fa_raw_memo,
             _expand_result_memo=fa_raw_result_memo,
         )
-        full_parsed[expanded_name] = expand_inline_templates(
-            full_roots[own],
+        # Spelling out every cell can cost far more than the rest of
+        # normalization, and the vectorized path reads none of them.
+        full_parsed[expanded_name] = partial(
+            expand_inline_templates,
+            ir_full_root,
             assignment=assignment,
             shaped_params=shaped,
             axis_positions=ax_positions,
@@ -802,14 +762,79 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
         )
 
 
-def _build_aliases_ir_from_raw(
+def _refs_are_acyclic(refs: Mapping[str, Collection[str]]) -> bool:
+    """Return whether no name refers to itself, directly or through others."""
+    try:
+        tuple(TopologicalSorter(refs).static_order())
+    except CycleError:
+        return False
+    return True
+
+
+class _LazyAliases(Mapping[str, Expr]):
+    """Alias bodies by cell name, each built when it is first read."""
+
+    __slots__ = ("_build", "_cells", "acyclic")
+
+    def __init__(
+        self, build: Mapping[str, Callable[[], Expr]], *, acyclic: bool
+    ) -> None:
+        self._build = build
+        self._cells: dict[str, Expr] = {}
+        self.acyclic = acyclic
+        """Whether the aliases are known not to refer to each other in a circle."""
+
+    def __getitem__(self, name: str) -> Expr:
+        if name not in self._cells:
+            build = self._build[name]
+            old_limit = sys.getrecursionlimit()
+            with _raise_recursion_limit(max(old_limit, 10_000), old_limit):
+                self._cells[name] = build()
+        return self._cells[name]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._build)
+
+    def __len__(self) -> int:
+        return len(self._build)
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._build
+
+    def __reduce__(self) -> tuple[Any, tuple[Any, ...]]:
+        return (dict, (dict(self),))
+
+    def inlined(self, *, cycle_ok: bool) -> _LazyAliases:
+        """Return the same aliases without references to each other."""
+        memo = _InlineMemo()
+        result_memo: dict[int, Expr] = {}
+
+        def build(name: str) -> Expr:
+            expr = self[name]
+            try:
+                return inline_aliases(
+                    expr,
+                    self,
+                    memo=memo,
+                    skip_cycle_check=cycle_ok,
+                    result_memo=result_memo,
+                )
+            except (ValueError, RecursionError):
+                return expr
+
+        return _LazyAliases(
+            {name: partial(build, name) for name in self}, acyclic=self.acyclic
+        )
+
+
+def _build_aliases_ir_from_raw(  # ruff: ignore[too-many-locals]
     aliases_raw: Mapping[str, str],
     *,
     axes: list[dict[str, Any]],
     shaped_params: Mapping[str, tuple[str, ...]] | None = None,
     axis_lookup: Mapping[str, list[str]] | None = None,
 ) -> tuple[
-    dict[str, Expr],
+    _LazyAliases,
     dict[str, Expr],
     dict[str, list[tuple[str, dict[str, str]]]],
 ]:
@@ -824,7 +849,7 @@ def _build_aliases_ir_from_raw(
     _, alias_template_map = _expand_state_templates(list(aliases_raw.keys()), axes=axes)
 
     reduce_parsed: dict[str, Expr] = {}
-    full_parsed: dict[str, Expr] = {}
+    full_parsed: dict[str, Callable[[], Expr]] = {}
     # Collect cross-alias reference set at the raw (pre-expansion) IR
     # level. Each alias body is walked once here, regardless of how
     # many cells the LHS template expands into. If no body references
@@ -855,7 +880,14 @@ def _build_aliases_ir_from_raw(
                 alias_stems=alias_stems,
             )
 
-        has_cross_refs = any(refs for refs in template_refs.values())
+        # Aliases whose declarations do not refer to each other in a circle have no
+        # circle between their cells either.
+        stem_refs: dict[str, set[str]] = {}
+        for name, refs in template_refs.items():
+            stem_refs.setdefault(_alias_stem(name), set()).update(refs)
+        acyclic = _refs_are_acyclic(stem_refs)
+        full_cells = _LazyAliases(full_parsed, acyclic=acyclic)
+        has_cross_refs = any(stem_refs.values())
 
         def _inline_all(parsed: dict[str, Expr], *, cycle_ok: bool) -> dict[str, Expr]:
             memo = _InlineMemo()
@@ -889,17 +921,19 @@ def _build_aliases_ir_from_raw(
         cycle_memo = _InlineMemo()
         cycle_ok = False
         with contextlib.suppress(ValueError, RecursionError):
-            cycle_ok = _detect_alias_cycle(reduce_parsed, memo=cycle_memo) is None
+            cycle_ok = (
+                acyclic or _detect_alias_cycle(reduce_parsed, memo=cycle_memo) is None
+            )
 
         if not has_cross_refs:
             # No alias body references another alias - the per-cell
             # ``_inline_all`` pass would be a no-op but would still walk
             # every cell body via ``free_symbols`` to prove it. Skip it.
             # Issue #147 (followup).
-            return (full_parsed, reduce_parsed, alias_template_map)
+            return (full_cells, reduce_parsed, alias_template_map)
 
         return (
-            _inline_all(full_parsed, cycle_ok=cycle_ok),
+            full_cells.inlined(cycle_ok=cycle_ok),
             _inline_all(reduce_parsed, cycle_ok=cycle_ok),
             alias_template_map,
         )
@@ -974,7 +1008,9 @@ def _build_equations_ir_from_raw(  # ruff: ignore[too-many-arguments, too-many-l
 
     alias_memo = _InlineMemo()
     alias_cycle_ok = False
-    if aliases_ir:
+    if isinstance(aliases_ir, _LazyAliases) and aliases_ir.acyclic:
+        alias_cycle_ok = True
+    elif aliases_ir:
         with contextlib.suppress(ValueError, RecursionError):
             alias_cycle_ok = _detect_alias_cycle(aliases_ir, memo=alias_memo) is None
 
@@ -985,11 +1021,19 @@ def _build_equations_ir_from_raw(  # ruff: ignore[too-many-arguments, too-many-l
     fs_memo: dict[int, frozenset[str]] = {}
     old_limit = sys.getrecursionlimit()
     needed = max(old_limit, 10_000)
+    bound: dict[tuple[str, str | None, frozenset[str]], Expr] = {}
     with _raise_recursion_limit(needed, old_limit):
         for index, cell in enumerate(state_expanded):
             raw_expr = cell_to_expr[cell]
             assignment = cell_to_assignment.get(cell, {})
-            ir = parse_expr_to_ir(raw_expr, lower_helpers=True)
+            bound_key = (raw_expr, cell_templates.get(cell), frozenset(assignment))
+            if bound_key not in bound:
+                bound[bound_key] = bind_reduced_axes(
+                    parse_expr_to_ir(raw_expr, lower_helpers=True),
+                    result_axes=_wildcard_axes(cell_templates.get(cell, "")),
+                    cell_axes=assignment,
+                )
+            ir = bound[bound_key]
             ir_tmpl = expand_inline_templates(
                 ir,
                 assignment=assignment,
@@ -1289,7 +1333,7 @@ def _derive_alias_strings(
     """
     order: tuple[str, ...] = tuple(alias_order)
     for name in order:
-        if aliases_ir.get(name) is None:
+        if name not in aliases_ir:
             raise InvalidRhsSpecError(
                 detail=f"alias {name!r} is missing typed IR during rendering"
             )

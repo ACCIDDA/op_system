@@ -1099,10 +1099,7 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
             raise UnsupportedIRLoweringError(msg)
         bound_axes_seen.add(axis)
         needs_synthetic = _binding_needs_own_label(
-            expr.body,
-            axis=axis,
-            binding_var=binding,
-            axis_is_free=axis in target_axes,
+            expr.body, axis=axis, binding_var=binding
         )
         label = binding if needs_synthetic else axis
         if needs_synthetic:
@@ -1405,8 +1402,8 @@ def _reads_free_index(expr: Expr, label: str) -> bool:
     return False
 
 
-def _binding_needs_own_label(
-    expr: Expr, *, axis: str, binding_var: str, axis_is_free: bool
+def _binding_needs_own_label(  # ruff: ignore[too-many-return-statements]
+    expr: Expr, *, axis: str, binding_var: str
 ) -> bool:
     """Return ``True`` if a synthetic axis label is needed for ``binding_var``.
 
@@ -1417,9 +1414,9 @@ def _binding_needs_own_label(
        reduced axis, in the same reference (``K[age, age:ap]`` inside
        ``apply_along(..., age=ap)``) or in another (``k[age] * I[age:ap]``). The
        bound position must be renamed so the broadcast pipeline can carry both
-       the outer-free and inner-bound slots as distinct dimensions. This needs
-       an axis of the result (``axis_is_free``); without one, a bare axis is the
-       reduced one.
+       the outer-free and inner-bound slots as distinct dimensions. Normalization
+       writes the reduced axis as ``age:ap`` if the result has no current cell
+       (:func:`op_system._reduced_axes.bind_reduced_axes`).
 
     2. **Bare binding label**: a ``Subscript`` uses ``binding_var`` itself
        as a bare axis label (e.g. ``I[ap]``) rather than the ``coord=``
@@ -1437,28 +1434,23 @@ def _binding_needs_own_label(
         has_bare_binding = any(
             idx.axis == binding_var and idx.coord is None for idx in expr.indices
         )
-        if binding_var != axis and axis_is_free and has_free:
+        if binding_var != axis and has_free:
             return True
         return (has_free and has_bound) or has_bare_binding
     if isinstance(expr, Apply):
         return any(
-            _binding_needs_own_label(
-                a, axis=axis, binding_var=binding_var, axis_is_free=axis_is_free
-            )
+            _binding_needs_own_label(a, axis=axis, binding_var=binding_var)
             for a in expr.args
         )
+    if isinstance(expr, HistoryOp):
+        return _binding_needs_own_label(expr.body, axis=axis, binding_var=binding_var)
     if isinstance(expr, Reduce):
         # An inner Reduce shadows its own bindings but not the outer
         # axis/var pair we're searching for unless one of its bindings
         # rebinds the same variable name.
         if any(b == binding_var for _, b in expr.bindings):
             return False
-        return _binding_needs_own_label(
-            expr.body,
-            axis=axis,
-            binding_var=binding_var,
-            axis_is_free=axis_is_free,
-        )
+        return _binding_needs_own_label(expr.body, axis=axis, binding_var=binding_var)
     return False
 
 

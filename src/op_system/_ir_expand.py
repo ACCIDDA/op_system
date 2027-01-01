@@ -16,12 +16,14 @@ the surrounding pass only ever sees already-pointwise children.
 
 from __future__ import annotations
 
+import contextlib
 from itertools import product
 from typing import TYPE_CHECKING, Any
 
 from op_system._ir import (
     Apply,
     AxisIndex,
+    AxisKind,
     Expr,
     Literal,
     Reduce,
@@ -31,15 +33,16 @@ from op_system._ir import (
 from op_system._templates import _sanitize_fragment
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
 
-def expand_reduce_pointwise(
+def expand_reduce_pointwise(  # ruff: ignore[too-many-arguments]
     expr: Expr,
     *,
     axes: Sequence[Mapping[str, Any]],
     shaped_params: Mapping[str, tuple[str, ...]] | None = None,
     lhs_assignment: Mapping[str, str] | None = None,
+    open_axes: Collection[str] = (),
     axis_coords: Mapping[str, Sequence[str]] | None = None,
 ) -> Expr:
     """Recursively expand ``Reduce`` nodes into pointwise IR.
@@ -55,6 +58,9 @@ def expand_reduce_pointwise(
             template row (e.g. ``{"age": "a0"}``). Needed for the current cell
             of a reduced axis, such as the first index of ``K[age, age:ap]``
             or ``k[age]`` in ``sum_over(k[age]*I[age:ap], age=ap)``.
+        open_axes: Axes of the result whose current cell is filled in later, by
+            :func:`op_system._ir_templates.expand_inline_templates`. A bare
+            index on one of them stays bare.
         axis_coords: ``{axis_name: [coord, ...]}`` for resolving coord
             names to integer positions on shaped-parameter axes.
 
@@ -73,6 +79,7 @@ def expand_reduce_pointwise(
         axes=axes,
         shaped_params=shaped_params,
         lhs_assignment=lhs_assignment,
+        open_axes=open_axes,
         axis_coords=axis_coords,
     )
     if isinstance(expanded, Reduce):
@@ -81,17 +88,19 @@ def expand_reduce_pointwise(
             axes=axes,
             shaped_params=shaped_params,
             lhs_assignment=lhs_assignment,
+            open_axes=open_axes,
             axis_coords=axis_coords,
         )
     return expanded
 
 
-def _expand_children(
+def _expand_children(  # ruff: ignore[too-many-arguments]
     expr: Expr,
     *,
     axes: Sequence[Mapping[str, Any]],
     shaped_params: Mapping[str, tuple[str, ...]],
     lhs_assignment: Mapping[str, str],
+    open_axes: Collection[str],
     axis_coords: Mapping[str, Sequence[str]],
 ) -> Expr:
     """Recurse into ``expr``'s children, expanding ``Reduce`` nodes.
@@ -108,6 +117,7 @@ def _expand_children(
                 axes=axes,
                 shaped_params=shaped_params,
                 lhs_assignment=lhs_assignment,
+                open_axes=open_axes,
                 axis_coords=axis_coords,
             )
             for a in expr.args
@@ -121,6 +131,7 @@ def _expand_children(
             axes=axes,
             shaped_params=shaped_params,
             lhs_assignment=lhs_assignment,
+            open_axes=open_axes,
             axis_coords=axis_coords,
         )
         if new_body is expr.body:
@@ -135,12 +146,13 @@ def _expand_children(
     return expr
 
 
-def _expand_one_reduce(
+def _expand_one_reduce(  # ruff: ignore[too-many-arguments]
     expr: Reduce,
     *,
     axes: Sequence[Mapping[str, Any]],
     shaped_params: Mapping[str, tuple[str, ...]],
     lhs_assignment: Mapping[str, str],
+    open_axes: Collection[str],
     axis_coords: Mapping[str, Sequence[str]],
 ) -> Expr:
     """Expand a single ``Reduce`` node into a pointwise weighted-sum IR.
@@ -203,6 +215,7 @@ def _expand_one_reduce(
             axis_order=axis_order,
             shaped_params=shaped_params,
             lhs_assignment=lhs_assignment,
+            open_axes=open_axes,
             axis_coords=axis_coords,
         )
         if kernel == "integrate":
@@ -226,6 +239,7 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
     axis_order: Sequence[str],
     shaped_params: Mapping[str, tuple[str, ...]],
     lhs_assignment: Mapping[str, str],
+    open_axes: Collection[str],
     axis_coords: Mapping[str, Sequence[str]],
 ) -> Expr:
     """Substitute bound coords into ``body`` (Subscripts and arithmetic Syms).
@@ -256,6 +270,7 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
                 axis_order=axis_order,
                 shaped_params=shaped_params,
                 lhs_assignment=lhs_assignment,
+                open_axes=open_axes,
                 axis_coords=axis_coords,
             )
             for a in body.args
@@ -272,6 +287,7 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
             axis_order=axis_order,
             shaped_params=shaped_params,
             lhs_assignment=lhs_assignment,
+            open_axes=open_axes,
             axis_coords=axis_coords,
         )
     if isinstance(body, Reduce):
@@ -290,6 +306,7 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
             axis_order=axis_order,
             shaped_params=shaped_params,
             lhs_assignment=lhs_assignment,
+            open_axes=open_axes,
             axis_coords=axis_coords,
         )
         if new_inner is body.body:
@@ -304,7 +321,7 @@ def _substitute_in_body(  # ruff: ignore[too-many-return-statements, too-many-ar
     return body  # pragma: no cover - exhaustive over Expr union
 
 
-def _rewrite_subscript(  # ruff: ignore[complex-structure, too-many-branches, too-many-arguments]
+def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
     sub: Subscript,
     *,
     var_to_coord: Mapping[str, str],
@@ -313,6 +330,7 @@ def _rewrite_subscript(  # ruff: ignore[complex-structure, too-many-branches, to
     axis_order: Sequence[str],
     shaped_params: Mapping[str, tuple[str, ...]],
     lhs_assignment: Mapping[str, str],
+    open_axes: Collection[str],
     axis_coords: Mapping[str, Sequence[str]],
 ) -> Expr:
     """IR-level equivalent of :func:`_substitute_apply_along_brackets`.
@@ -328,90 +346,82 @@ def _rewrite_subscript(  # ruff: ignore[complex-structure, too-many-branches, to
       consumed; otherwise they remain as-is.
 
     If every position of a multi-axis shaped parameter is resolved, the
-    result is a literal-integer :class:`Subscript`. Otherwise the
-    consumed (axis, coord) pairs are folded into a canonical-order
-    ``__axis_<coord>`` suffix on the name and any remaining positions
-    are kept in brackets.
+    result is a literal-integer :class:`Subscript`. For another reference the
+    (axis, coord) pairs become a canonical-order ``__axis_<coord>`` suffix.
 
     Returns:
-        The rewritten IR node (``Sym`` if all positions are consumed,
-        ``Subscript`` if some positions remain, or the original ``sub``
-        unchanged if no positions were consumed).
+        The rewritten IR node: a ``Sym`` or a literal-integer ``Subscript`` if all
+        positions are resolved, a ``Subscript`` that marks the resolved ones with
+        ``AxisKind.COORD`` if some remain, or ``sub`` itself if none is resolved.
     """
     name = sub.name
 
-    consumed: list[tuple[str, str]] = []
-    remaining: list[AxisIndex] = []
-    resolved_full: list[tuple[str, str | None]] = []
-    for idx in sub.indices:
-        if idx.coord is not None:
-            if idx.coord in var_to_coord:
-                c = var_to_coord[idx.coord]
-                resolved_full.append((idx.axis, c))
-                consumed.append((idx.axis, c))
-            elif idx.axis in bound and bound[idx.axis] == idx.coord:
-                resolved_full.append((idx.axis, idx.coord))
-                consumed.append((idx.axis, idx.coord))
-            else:
-                resolved_full.append((idx.axis, idx.coord))
-                remaining.append(idx)
-            continue
-        # Bare axis token.
-        if idx.axis in lhs_assignment and idx.axis not in var_to_coord:
-            c = lhs_assignment[idx.axis]
-            resolved_full.append((idx.axis, c))
-            consumed.append((idx.axis, c))
-        elif idx.axis in bound:
-            c = bound[idx.axis]
-            resolved_full.append((idx.axis, c))
-            consumed.append((idx.axis, c))
-        elif idx.axis in var_to_axis:
-            real_axis = var_to_axis[idx.axis]
-            c = var_to_coord[idx.axis]
-            resolved_full.append((real_axis, c))
-            consumed.append((real_axis, c))
-        else:
-            resolved_full.append((idx.axis, None))
-            remaining.append(idx)
-
-    if not consumed:
+    indices = tuple(
+        _resolve_index(
+            idx,
+            var_to_coord=var_to_coord,
+            var_to_axis=var_to_axis,
+            bound=bound,
+            lhs_assignment=lhs_assignment,
+            open_axes=open_axes,
+        )
+        for idx in sub.indices
+    )
+    if indices == sub.indices:
         return sub
+    if any(idx.kind is not AxisKind.COORD for idx in indices):
+        # ``K[age, age:a0]``: the other indices are resolved later, by position.
+        return Subscript(name=name, indices=indices)
 
-    # Multi-axis shaped parameter → integer-indexed Subscript when every
-    # position is resolved and every axis matches the param's declared
-    # order positionally.
-    if name in shaped_params and len(shaped_params[name]) > 1:
-        param_axes = shaped_params[name]
-        if (
-            len(resolved_full) == len(param_axes)
-            and not remaining
-            and all(c is not None for _, c in resolved_full)
-            and all(ax == param_axes[i] for i, (ax, _) in enumerate(resolved_full))
-            and all(ax in axis_coords for ax in param_axes)
-        ):
-            try:
-                int_idx = [
-                    list(axis_coords[param_axes[i]]).index(c)
-                    for i, (_, c) in enumerate(resolved_full)
-                    if c is not None
-                ]
-            except ValueError:
-                int_idx = None
-            if int_idx is not None:
-                return Subscript(
-                    name=name,
-                    indices=tuple(AxisIndex(axis="", coord=str(i)) for i in int_idx),
-                )
+    # Multi-axis shaped parameter → integer-indexed Subscript when every axis
+    # matches the param's declared order positionally.
+    pairs = [(idx.axis, idx.coord or "") for idx in indices]
+    param_axes = shaped_params.get(name, ())
+    if len(param_axes) > 1 and param_axes == tuple(axis for axis, _ in pairs):
+        with contextlib.suppress(KeyError, ValueError):
+            positions = [list(axis_coords[axis]).index(c) for axis, c in pairs]
+            return Subscript(
+                name=name,
+                indices=tuple(AxisIndex(axis="", coord=str(p)) for p in positions),
+            )
 
-    # Otherwise: fold consumed pairs into a name suffix (canonical axis
-    # order). Merge with any pre-existing suffix on the name so nested
-    # apply_along expansions converge on the same canonical state name.
+    # Otherwise: fold the pairs into a name suffix (canonical axis order).
     base, existing = _split_name_suffix(name, axis_order)
-    suffix = _emit_suffix(existing + consumed, axis_order)
-    new_name = f"{base}{suffix}"
-    if remaining:
-        return Subscript(name=new_name, indices=tuple(remaining))
-    return Sym(name=new_name)
+    return Sym(name=f"{base}{_emit_suffix(existing + pairs, axis_order)}")
+
+
+def _resolve_index(  # ruff: ignore[too-many-arguments]
+    idx: AxisIndex,
+    *,
+    var_to_coord: Mapping[str, str],
+    var_to_axis: Mapping[str, str],
+    bound: Mapping[str, str],
+    lhs_assignment: Mapping[str, str],
+    open_axes: Collection[str],
+) -> AxisIndex:
+    """Resolve one index for one term of a sum.
+
+    Returns:
+        The index with its coordinate and the kind ``COORD``, or ``idx`` itself if an
+        enclosing sum or the current cell resolves it later.
+    """
+    axis, coord = idx.axis, None
+    if idx.kind is AxisKind.COORD:
+        return idx
+    if idx.coord is not None:
+        if idx.coord in var_to_coord:
+            coord = var_to_coord[idx.coord]
+        elif bound.get(axis) == idx.coord:
+            coord = idx.coord
+    elif axis in lhs_assignment and axis not in var_to_coord:
+        coord = lhs_assignment[axis]
+    elif axis in open_axes and axis not in var_to_coord:
+        return idx
+    elif axis in bound:
+        coord = bound[axis]
+    elif axis in var_to_axis:
+        axis, coord = var_to_axis[axis], var_to_coord[axis]
+    return idx if coord is None else AxisIndex(axis, coord, AxisKind.COORD)
 
 
 def _split_name_suffix(

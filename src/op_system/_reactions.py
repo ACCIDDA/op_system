@@ -101,6 +101,7 @@ from op_system._normalize_chains import (
     _AxisShift,
     coord_shift_constant_names,
 )
+from op_system._reduced_axes import bind_reduced_axes, transition_axes
 from op_system._templates import (
     PinnedToken,
     WildcardToken,
@@ -763,7 +764,10 @@ def _parse_alias_templates(
         if any(not isinstance(tok, WildcardToken) for tok in token_list):
             continue
         body = expand_inline_templates(
-            parse_expr_to_ir(expr_val, lower_helpers=True),
+            bind_reduced_axes(
+                parse_expr_to_ir(expr_val, lower_helpers=True),
+                result_axes=_in_order_wildcard_axes(token_list),
+            ),
             assignment={},
             shaped_params=shaped_params,
             axis_lookup=axis_lookup,
@@ -1394,7 +1398,11 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
                 continue
 
         ir_rate_raw = _inline_rate_aliases(
-            parse_expr_to_ir(rate_s, lower_helpers=True),
+            bind_reduced_axes(
+                parse_expr_to_ir(rate_s, lower_helpers=True),
+                result_axes=transition_axes(frm_tokens, to_tokens, name_s),
+                cell_axes=axis_lookup,
+            ),
             alias_bodies,
             alias_names=alias_names,
             axis_names=axis_names,
@@ -1434,7 +1442,7 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
             rate_ir_reduce,
             axes=list(axes),
             shaped_params=shaped,
-            lhs_assignment={},
+            open_axes=axis_names,
             axis_coords=axis_lookup,
         )
 
