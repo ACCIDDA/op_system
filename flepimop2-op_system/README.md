@@ -58,6 +58,15 @@ System options preserve normalized axis metadata for engine providers:
 declared `axis_types`. Consumers can therefore distinguish categorical,
 ordinal, and continuous semantics without inferring them from coordinate values.
 
+If a parameter has an axis that is declared both in the inline spec and under `axes` of
+the flepimop2 configuration, the two declarations must agree. The provider refuses another
+size, and other labels of a categorical axis. It warns about other coordinates of a
+continuous axis, and a later release will refuse them. flepimop2 evaluates functions at the
+midpoints of bins: for the coordinates 0, 30, 60, use `domain: [-15, 75]` and `size: 3`.
+For unequal distances, declare labels in the configuration and give the parameters as
+arrays. If one declaration has labels that are not numbers and the other has coordinates,
+only the sizes are compared.
+
 Time-indexed parameter tables select interpolation through the inline spec's
 `time_interpolation` field: `linear` is the default, and `previous` holds the
 value at each coordinate until the next, including the new value at an exact
