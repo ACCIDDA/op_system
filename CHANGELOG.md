@@ -9,6 +9,10 @@ loosely follows
 
 ## [Unreleased]
 
+- Validate the `kernels` block with a Pydantic model. Normalized kernels are
+  unchanged. An error now lists every invalid field of a kernel, including every
+  missing parameter of its form, and an invalid `name` is reported as
+  `kernels[0].name`, not `transitions[0].name` (#24).
 - Validate transitions that name `from`, `to` and `rate` with a Pydantic model.
   Accepted transitions and their output are unchanged. An error now lists every
   invalid field of a transition. Errors about a field, an unknown state or routing

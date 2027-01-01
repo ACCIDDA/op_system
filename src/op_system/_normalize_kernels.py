@@ -12,12 +12,16 @@ from __future__ import annotations
 from collections.abc import Mapping as _MappingABC
 from typing import TYPE_CHECKING, Any
 
+from pydantic import ValidationError
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 from op_system._axes import _compute_axis_deltas
 from op_system._errors import InvalidRhsSpecError
-from op_system._helpers import _ensure_mapping, _get_required_str
+from op_system._helpers import _ensure_mapping
+from op_system._kernel_models import Kernel
+from op_system._model_tools import error_text, known_fields
 from op_system._templates import (
     build_axis_lookup,
     expand_apply_to,
@@ -26,16 +30,6 @@ from op_system._templates import (
 # ---------------------------------------------------------------------------
 # Kernel form registry
 # ---------------------------------------------------------------------------
-
-_ALLOWED_KERNEL_FORMS: dict[str, tuple[str, ...]] = {
-    "erfc": ("scale", "sigma"),
-    "gaussian": ("scale", "sigma"),
-    "exponential": ("scale", "lambda"),
-    "gamma": ("scale", "k", "theta"),
-    "power_law": ("scale", "sigma", "p"),
-    "custom_value": (),
-}
-
 
 # ---------------------------------------------------------------------------
 # Shared validator used by both kernels and operators
@@ -116,131 +110,30 @@ def _normalize_state_axes(
 # ---------------------------------------------------------------------------
 
 
-def _normalize_kernel_axes_field(
-    axes_field: object, *, idx: int, axis_names: set[str]
-) -> tuple[str, ...] | None:
-    """Normalize a kernel's ``axes`` field.
+def _read_kernel(raw: object, *, idx: int, axis_names: set[str]) -> Kernel:
+    """Apply the kernel model and check the axes that it names.
 
     Returns:
-        Tuple of axis name strings, or ``None`` if not provided.
+        The validated kernel.
 
     Raises:
-        InvalidRhsSpecError: If validation fails.
+        InvalidRhsSpecError: If a field is invalid or an axis is not declared.
     """
-    if axes_field is None:
-        return None
-    if not isinstance(axes_field, (list, tuple)) or not axes_field:
-        raise InvalidRhsSpecError(
-            detail=f"kernels[{idx}].axes must be a non-empty list if provided"
+    where = f"kernels[{idx}]"
+    fields = known_fields(_ensure_mapping(raw, name=where), Kernel)
+    try:
+        kernel = Kernel.model_validate(fields)
+    except ValidationError as exc:
+        detail = error_text(
+            exc, where=where, missing={("name",): "must be a non-empty string"}
         )
-    resolved_axes: list[str] = []
-    for ax_idx, ax in enumerate(axes_field):
-        if not isinstance(ax, str) or not ax.strip():
+        raise InvalidRhsSpecError(detail=detail) from exc
+    for axis in kernel.axes or ():
+        if axis not in axis_names:
             raise InvalidRhsSpecError(
-                detail=f"kernels[{idx}].axes[{ax_idx}] must be a non-empty string"
+                detail=f"{where} references unknown axis {axis!r}"
             )
-        ax_name = ax.strip()
-        if ax_name not in axis_names:
-            raise InvalidRhsSpecError(
-                detail=f"kernels[{idx}] references unknown axis {ax_name!r}"
-            )
-        resolved_axes.append(ax_name)
-    return tuple(resolved_axes)
-
-
-def _normalize_kernel_form_and_params(
-    *, value: object, form: object, params_field: object, idx: int
-) -> tuple[str, Mapping[str, Any] | None]:
-    """Normalize a kernel's form name and params.
-
-    Returns:
-        Tuple of (form_name, params_mapping_or_none).
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    if value is None:
-        if not isinstance(form, str) or not form.strip():
-            raise InvalidRhsSpecError(
-                detail=(f"kernels[{idx}].form is required when value is not provided")
-            )
-        form_name = form.strip().lower()
-        if form_name not in _ALLOWED_KERNEL_FORMS:
-            raise InvalidRhsSpecError(
-                detail=f"kernels[{idx}] form {form_name!r} is not supported"
-            )
-        required_keys = _ALLOWED_KERNEL_FORMS[form_name]
-        params_map_required = _ensure_mapping(
-            params_field, name=f"kernels[{idx}].params"
-        )
-        for req in required_keys:
-            if req not in params_map_required:
-                raise InvalidRhsSpecError(
-                    detail=f"kernels[{idx}].params missing required key {req!r}"
-                )
-        return form_name, params_map_required
-
-    form_name = (
-        str(form).strip().lower()
-        if isinstance(form, str) and form.strip()
-        else "custom_value"
-    )
-    if form_name and form_name not in _ALLOWED_KERNEL_FORMS:
-        raise InvalidRhsSpecError(
-            detail=f"kernels[{idx}] form {form_name!r} is not supported"
-        )
-    params_map_optional: Mapping[str, Any] | None
-    if params_field is not None:
-        params_map_optional = _ensure_mapping(
-            params_field, name=f"kernels[{idx}].params"
-        )
-    else:
-        params_map_optional = None
-    return form_name, params_map_optional
-
-
-def _normalize_single_kernel(
-    mk_map: Mapping[str, Any],
-    *,
-    idx: int,
-    axis_names: set[str],
-    seen: set[str],
-) -> dict[str, Any]:
-    """Normalize one kernel entry.
-
-    Returns:
-        Normalized kernel dict.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    name = _get_required_str(mk_map, idx=idx, key="name")
-    if name in seen:
-        raise InvalidRhsSpecError(detail=f"duplicate kernel name: {name!r}")
-    seen.add(name)
-
-    axes_resolved = _normalize_kernel_axes_field(
-        mk_map.get("axes"), idx=idx, axis_names=axis_names
-    )
-    form_name, params_map = _normalize_kernel_form_and_params(
-        value=mk_map.get("value"),
-        form=mk_map.get("form"),
-        params_field=mk_map.get("params"),
-        idx=idx,
-    )
-
-    mk_out: dict[str, Any] = {
-        "name": name,
-        "kind": str(mk_map.get("kind", "analytic")).strip().lower(),
-        "form": form_name,
-    }
-    if axes_resolved is not None:
-        mk_out["axes"] = axes_resolved
-    if params_map is not None:
-        mk_out["params"] = params_map
-    if mk_map.get("value") is not None:
-        mk_out["value"] = mk_map.get("value")
-    return mk_out
+    return kernel
 
 
 def _normalize_kernels(
@@ -265,11 +158,13 @@ def _normalize_kernels(
     out: list[dict[str, Any]] = []
 
     for idx, mk in enumerate(raw_kernels):
-        mk_map = _ensure_mapping(mk, name=f"kernels[{idx}]")
-        mk_out = _normalize_single_kernel(
-            mk_map, idx=idx, axis_names=axis_names, seen=seen
-        )
-        out.append(mk_out)
+        kernel = _read_kernel(mk, idx=idx, axis_names=axis_names)
+        if kernel.name in seen:
+            raise InvalidRhsSpecError(detail=f"duplicate kernel name: {kernel.name!r}")
+        seen.add(kernel.name)
+        entry = {"name": kernel.name, "kind": kernel.kind, "form": kernel.form}
+        optional = {"axes": kernel.axes, "params": kernel.params, "value": kernel.value}
+        out.append(entry | {k: v for k, v in optional.items() if v is not None})
 
     return out
 
