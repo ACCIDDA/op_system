@@ -29,6 +29,7 @@ from op_system._ir_templates import (
     _InlineMemo,
     expand_inline_templates,
     inline_aliases,
+    mark_fixed_coordinates,
 )
 from op_system._reduced_axes import bind_reduced_axes, template_layouts
 from op_system._sum_values import coordinate_array_axis
@@ -726,6 +727,7 @@ def _parse_alias_body(  # ruff: ignore[too-many-arguments]
         open_axes=cell_axes,
         axis_coords=ax_lookup,
     )
+    ir_full_root = mark_fixed_coordinates(ir_full_root, ax_lookup)
     # Shared per-subtree free-axes caches: each per-coord pin call would
     # otherwise re-walk the full body even though most subtrees never
     # reference the pinning axis. The memo lets

@@ -491,7 +491,78 @@ class _CellLifter:
         # Every cell may read the same fixed cells.
         if all(expr is first or expr == first for expr, _ in cells):
             return self.lift(first, {}, axes)
-        return None
+        # They may read fixed cells next to their own.
+        own = [{ax: at[ax] for ax in axes if ax in at} for _, at in cells]
+        return self._lift_together([expr for expr, _ in cells], own)
+
+    def _lift_together(
+        self, nodes: Sequence[Expr], own: Sequence[Mapping[str, str]]
+    ) -> Expr | None:
+        """Compare the expressions of all cells position by position.
+
+        In the first cell, its own coordinate and a fixed one can look the same. Only
+        the other cells show which one is meant.
+
+        Returns:
+            The expression, or ``None`` if the cells differ.
+        """
+        first = nodes[0]
+        if not any(self.names_cells(node) for node in nodes):
+            same = all(node is first or node == first for node in nodes)
+            return self._lift(first, {}, past=False) if same else None
+        labels = [self._labels(node) for node in nodes]
+        if any(labels):
+            return self._lift_reference(nodes, labels, own)
+        if not isinstance(first, Apply):
+            return None
+        calls = [node for node in nodes if isinstance(node, Apply)]
+        if len(calls) < len(nodes) or any(
+            (call.op, len(call.args)) != (first.op, len(first.args)) for call in calls
+        ):
+            return None
+        args = []
+        for position in range(len(first.args)):
+            arg = self._lift_together([call.args[position] for call in calls], own)
+            if arg is None:
+                return None
+            args.append(arg)
+        return replace(first, args=tuple(args))
+
+    def _lift_reference(
+        self,
+        nodes: Sequence[Expr],
+        labels: Sequence[tuple[tuple[str, str], ...]],
+        own: Sequence[Mapping[str, str]],
+    ) -> Expr | None:
+        """Tell for each axis of a reference if it is the cell's own or a fixed one.
+
+        Returns:
+            The reference, or ``None`` if the cells differ.
+        """
+        names = {
+            self._templates[node.name].base if isinstance(node, Sym) else node.name
+            for node in nodes
+            if isinstance(node, (Sym, Subscript))
+        }
+        axes = {tuple(axis for axis, _ in label) for label in labels}
+        if len(names) != 1 or len(axes) != 1:
+            return None
+        indices: list[AxisIndex] = []
+        for position, axis in enumerate(axes.pop()):
+            coords = [label[position][1] for label in labels]
+            # An axis can label one position only.
+            used = any(index.axis == axis and index.coord is None for index in indices)
+            if not used and all(
+                at.get(axis) == coord for at, coord in zip(own, coords, strict=True)
+            ):
+                indices.append(AxisIndex(axis=axis, kind=AxisKind.FREE))
+            elif len(set(coords)) == 1:
+                indices.append(
+                    AxisIndex(axis=axis, coord=coords[0], kind=AxisKind.COORD)
+                )
+            else:
+                return None
+        return Subscript(name=names.pop(), indices=tuple(indices))
 
 
 def _try_ir_fast_path(  # ruff: ignore[too-many-arguments]
