@@ -47,11 +47,11 @@ from op_system._ir import (
     Subscript,
     Sym,
     extract_common_subexpressions,
-    unparse_ir,
     walk,
 )
 from op_system._ir_lower import (
     UnsupportedIRLoweringError,
+    history_key,
     lower_to_vector_ast,
 )
 from op_system._state_helpers import _bind_quadrature_weights, _bind_sum_state
@@ -236,9 +236,7 @@ def _build_history_signal_id_map(
     for node in walk(expr):
         if not isinstance(node, HistoryOp):
             continue
-        body_repr = unparse_ir(node.body)
-        options_tuple = tuple((k, unparse_ir(v)) for k, v in node.options)
-        key = (node.kind, body_repr, options_tuple)
+        key = history_key(node)
         if key in history_signal_id_map:
             continue
         history_signal_id_map[key] = signal_id

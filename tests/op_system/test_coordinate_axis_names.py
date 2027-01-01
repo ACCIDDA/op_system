@@ -172,3 +172,141 @@ def test_propensity_keeps_the_sum_of_an_alias() -> None:
     np.testing.assert_array_equal(np.asarray(propensity), 5.0)
     derivative = compiled.eval_fn(0.0, np.array([2.0, 3.0, 1.0, 0.0]))
     np.testing.assert_array_equal(derivative, [0.0, 0.0, -5.0, 5.0])
+
+
+class _Provider:
+    """Return the body times the window."""
+
+    def __init__(self) -> None:
+        self.ids: list[int] = []
+
+    def query(self, signal_id: int, body: object, **options: object) -> object:
+        """Return a value that shows the body."""
+        self.ids.append(signal_id)
+        return np.asarray(body) * options["window"]
+
+
+_SIGNAL = "convolve_history({}, kernel=gamma, window=3)"
+
+
+@pytest.mark.parametrize("label", ["q", "a"])
+def test_history_in_a_summed_flow(label: str) -> None:
+    """The inflow sums a signal over an axis that the target lacks."""
+    compiled = compile_spec({
+        "kind": "transitions",
+        "axes": [{"name": "a", "coords": ["p", label]}],
+        "state": ["U[a]", "W[a]", "Z"],
+        "transitions": [
+            {
+                "from": "W[a]",
+                "to": "Z",
+                "rate": _SIGNAL.format("U[a] * k[a]"),
+                "name": "r",
+            }
+        ],
+    })
+    assert compiled.history_eval_fn is not None
+    result = compiled.history_eval_fn(
+        0.0,
+        {"U": np.array([3.0, 5.0]), "W": np.array([1.0, 2.0]), "Z": np.array(0.0)},
+        history_provider=_Provider(),
+        k=np.array([7.0, 11.0]),
+    )
+    np.testing.assert_array_equal(result["W"], [-63.0, -330.0])
+    np.testing.assert_array_equal(result["Z"], 393.0)
+
+
+@pytest.mark.parametrize("label", ["q", "a"])
+@pytest.mark.parametrize(
+    ("equation", "expected"),
+    [
+        (f"sum_over({_SIGNAL.format('U[a]')}, a=a)", 24.0),
+        (f"sum_over(k[a:v] * {_SIGNAL.format('U[a:v]')}, a=v)", 39.0),
+    ],
+)
+def test_history_in_a_sum(label: str, equation: str, expected: float) -> None:
+    """A signal may read the summed cell, with any variable."""
+    compiled = compile_spec({
+        "kind": "expr",
+        "axes": [{"name": "a", "coords": ["p", label]}],
+        "state": ["U[a]", "Z"],
+        "equations": {"U[a]": "0", "Z": equation},
+    })
+    assert compiled.history_eval_fn is not None
+    result = compiled.history_eval_fn(
+        0.0,
+        {"U": np.array([3.0, 5.0]), "Z": np.array(0.0)},
+        history_provider=_Provider(),
+        k=np.array([1.0, 2.0]),
+    )
+    np.testing.assert_array_equal(result["Z"], expected)
+
+
+def test_history_of_summed_and_current_cell_differ() -> None:
+    """``U[a:v]`` in a sum and ``U[a]`` outside it stay two signals."""
+    provider = _Provider()
+    summed, current = _SIGNAL.format("U[a:v]"), _SIGNAL.format("U[a]")
+    compiled = compile_spec({
+        "kind": "expr",
+        "axes": [{"name": "a", "coords": ["p", "q"]}],
+        "state": ["U[a]"],
+        "equations": {"U[a]": f"sum_over({summed}, a=v) + {current}"},
+    })
+    assert compiled.history_eval_fn is not None
+    result = compiled.history_eval_fn(
+        0.0, {"U": np.array([3.0, 5.0])}, history_provider=provider
+    )
+    np.testing.assert_array_equal(result["U"], [33.0, 39.0])
+    assert sorted(provider.ids) == [0, 1]
+
+
+@pytest.mark.parametrize("alias", ["i", "a_flow"])
+def test_flow_variable_differs_from_a_routing_alias(alias: str) -> None:
+    """The source alias of a routed axis may have any name."""
+    compiled = compile_spec({
+        "kind": "transitions",
+        "axes": [
+            {"name": "s", "coords": ["x", "y"]},
+            {"name": "a", "coords": ["p", "a"]},
+        ],
+        "state": ["M[a, s]", "N[a, s]"],
+        "transitions": [
+            {
+                "from": f"M[a=a, s:{alias}]",
+                "to": "N[a=p, s:j]",
+                "rate": f"P[s:{alias}, s:j]",
+                "name": "r",
+            }
+        ],
+    })
+    derivative = compiled.eval_fn(
+        0.0, np.arange(1.0, 9.0), P=np.array([[1.0, 2.0], [3.0, 4.0]])
+    )
+    np.testing.assert_array_equal(
+        derivative, [0.0, 0.0, -9.0, -28.0, 15.0, 22.0, 0.0, 0.0]
+    )
+
+
+def test_coordinate_shift_keeps_the_sum_of_its_rate() -> None:
+    """Every cell leaves at the summed rate, also with a rate ``a=a``."""
+    compiled = compile_spec({
+        "kind": "transitions",
+        "axes": [{"name": "a", "coords": ["p", "q", "r"]}],
+        "state": ["U[a]"],
+        "transitions": [
+            {
+                "name": "shift",
+                "coord_shift": {
+                    "axis": "a",
+                    "step": 1,
+                    "rate": "sum_over(k[a], a=a)",
+                    "boundary": "absorb",
+                },
+                "apply_to": ["U"],
+            }
+        ],
+    })
+    derivative = compiled.eval_fn(
+        0.0, np.array([1.0, 10.0, 100.0]), k=np.array([2.0, 3.0, 5.0])
+    )
+    np.testing.assert_array_equal(derivative, [-10.0, -90.0, -900.0])

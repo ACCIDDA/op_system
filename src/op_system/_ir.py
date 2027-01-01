@@ -830,7 +830,10 @@ def _unparse_ir(  # ruff: ignore[complex-structure, too-many-return-statements, 
 
     result: str
     if isinstance(expr, Literal):
-        result = repr(expr.value)
+        value = expr.value
+        # ``(-2.0) ** 2``: without parentheses the sign applies to the power.
+        negative = isinstance(value, (int, float)) and repr(value).startswith("-")
+        result = _wrap(repr(value), need=negative and parent_prec > _PREC_UNARY)
         if _memo is not None and key is not None:
             _memo[key] = result
         return result

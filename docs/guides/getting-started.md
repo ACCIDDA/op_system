@@ -249,6 +249,9 @@ coordinates of other axes are labels, so using such a variable as a number is an
 error. A parameter needs another name than the variable of a sum around it.
 Time is a separate forcing axis; see [time-indexed parameters](time-indexed-parameters.md).
 
+The value is an array inside the compiled function, so use it in arithmetic. A condition
+such as `i if i > 0 else 1` fails when the model is evaluated.
+
 Add spatial/risk axes explicitly to states and use local parameters such as
 `beta[loc]`. An independent `loc` can be declared in `factorize_axes: [loc]` only
 when no RHS, alias, or operator couples locations. The compiler rejects invalid
