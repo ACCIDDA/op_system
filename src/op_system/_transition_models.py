@@ -78,5 +78,10 @@ class Transition(BaseModel):
     rate: Text
     # The validators run before ``None`` is accepted, so only an omitted key
     # leaves these unset.
-    name: Annotated[str | None, BeforeValidator(text)] = None
-    reactants: Annotated[_Reactants | None, BeforeValidator(_reactants)] = None
+    name: Annotated[str | None, BeforeValidator(text, json_schema_input_type=str)] = (
+        None
+    )
+    reactants: Annotated[
+        _Reactants | None,
+        BeforeValidator(_reactants, json_schema_input_type=_Reactants),
+    ] = None

@@ -149,7 +149,7 @@ def _lower_transition(
         source_only="from" not in transition,
         ir_rate_raw=expression,
         axis_lookup=axes,
-        idx=index,
+        where=f"transitions[{index}]",
     )
     factors = _factors(expression)
     matrix = tuple(

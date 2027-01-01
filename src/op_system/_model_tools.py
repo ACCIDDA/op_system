@@ -117,6 +117,10 @@ def known_fields(value: object, model: type[BaseModel]) -> object:
     return {name: value[name] for name in names if name in value}
 
 
+#: Tags of the block models' unions. Error places leave them out.
+UNION_TAGS = frozenset({"<auto>", "<continuous>", "<list>", "<named>"})
+
+
 def error_text(
     error: ValidationError,
     *,
@@ -129,15 +133,14 @@ def error_text(
         error: Error raised by a block model.
         where: Place of the block in the specification, such as ``axes[0]``.
         missing: Reason to report for a required field, by its names without
-            list positions. Union tags must be written ``<tag>``; they are not
-            part of the reported place.
+            list positions.
 
     Returns:
         Every failed rule, separated by semicolons.
     """
     messages: list[str] = []
     for item in error.errors(include_url=False):
-        loc = [part for part in item["loc"] if not str(part).startswith("<")]
+        loc = [part for part in item["loc"] if part not in UNION_TAGS]
         path = "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in loc)
         if item["type"] == "missing":
             names = tuple(part for part in loc if isinstance(part, str))

@@ -61,16 +61,30 @@ def test_optional_fields_reject_null_and_other_types(
     assert f"transitions[0].{detail}" in _detail(valid | transition)
 
 
-def test_errors_name_the_entry_after_expansion() -> None:
+@pytest.mark.parametrize(
+    ("transition", "detail"),
+    [
+        ({"from": "S[a]", "rate": "g"}, ".to must be a non-empty string"),
+        ({"from": "S[a]", "to": "Q[a]", "rate": "g"}, ".to='Q__a_x' not in state"),
+        ({"from": "Q[a]", "to": "S[a]", "rate": "g"}, ".from='Q__a_x' not in state"),
+        (
+            {"from": "S[a:f]", "to": "R[a:t]", "rate": "g"},
+            ": routing rate must reference",
+        ),
+    ],
+)
+def test_errors_name_the_entry_after_expansion(
+    transition: dict[str, object], detail: str
+) -> None:
     """An expanded ``coord_shift`` does not change the reported position."""
     shift = {"coord_shift": {"a": "x -> y"}, "apply_to": ["S", "R"], "rate": "g"}
-    detail = _detail(
+    reported = _detail(
         shift,
-        {"from": "S[a]", "rate": "g"},
+        transition,
         axes=[{"name": "a", "coords": ["x", "y"]}],
         state=["S[a]", "R[a]"],
     )
-    assert detail == "transitions[1].to must be a non-empty string"
+    assert reported.startswith(f"transitions[1]{detail}")
 
 
 @pytest.mark.parametrize("entry", [None, 3, "S -> R", []])
