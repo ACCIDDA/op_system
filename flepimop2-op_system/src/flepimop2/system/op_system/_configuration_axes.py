@@ -18,67 +18,27 @@
 
 from __future__ import annotations
 
-import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from flepimop2.axis import Axis, AxisCollection
 
-_BRACKET = re.compile(r"\[([^\[\]]*)\]")
-# ``age``, ``age:a`` or ``age=young``
-_INDEX = re.compile(r"\s*([^\W\d]\w*)\s*(?:([:=])\s*(\w+))?.*", re.DOTALL)
-# ``age=a`` among the arguments of a sum
-_BINDING = re.compile(r"\b([^\W\d]\w*)\s*=\s*([^\W\d]\w*)\b")
+
+def _entries(spec: Mapping[str, object]) -> list[object]:
+    axes = spec.get("axes")
+    if isinstance(axes, Sequence) and not isinstance(axes, str):
+        return list(axes)
+    return []
 
 
-def _strings(value: object) -> Iterator[str]:
-    """Yield all strings of a specification, and the keys of its mappings."""
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, Mapping):
-        for key, item in value.items():
-            yield from _strings(key)
-            yield from _strings(item)
-    elif isinstance(value, Sequence):
-        for item in value:
-            yield from _strings(item)
-
-
-def undeclared_axes(spec: Mapping[str, object]) -> frozenset[str]:
-    """Find the axes that a specification uses in brackets but does not declare.
-
-    Variables of a sum, such as ``a`` in ``sum_over(b[age:a], age=a)``, are not axes.
+def configured_names(spec: Mapping[str, object]) -> tuple[str, ...]:
+    """Find the axes that a specification takes from the configuration.
 
     Returns:
-        The names of the axes.
+        The entries of ``axes`` that are only a name.
     """
-    declared = spec.get("axes")
-    names = {
-        str(axis["name"]).strip()
-        for axis in (declared if isinstance(declared, Sequence) else ())
-        if isinstance(axis, Mapping) and "name" in axis
-    }
-    texts = list(_strings({key: item for key, item in spec.items() if key != "axes"}))
-    axes: set[str] = set()
-    bare: set[str] = set()
-    variables: set[str] = set()
-    for text in texts:
-        for content in _BRACKET.findall(text):
-            for part in content.split(","):
-                index = _INDEX.fullmatch(part)
-                if index is None:
-                    continue
-                name, separator, variable = index.groups()
-                (axes if separator else bare).add(name)
-                if separator == ":":
-                    variables.add(variable)
-    for text in texts:
-        for name, variable in _BINDING.findall(text):
-            if variable in bare | variables:
-                axes.add(name)
-                variables.add(variable)
-    return frozenset((axes | (bare - variables)) - names)
+    return tuple(entry.strip() for entry in _entries(spec) if isinstance(entry, str))
 
 
 def _declaration(axis: Axis) -> dict[str, object]:
@@ -92,12 +52,26 @@ def _declaration(axis: Axis) -> dict[str, object]:
     return {"name": axis.name, "type": "continuous", "coords": list(axis.points())}
 
 
-def configured_axes(
-    names: frozenset[str], axes: AxisCollection
-) -> list[dict[str, object]]:
-    """Take the named axes from the configuration, in its order.
+def with_configured_axes(
+    spec: Mapping[str, object], axes: AxisCollection
+) -> dict[str, object]:
+    """Replace each axis that is only a name by its declaration.
 
     Returns:
-        Declarations for the ``axes`` of a specification.
+        A specification with complete axes, in the same order.
+
+    Raises:
+        ValueError: If the configuration does not declare one of the axes.
     """
-    return [_declaration(axis) for axis in axes.values() if axis.name in names]
+    missing = [name for name in configured_names(spec) if name not in axes]
+    if missing:
+        msg = (
+            f"the op_system spec takes the axes {', '.join(missing)} from the "
+            f"configuration, which declares {', '.join(axes) or 'no axes'}"
+        )
+        raise ValueError(msg)
+    entries = [
+        _declaration(axes[entry.strip()]) if isinstance(entry, str) else entry
+        for entry in _entries(spec)
+    ]
+    return {**spec, "axes": entries}

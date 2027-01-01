@@ -58,30 +58,37 @@ System options preserve normalized axis metadata for engine providers:
 declared `axis_types`. Consumers can therefore distinguish categorical,
 ordinal, and continuous semantics without inferring them from coordinate values.
 
-The spec can leave out axes that the flepimop2 configuration declares:
+An axis that the flepimop2 configuration declares does not have to be declared again. Give
+only its name in the spec:
 
 ```yaml
 axes:
   age: {kind: categorical, labels: [young, old]}
 
-system:
-  - module: op_system
+systems:
+  decay:
+    module: op_system
+    state_change: flow
     spec:
       kind: expr
+      axes: [age]
       state: ["S[age]"]
       equations: {"S[age]": "-b[age] * S[age]"}
 ```
 
-The provider adds each axis that the spec uses but does not declare, including the time
-axis of a parameter. This gives the same model as a declaration in the spec with these
-labels, or with the points of a continuous axis as `coords`. `integrate_over` then uses
-trapezoidal weights from the first to the last point, which are midpoints of bins, so it
-leaves out half a bin at each end. Declare an axis in the spec to choose its coordinates,
-to make it `ordinal`, or to add units or a measure.
+This gives the same model as a declaration in the spec with these labels, or with the
+points of a continuous axis as `coords`. `integrate_over` then uses trapezoidal weights
+from the first to the last point. These are midpoints of bins, so the integral leaves out
+half a bin at each end. Declare an axis in the spec to choose its coordinates, to make it
+`ordinal`, or to add units or a measure. Names and declarations can be mixed.
 
-flepimop2 passes its axes in `model_state(axes)` and `requested_parameters(axes)`. Until
-then, such a system has no options and cannot be bound, and an error in its spec is only
-reported in this call. A spec that declares all its axes compiles at construction.
+Such a system compiles when it receives the axes: in `set_axes(axes)`, or in
+`model_state(axes)` or `requested_parameters(axes)` if that comes first. Until then it has
+no options and cannot be bound, and an error in its spec is only reported in this call. It
+cannot be used again with other axes. op_engine reads the options when flepimop2 validates
+the system. It therefore needs a flepimop2 version that calls `set_axes` before this
+([flepimop2#391](https://github.com/ACCIDDA/flepimop2/issues/391)). With an older version,
+declare the axes in the spec.
 
 If a parameter has an axis that is declared both in the inline spec and under `axes` of
 the flepimop2 configuration, the two declarations must agree. The provider refuses another

@@ -18,17 +18,22 @@
 
 from __future__ import annotations
 
-from typing import Any
+import copy
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
 from flepimop2.axis import AxisCollection
+from flepimop2.configuration import ConfigurationModel
+from flepimop2.engine.wrapper import WrapperEngine
+from flepimop2.simulator import Simulator
+from flepimop2.system.abc import SystemABC
 from pydantic import ValidationError
 
 from flepimop2.system.op_system import OpSystemSystem
-from flepimop2.system.op_system._configuration_axes import (  # ruff: ignore[import-private-name]
-    undeclared_axes,
-)
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 CONFIGURATION: dict[str, Any] = {
     "loc": {"kind": "categorical", "labels": ["a", "b", "c"]},
@@ -87,86 +92,110 @@ def _evaluate(system: OpSystemSystem) -> np.ndarray:
     ],
     ids=["decay", "infection", "moment"],
 )
-def test_one_declaration_gives_the_same_model(
+def test_names_give_the_same_model_as_declarations(
     spec: dict[str, Any], names: list[str]
 ) -> None:
     """The model is the same as with the axes in both places."""
     full = OpSystemSystem(spec=spec | {"axes": [DECLARED[name] for name in names]})
-    short = OpSystemSystem(spec=dict(spec))
-    short.model_state(AXES)
-    assert short.requested_parameters(AXES) == full.requested_parameters(AXES)
-    for option in ("state_names", "initial_state", "axis_sizes", "state_shape"):
-        assert short.option(option) == full.option(option)
-    np.testing.assert_array_equal(_evaluate(short), _evaluate(full))
-    # A spec may declare some of its axes.
-    part = OpSystemSystem(spec=spec | {"axes": [DECLARED[names[0]]]})
-    np.testing.assert_array_equal(_evaluate(part), _evaluate(full))
-    assert "axes" not in short.spec
+    for axes in (names, [DECLARED[names[0]], *names[1:]]):
+        short = OpSystemSystem(spec=spec | {"axes": axes})
+        short.set_axes(AXES)
+        for option in ("state_names", "initial_state", "axis_sizes", "state_shape"):
+            assert short.option(option) == full.option(option)
+        assert short.requested_parameters(AXES) == full.requested_parameters(AXES)
+        np.testing.assert_array_equal(_evaluate(short), _evaluate(full))
+        assert short.spec["axes"] == axes
 
 
-def test_time_axis_of_a_parameter_that_compiles_without_it() -> None:
-    """Without its axis the parameter was not requested at all."""
-    spec = {"kind": "expr", "state": ["S"], "equations": {"S": "-b[time] * S"}}
-    requests = OpSystemSystem(spec=spec).requested_parameters(AXES)
-    assert requests["b"].axes == ("time",)
+@pytest.mark.parametrize("method", ["model_state", "requested_parameters"])
+def test_other_methods_also_receive_the_axes(method: str) -> None:
+    """Versions of flepimop2 without ``set_axes`` only call these."""
+    system = OpSystemSystem(spec=DECAY | {"axes": ["age"]})
+    getattr(system, method)(AXES)
+    assert len(system.option("state_names")) == 2
 
 
 def test_before_the_axes_are_known() -> None:
-    """Every use of the model says which axis is missing."""
-    system = OpSystemSystem(spec=DECAY)
-    for use in (
-        system.bind,
-        lambda: system.option("state_names", None),
-        lambda: system.requested_parameters(AxisCollection()),
-        lambda: system.model_state(AxisCollection()),
-    ):
-        with pytest.raises(ValueError, match="does not declare: age"):
-            use()
-    assert _evaluate(system).shape == (2,)
+    """Every use of the model says which axis is missing, also in a copy."""
+    original = OpSystemSystem(spec=DECAY | {"axes": ["age"]}, options={"mine": 1})
+    for system in (original, copy.deepcopy(original), original.model_copy()):
+        for use in (
+            system.bind,
+            lambda system=system: system.step(0.0, np.ones(2), b=np.ones(2)),
+            lambda system=system: system.option("state_names", None),
+        ):
+            with pytest.raises(ValueError, match=r"takes the axes age .* set_axes"):
+                use()
+        with pytest.raises(ValueError, match=r"axes age .* declares no axes"):
+            system.requested_parameters(AxisCollection())
+        assert _evaluate(system).shape == (2,)
+        assert system.option("mine") == 1
 
 
 def test_declared_axes_keep_errors_at_construction() -> None:
-    """Only a spec with an undeclared axis waits for the configuration."""
-    spec = DECAY | {"axes": [DECLARED["age"]], "equations": {}}
+    """Only a spec that takes an axis waits for the configuration."""
+    spec = DECAY | {"equations": {}}
     with pytest.raises(ValidationError, match="Missing equation"):
-        OpSystemSystem(spec=spec)
+        OpSystemSystem(spec=spec | {"axes": [DECLARED["age"]]})
+    system = OpSystemSystem(spec=spec | {"axes": ["age"]})
+    with pytest.raises(ValueError, match="Missing equation"):
+        system.set_axes(AXES)
+    with pytest.raises(ValueError, match="has not received them"):
+        system.option("state_names")
 
 
-def test_other_axes_give_another_model() -> None:
-    """The model follows the axes that it last received."""
-    system = OpSystemSystem(spec=DECAY, options={"mine": 1})
-    _evaluate(system)
-    bound = system.bind({"b": np.ones(2)})
-    three = {"age": {"kind": "categorical", "labels": ["x", "y", "z"]}}
-    system.requested_parameters(AxisCollection.from_config(three))
-    assert len(system.option("state_names")) == 3
-    assert system.option("mine") == 1
-    np.testing.assert_array_equal(bound(np.float64(0), np.ones(2)), [-1, -1])
+def test_undeclared_axis_is_an_error_at_construction() -> None:
+    """An axis is never taken from the configuration without its name."""
+    with pytest.raises(ValidationError, match="age"):
+        OpSystemSystem(spec=DECAY)
 
 
-def test_same_axes_do_not_compile_again() -> None:
-    """Repeated calls keep the compiled model."""
-    system = OpSystemSystem(spec=DECAY)
-    system.requested_parameters(AXES)
+def test_other_axes_are_refused() -> None:
+    """A compiled model keeps its axes."""
+    system = OpSystemSystem(spec=DECAY | {"axes": ["age"]})
+    system.set_axes(AXES)
     before = system.option("unflatten")
-    system.model_state(AXES)
+    system.set_axes(AXES)
     assert system.option("unflatten") is before
+    other = {"age": {"kind": "categorical", "labels": ["old", "young"]}}
+    with pytest.raises(ValueError, match="build a new system"):
+        system.set_axes(AxisCollection.from_config(other))
+    with pytest.raises(ValueError, match="takes the axes age"):
+        system.set_axes(AxisCollection())
 
 
-@pytest.mark.parametrize(
-    ("expression", "names"),
-    [
-        ("b[age] * S", {"age"}),
-        ("sum_over(b[age:a], age=a)", {"age"}),
-        ("sum_over(b[a] * c[loc], age=a)", {"age", "loc"}),
-        ("apply_along(K[x,x:y] * u[x:y], x=y, kernel=sum)", {"x"}),
-        ("b[age=young, loc]", {"age", "loc"}),
-        ("b[0] + max(c, d)", set()),
-    ],
+@pytest.mark.skipif(
+    not hasattr(SystemABC, "set_axes"), reason="flepimop2 does not pass the axes early"
 )
-def test_undeclared_axes(expression: str, names: set[str]) -> None:
-    """Variables of sums, positions and other arguments are not axes."""
-    spec = {"equations": {"S": expression}}
-    assert undeclared_axes(spec) == names
-    declared = {"axes": [{"name": name} for name in names]}
-    assert undeclared_axes(spec | declared) == set()
+def test_engine_reads_options_during_validation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The simulator passes the axes before the engine validates the system."""
+    seen: list[object] = []
+
+    def validate_system(_engine: WrapperEngine, system: SystemABC) -> None:
+        seen.append(system.option("axis_sizes")["age"])
+
+    monkeypatch.setattr(WrapperEngine, "validate_system", validate_system)
+    script = tmp_path / "engine.py"
+    script.write_text("def runner(*args, **kwargs):\n    return None\n")
+    config = ConfigurationModel.model_validate({
+        "axes": CONFIGURATION,
+        "systems": {
+            "s": {
+                "module": "op_system",
+                "state_change": "flow",
+                "spec": DECAY | {"axes": ["age"]},
+            }
+        },
+        "engines": {
+            "e": {"module": "wrapper", "state_change": "flow", "script": script}
+        },
+        "backends": {"b": {"module": "csv", "root": tmp_path}},
+        "parameters": {"b": {"module": "fixed", "value": 1.0}},
+        "simulate": {
+            "run": {"system": "s", "engine": "e", "backend": "b", "times": [0.0, 1.0]}
+        },
+    })
+    Simulator.from_configuration_model(config)
+    assert seen == [2]
