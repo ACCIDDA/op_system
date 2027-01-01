@@ -9,6 +9,12 @@ loosely follows
 
 ## [Unreleased]
 
+### Added
+
+- `axes` is optional in a shaped initial state: `"S[age, loc]": {shaped: S0}` has the axes
+  of its key, in the same order. It is still required if the key selects a single
+  coordinate (#446).
+
 ## [0.14.0] - 2027-01-01
 
 This release fixes models that gave wrong derivatives, flows, history signals or
