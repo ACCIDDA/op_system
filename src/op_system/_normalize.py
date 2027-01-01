@@ -2435,13 +2435,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
     time_varying_set = set(time_varying_full)
     axis_name_set = set(axis_lookup_dict)
     template_base_set = {parse_selector(k)[0] for k in template_map_all}
-    # Share an identity-keyed unparse memo between the equation and
-    # alias rendering passes so subexpressions that recur across alias
-    # bodies and equations are rendered only once (issue #145).
-    unparse_memo_final: dict[tuple[int, int, bool], str] = {}
-    eqs_tuple = _derive_equation_strings(
-        equations_ir_pre_inline, _unparse_memo=unparse_memo_final
-    )
+    eqs_tuple = _derive_equation_strings(equations_ir_pre_inline)
     # Inline aliases directly into the per-cell IR we already built in
     # ``_build_transition_equations_ir`` rather than re-parsing the
     # round-tripped equation strings. Avoids 73k x ``parse_expr_to_ir``
@@ -2556,9 +2550,9 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
         reaction_gaps_ir=reaction_gaps_ir,
         state_names=tuple(state_expanded),
         equations=eqs_tuple,
-        aliases=_derive_alias_strings(
-            aliases_ir_map, aliases_ir_map, _unparse_memo=unparse_memo_final
-        ),
+        # Rendered when read, so not with the memo of the equations: it is keyed by the
+        # ``id`` of expressions that no longer exist then.
+        aliases=_derive_alias_strings(aliases_ir_map, aliases_ir_map),
         param_names=param_names,
         all_symbols=frozenset(all_syms | set(aliases_ir_map.keys())),
         meta={**meta, "transitions": transitions_expanded},

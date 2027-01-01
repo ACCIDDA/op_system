@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 
 from op_system import compile_rhs, normalize_rhs
+from op_system._ir import unparse_ir
 from op_system._normalize_ir import _LazyCells
 
 
@@ -105,3 +106,27 @@ def test_every_cell_has_its_aliases_inlined() -> None:
     first = list(normalize_rhs(spec).equations)
     assert not [text for text in first if "f__" in text]
     assert list(normalize_rhs(spec).equations) == first
+
+
+def test_alias_text_does_not_come_from_another_expression() -> None:
+    """Aliases are rendered later, when memory of the equations can be in use again."""
+    for size in range(2, 42):
+        rhs = normalize_rhs({
+            "kind": "transitions",
+            "axes": [
+                {"name": "a", "coords": [f"c{i}" for i in range(size)]},
+                {"name": "s", "coords": ["x", "y"]},
+            ],
+            "state": ["T[a,s]", "D[a,s]", "Z"],
+            "aliases": {
+                "f0": "D[a:c1,s:x]",
+                "f1[a]": "sum_over(f0*c, a=j)",
+                "g[s,a]": "np.exp(-f0)*(Z*D[a,s])",
+            },
+            "transitions": [
+                {"from": "T[a,s]", "to": "D[a,s]", "rate": "f1[a]"},
+                {"to": "Z", "rate": "f0"},
+            ],
+        })
+        for name, text in rhs.aliases.items():
+            assert text == unparse_ir(rhs.aliases_ir[name])
