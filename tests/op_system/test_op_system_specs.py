@@ -1961,6 +1961,35 @@ def test_initial_state_shaped_axis_order_independent_of_lhs() -> None:
     assert entry["coords"] == {"age": "y", "vax": "u", "imm": "X0"}
 
 
+def test_initial_state_shaped_axes_come_from_the_key() -> None:
+    """Without ``axes``, the result is the same as with the axes of the key."""
+    spec = _shaped_ic_axes_spec()
+    short = spec | {"initial_state": {"X[age, vax,imm]": {"shaped": "x_init"}}}
+    full = spec | {
+        "initial_state": {
+            "X[age,vax,imm]": {"shaped": "x_init", "axes": ["age", "vax", "imm"]}
+        }
+    }
+    assert (
+        normalize_transitions_rhs(short).meta["initial_state"]
+        == normalize_transitions_rhs(full).meta["initial_state"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "message"),
+    [
+        ("X[age,vax=u,imm]", "must set 'axes', because its key selects a single"),
+        ("X", "needs a key with axes"),
+    ],
+)
+def test_initial_state_shaped_ambiguous_key_needs_axes(key: str, message: str) -> None:
+    """An array for one coordinate may or may not have that axis."""
+    spec = _shaped_ic_axes_spec() | {"initial_state": {key: {"shaped": "x_init"}}}
+    with pytest.raises(ValueError, match=message):
+        normalize_transitions_rhs(spec)
+
+
 def test_initial_state_shaped_axis_not_bound_by_lhs_rejected() -> None:
     """Shaped axes must all be wildcards or pinned coords on the LHS."""
     spec = _shaped_ic_axes_spec()

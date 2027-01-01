@@ -23,7 +23,7 @@ transitions:
     rate: "gamma"
 # Optional provider seed metadata; runtime values are supplied separately.
 initial_state:
-  "S[age]": {shaped: S0, axes: [age]}
-  "E[age]": {shaped: E0, axes: [age]}
-  "I[age]": {shaped: I0, axes: [age]}
-  "R[age]": {shaped: R0, axes: [age]}
+  "S[age]": {shaped: S0}
+  "E[age]": {shaped: E0}
+  "I[age]": {shaped: I0}
+  "R[age]": {shaped: R0}

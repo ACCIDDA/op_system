@@ -3,7 +3,8 @@
 Initial-state normalization helpers for op_system RHS specs.
 
 Handles the ``initial_state`` block: scalar string form, the structured
-``{shaped, axes}`` form, and literal numeric constants (``C[loc]: 0.0``).
+``{shaped, axes}`` form (``axes`` is optional), and literal numeric constants
+(``C[loc]: 0.0``).
 All public entry points remain in ``_normalize.py``.
 """
 
@@ -19,10 +20,12 @@ if TYPE_CHECKING:
 
 from op_system._errors import InvalidRhsSpecError
 from op_system._templates import (
+    PinnedToken,
     _apply_template_substitutions,
     _prepare_template_substitutions,
     build_axis_lookup,
     expand_selector,
+    parse_selector,
 )
 
 # ---------------------------------------------------------------------------
@@ -42,6 +45,32 @@ _INITIAL_STATE_SHAPED_ALLOWED_KEYS = frozenset((
 # ---------------------------------------------------------------------------
 
 
+def _axes_of_key(raw_key: str) -> list[str]:
+    """Return the axes of an initial-state key, for an array that declares none.
+
+    Raises:
+        InvalidRhsSpecError: If the key has no axis, or selects one coordinate. The
+            array could then have all coordinates of that axis or only this one.
+    """
+    _, tokens = parse_selector(raw_key)
+    if not tokens:
+        raise InvalidRhsSpecError(
+            detail=(
+                f"initial_state[{raw_key!r}] shaped entry needs a key with axes, such "
+                "as 'S[age]'. The value of a state without axes is a parameter name"
+            ),
+        )
+    if any(isinstance(token, PinnedToken) for token in tokens):
+        raise InvalidRhsSpecError(
+            detail=(
+                f"initial_state[{raw_key!r}] shaped entry must set "
+                f"{_INITIAL_STATE_SHAPED_AXES_KEY!r}, because its key selects a single "
+                "coordinate"
+            ),
+        )
+    return [token.axis for token in tokens]
+
+
 def _normalize_shaped_initial_state_value(
     raw_val: Mapping[str, Any],
     *,
@@ -55,6 +84,8 @@ def _normalize_shaped_initial_state_value(
         X[age, vax, loc, imm]:
           shaped: x_init
           axes: [age, vax, loc, imm]
+
+    Without ``axes``, the array has the axes of the key, in its order.
 
     Returns:
         ``(name, axes_tuple)`` where ``axes_tuple`` preserves the user's
@@ -89,6 +120,8 @@ def _normalize_shaped_initial_state_value(
             ),
         )
     axes_obj = raw_val.get(_INITIAL_STATE_SHAPED_AXES_KEY)
+    if axes_obj is None:
+        axes_obj = _axes_of_key(raw_key)
     if not isinstance(axes_obj, (list, tuple)) or not axes_obj:
         raise InvalidRhsSpecError(
             detail=(
