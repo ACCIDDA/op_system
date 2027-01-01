@@ -6,6 +6,11 @@ provider.
 
 ## [Unreleased]
 
+- `axes` in the spec is optional for axes that the flepimop2 configuration declares. The
+  provider adds the axes that the spec uses without declaring them. Such a system compiles
+  in `model_state` or `requested_parameters`, so an error in its spec is reported there.
+  Specs that declare all their axes compile at construction as before (#445).
+
 - Compare the axes of the specification with the `axes` of the flepimop2 configuration in
   `requested_parameters`, for every axis of a parameter. Different sizes, labels or orders
   of labels are an error. Different coordinates of a continuous axis give a

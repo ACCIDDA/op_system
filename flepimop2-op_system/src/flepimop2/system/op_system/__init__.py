@@ -45,6 +45,7 @@ from flepimop2.parameter.abc import ModelStateSpecification, ParameterRequest
 from flepimop2.system.abc import SystemABC
 from flepimop2.typing import (
     IdentifierString,
+    RaiseOnMissing,
     StateChangeEnum,
     SystemProtocol,
 )
@@ -53,9 +54,14 @@ if sys.version_info >= (3, 12):
     from typing import override
 else:
     from typing_extensions import override
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, PrivateAttr
 
 from op_system import CompiledImpulse, CompiledReaction, CompiledRhs, compile_spec
+
+from ._configuration_axes import (
+    configured_axes,
+    undeclared_axes,
+)
 
 _DISTRIBUTION_NAME = "flepimop2-op-system"
 _UNKNOWN_VERSION = "0+unknown"
@@ -80,6 +86,9 @@ if TYPE_CHECKING:
     from op_system import HistoryProvider
     from op_system._operators import OperatorDescriptor
     from op_system.compile import ReactionPropensityFn
+
+
+_SPEC_ERRORS = (ValueError, NotImplementedError)
 
 
 class _AxesMeta(NamedTuple):
@@ -128,6 +137,11 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
 
     model_config = ConfigDict(extra="allow")
 
+    _own_options: dict[str, Any] | None = PrivateAttr(default=None)
+    _undeclared: frozenset[str] = PrivateAttr(default=frozenset())
+    _added_axes: list[dict[str, object]] = PrivateAttr(default_factory=list)
+    _pending: Exception | None = PrivateAttr(default=None)
+
     def model_post_init(self, context: Any) -> None:  # ruff: ignore[any-type]
         """Compile `op_system` specification and prepare stepper and shape helpers.
 
@@ -137,10 +151,58 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
         namespace (NumPy, JAX, Torch) through runtime state arrays. The
         system provider and numerical engine are separate framework modules;
         provider configuration performs no array namespace coercion.
+
+        A specification that uses an axis without declaring it is compiled again in
+        `model_state` or `requested_parameters`, which receive the axes of the
+        configuration. An error at construction is then kept until that call.
         """
         del context
+        self._own_options = self.options
+        self._undeclared = undeclared_axes(self.spec)
+        try:
+            self._compile(self.spec)
+        except _SPEC_ERRORS as error:
+            if not self._undeclared:
+                raise
+            self._pending = error
 
-        compiled = compile_spec(self.spec)
+    def _add_configured_axes(self, axes: AxisCollection) -> None:
+        """Compile with the axes that only the configuration declares.
+
+        Raises:
+            ValueError: If the specification still has no valid meaning.
+        """
+        added = configured_axes(self._undeclared, axes)
+        if added and added != self._added_axes:
+            declared = cast("list[object]", self.spec.get("axes") or [])
+            self._compile({**self.spec, "axes": [*declared, *added]})
+            self._added_axes = added
+            self._pending = None
+        elif self._pending is not None:
+            raise ValueError(self._pending_message()) from self._pending
+
+    def _pending_message(self) -> str:
+        names = ", ".join(sorted(self._undeclared))
+        return (
+            f"{self._pending} The spec uses axes that it does not declare: "
+            f"{names}. Declare them in the spec, or under 'axes' in the flepimop2 "
+            "configuration, which the system receives in requested_parameters(axes)."
+        )
+
+    @override
+    def option(self, name: str, default: Any = RaiseOnMissing) -> Any:
+        """Return an option of the compiled model.
+
+        Raises:
+            ValueError: If the model still needs axes from the configuration.
+        """
+        if self._pending is not None:
+            raise ValueError(self._pending_message()) from self._pending
+        return super().option(name, default)
+
+    def _compile(self, spec: Mapping[str, object]) -> None:
+        """Compile a complete specification and expose the result as options."""
+        compiled = compile_spec(spec)
         axes_meta = self._extract_axes_meta(compiled)
         mixing_kernels = self._build_mixing_kernels(compiled, axes_meta.axis_coords)
         shape_dims, flatten_fn, unflatten_fn = self._make_shape_helpers(
@@ -274,7 +336,7 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
         """
         shape_dims, flatten_fn, unflatten_fn = shape_helpers
         return {
-            **dict(self.options or {}),
+            **dict(self._own_options or {}),
             "axis_order": axes_meta.axis_order,
             "axis_sizes": axes_meta.axis_sizes,
             "axis_coords": axes_meta.axis_coords,
@@ -582,7 +644,12 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
         stepper.  This bridges the WrapperEngine contract (which only forwards
         the bound callable, not the System object) with op_system's need to
         publish per-spec layout information to its consumers.
+
+        Raises:
+            ValueError: If the model still needs axes from the configuration.
         """
+        if self._pending is not None:
+            raise ValueError(self._pending_message()) from self._pending
         bound = functools.partial(self._stepper, **(params or {}))
         bound.option = self.option  # type: ignore[attr-defined]
         if self._stepper_pytree is not None:
@@ -632,6 +699,7 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             A continuous axis with other coordinates than in the specification gives
             a ``FutureWarning`` if a parameter has this axis.
         """
+        self._add_configured_axes(axes)
         requests: dict[IdentifierString, ParameterRequest] = {}
         mixing_kernel_names = set((self.options or {}).get("mixing_kernels", {}).keys())
         # Names provided by the compiled-RHS runtime environment, not by config
@@ -835,6 +903,7 @@ class OpSystemSystem(SystemABC, module="flepimop2.system.op_system"):  # ruff: i
             path satisfied without claiming an assembly contract op_system
             does not own.
         """
+        self._add_configured_axes(axes)
         return ModelStateSpecification(parameter_names=())
 
     @staticmethod

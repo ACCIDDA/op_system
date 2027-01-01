@@ -7,6 +7,7 @@
     ],
     "owned_methods": [
       "model_post_init",
+      "option",
       "requested_parameters",
       "model_state"
     ],
