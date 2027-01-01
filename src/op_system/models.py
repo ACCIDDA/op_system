@@ -12,7 +12,7 @@ are checked when the specification is compiled.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -24,7 +24,6 @@ from pydantic import (
     TypeAdapter,
     ValidationError,
 )
-from pydantic_core import PydanticUndefined
 
 from op_system._axis_models import (
     Axis,
@@ -40,6 +39,9 @@ from op_system._model_tools import Text, error_text, mapping_of
 from op_system._shift_models import AxisShift, CoordShift
 from op_system._spec_keys import spec_kind
 from op_system._transition_models import Reactant, Transition
+
+if TYPE_CHECKING:
+    from pydantic.fields import FieldInfo
 
 __all__ = [
     "AxisDomain",
@@ -239,18 +241,17 @@ def parse_spec(spec: Mapping[str, Any]) -> ExprSpec | TransitionsSpec:
         raise InvalidRhsSpecError(detail=detail) from exc
 
 
-def _package_default(model: type[BaseModel], name: str) -> object:
-    """Find the default that the compiler applies to an omitted field.
+def _package_fields(model: type[BaseModel]) -> dict[str, FieldInfo]:
+    """Find the fields as the compiler knows them.
 
     Returns:
-        The default of this package's own model, also if a subclass outside the
-        package replaces it, or ``PydanticUndefined`` if there is none.
+        The fields of this package's own model, also for a subclass outside the
+        package, which may replace a default or drop an alias.
     """
     for base in model.__mro__:
         if base.__module__.startswith("op_system.") and issubclass(base, BaseModel):
-            field = base.model_fields.get(name)
-            return field.default if field else PydanticUndefined
-    return PydanticUndefined
+            return base.model_fields
+    return {}
 
 
 def _fields(model: BaseModel) -> dict[str, object]:
@@ -260,14 +261,20 @@ def _fields(model: BaseModel) -> dict[str, object]:
         The fields by the names of a dictionary specification. ``None`` means that a
         field is not used, so it is left out.
     """
+    known = _package_fields(type(model))
     fields = {}
-    for name, field in type(model).model_fields.items():
+    for name in type(model).model_fields:
         value = getattr(model, name, None)
-        given = name in model.model_fields_set
-        if value is not None and (
-            given or value != _package_default(type(model), name)
-        ):
-            fields[field.serialization_alias or name] = _plain(value)
+        own = known.get(name)
+        # The defaults are None or text, so this never compares an array.
+        unchanged = (
+            own and isinstance(value, type(own.default)) and value == own.default
+        )
+        if value is None or (unchanged and name not in model.model_fields_set):
+            continue
+        fields[own.serialization_alias if own and own.serialization_alias else name] = (
+            _plain(value)
+        )
     return fields
 
 

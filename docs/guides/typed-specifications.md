@@ -55,7 +55,9 @@ parse_spec({
 `parse_spec` is stricter than `compile_spec`. It rejects keys that
 `compile_spec` only warns about, and it checks fields that have no effect, such as the
 `size` of an axis that also has `coords`. It does not check names that refer to
-another block: a transition to an undeclared state is reported by `compile_spec`.
+another block: a transition to an undeclared state is reported by `compile_spec`. Like the
+models, it takes `None` for an unused `name` or `reactants`, which `compile_spec` wants
+left out of a dictionary.
 
 ## JSON schema
 

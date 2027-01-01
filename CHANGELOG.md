@@ -12,8 +12,8 @@ loosely follows
 - Add typed specifications in `op_system.models`. `compile_spec`, `normalize_rhs` and
   `validate_spec` accept an `ExprSpec` or a `TransitionsSpec` as well as a dictionary,
   `parse_spec` checks a dictionary and names every invalid field, `as_mapping` writes
-  a model as a dictionary, and `SystemSpec` gives a JSON schema (#59, #27). `kind` is now optional for a specification with
-  `transitions` and no `equations`.
+  a model as a dictionary, and `SystemSpec` gives a JSON schema (#59, #27). `kind` is
+  now optional for a specification with `transitions` and no `equations`.
 - Refuse `factorize_axes` for an axis whose blocks have different equations, or whose
   equations read a cell of a fixed block by name, such as `S__loc_a`. The block
   function was built from the first block and used for all, so it was wrong for the

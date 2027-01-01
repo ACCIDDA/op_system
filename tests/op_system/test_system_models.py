@@ -21,7 +21,10 @@ from op_system import (
 from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._spec_keys import _COMMON_KEYS, _KIND_KEYS
 from op_system.models import (
+    Chain,
+    ChainEntry,
     ExprSpec,
+    Kernel,
     SystemSpec,
     Transition,
     TransitionsSpec,
@@ -150,6 +153,29 @@ def test_subclass_defaults_are_used() -> None:
     compiled = compile_spec(Model())
     assert compiled.state_names == ("S", "I")
     assert compiled.param_names == ("decay",)
+
+
+def test_subclass_may_redeclare_a_field() -> None:
+    """Pydantic drops the alias ``from`` of a redeclared field."""
+
+    class Infection(Transition):
+        source: str | None = "S"
+
+    class Entry(ChainEntry):
+        source: str = "S"
+
+    class Table(Kernel):
+        value: Any = np.ones((2, 2))
+
+    spec = TransitionsSpec(state=("S", "I"), transitions=(Infection(to="I", rate="b"),))
+    assert normalize_rhs(spec).equations == ("-(b * S)", "b * S")
+    chain = Chain(name="I", length=2, forward=("g", "g"), entry=Entry(rate="b"))
+    spec = TransitionsSpec(state=("S", "I"), chain=(chain,), transitions=())
+    assert as_mapping(spec)["chain"][0]["entry"] == {"from": "S", "rate": "b"}
+    kernels = as_mapping(
+        ExprSpec(state=("x",), equations={"x": "-x"}, kernels=(Table(name="K"),))
+    )["kernels"]
+    assert kernels[0]["value"].shape == (2, 2)
 
 
 def test_large_integer_bounds() -> None:
