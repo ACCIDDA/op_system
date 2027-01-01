@@ -32,7 +32,8 @@ loosely follows
 - Write out the expanded form of an alias cell only when it is read. Normalizing large
   matrix products needs much less time and memory.
 - Fix the text in `aliases` of a normalized model with transitions. It could be the text of
-  another expression, and differ from run to run. Results were not affected.
+  another expression, and differ from run to run. The same could happen in a pickled or
+  copied model of any kind. Results were not affected.
 - Add typed specifications in `op_system.models`. `compile_spec`, `normalize_rhs` and
   `validate_spec` accept an `ExprSpec` or a `TransitionsSpec` as well as a dictionary,
   `parse_spec` checks a dictionary and names every invalid field, `as_mapping` writes
