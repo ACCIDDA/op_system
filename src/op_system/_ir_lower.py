@@ -551,14 +551,14 @@ class HistorySignal:
     targets: frozenset[tuple[tuple[str, bool], ...]] = frozenset()
     """Axes of the arrays it is broadcast against, and whether its body reads each."""
 
-    def layouts(self, without: str | None = None) -> frozenset[tuple[str | None, ...]]:
-        """Return the array layouts of the body, with None for an axis of length one.
+    def layouts(self, without: str | None = None) -> frozenset[tuple[str, ...]]:
+        """Return the axes of the recorded arrays, leaving out dimensions of length one.
 
         Args:
-            without: Axis that is left out.
+            without: Axis that is left out, too.
         """
         return frozenset(
-            tuple(axis if read else None for axis, read in target if axis != without)
+            tuple(axis for axis, read in target if read and axis != without)
             for target in self.targets
         )
 

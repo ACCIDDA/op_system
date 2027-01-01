@@ -24,6 +24,7 @@ def _compile(equations: dict[str, str], **blocks: object) -> CompiledRhs:
         "axes": [
             {"name": "a", "coords": ["p", "q"]},
             {"name": "s", "coords": ["x", "y", "z"]},
+            {"name": "r", "coords": ["f", "g", "h", "i"]},
         ],
         "state": list(equations),
         "equations": equations,
@@ -190,6 +191,21 @@ def test_block_function_uses_the_same_ids() -> None:
     assert sorted(bodies) == sorted(whole) == [0, 1]
     for signal_id, body in bodies.items():
         np.testing.assert_array_equal(body, np.asarray(whole[signal_id])[0])
+
+
+def test_block_function_of_a_matrix_product_is_offered() -> None:
+    """Without the axis ``a``, the body has one dimension of length one less."""
+    compiled = _compile(
+        {"M[a, s]": f"-M[a, s] * sum_over(Q[s, r:v] * {_signal('e[r:v]')}, r=v)"},
+        factorize_axes=["a"],
+    )
+    assert compiled.block_history_eval_fn is not None
+    weights = np.arange(12.0).reshape(3, 4)
+    rates = np.array([1.0, 2.0, 3.0, 4.0])
+    result = compiled.block_history_eval_fn(
+        0.0, {"M": M[1]}, history_provider=_Provider(), Q=weights, e=rates
+    )
+    np.testing.assert_allclose(result["M"], -M[1] * 3 * (weights @ rates))
 
 
 def test_block_function_with_other_ids_is_not_offered() -> None:

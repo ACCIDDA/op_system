@@ -536,7 +536,8 @@ class CompiledRhs:
     # ``block_history_eval_fn`` mirrors ``history_eval_fn`` but wraps
     # ``block_pytree_eval_fn`` (the per-block-coord RHS).  Engines can
     # jax.vmap this over the block axis for history solves.
-    # ``None`` when ``block_pytree_eval_fn`` or ``history_eval_fn`` is None.
+    # ``None`` when ``block_pytree_eval_fn`` or ``history_eval_fn`` is None, or when
+    # one block would number the history signals differently.
     block_history_eval_fn: HistoryEvalFn | None = field(
         default=None, repr=False, compare=False, hash=False
     )
