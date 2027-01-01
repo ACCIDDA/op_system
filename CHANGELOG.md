@@ -15,6 +15,15 @@ loosely follows
   a pin on the target only was correct and is now rejected too; write one transition
   per source coordinate instead. Pins on an axis with a single coordinate stay
   allowed (#410).
+- Fix compiled functions that disagreed with the normalized equations when the cells of
+  one state or alias have different equations. Only the first and last cells were
+  compared, or only the first when states share a subexpression, so a different cell
+  in between was silently dropped. A reference to a fixed cell was also read as "the
+  current cell". Affected were equations written cell by cell, aliases for single
+  coordinates such as `f[age=y]`, and transitions that pin a coordinate, such as
+  `C` to `R[age=m, loc]`, which removed the flow from `C` without adding it to `R`.
+  **Results of such models can change.** Many pinned transitions that failed to
+  compile now compile (#412).
 - Reject a routing transition (`axis:alias`) whose `from` or `to` does not select
   all axes of its state. A target that omitted an axis, such as `P[age:t]` for
   state `P[age, loc]`, was accepted and added the whole flow to every cell of the

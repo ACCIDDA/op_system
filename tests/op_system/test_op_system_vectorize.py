@@ -12,13 +12,16 @@ from __future__ import annotations
 
 import dis
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from itertools import product
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import pytest
+
+from op_system import compile_spec
+from op_system._errors import UnsupportedFeatureError
 
 if TYPE_CHECKING:
-    import pytest
-
     from op_system._vectorize import _CompiledExpression
     from op_system.specs import NormalizedRhs
 
@@ -1136,3 +1139,113 @@ def test_multi_level_alias_chain_builds_a_vector_plan() -> None:
     rhs = normalize_transitions_rhs(_gravity_chain_spec())
     plan = build_vector_plan(rhs)
     assert plan is not None, last_vector_plan_bail_reason()
+
+
+# --- every cell counts, not only the first and last -------------------------
+
+_S_AXIS = [{"name": "s", "coords": ["x", "y", "z"]}]
+
+
+def _change(spec: dict[str, Any], y: list[float], **params: object) -> list[float]:
+    result = compile_spec(spec).eval_fn(0.0, np.asarray(y, dtype=float), **params)
+    return [float(value) for value in np.asarray(result)]
+
+
+@pytest.mark.parametrize("second_state", [False, True])
+def test_a_middle_cell_may_have_its_own_equation(*, second_state: bool) -> None:
+    """Equations written cell by cell are all used, also with shared terms."""
+    equations = {
+        f"S__s_{c}": f"-{factor}*b*S__s_{c}*S__s_{c}"
+        for c, factor in zip("xyz", (1, 10, 1), strict=True)
+    }
+    state, y, expected = ["S[s]"], [1.0, 2.0, 3.0], [-1.0, -40.0, -9.0]
+    if second_state:
+        state.append("R[s]")
+        equations |= {f"R__s_{c}": f"b*S__s_{c}*S__s_{c}" for c in "xyz"}
+        y += [0.0, 0.0, 0.0]
+        expected += [1.0, 4.0, 9.0]
+    spec = {"kind": "expr", "axes": _S_AXIS, "state": state, "equations": equations}
+    assert _change(spec, y, b=1.0) == expected
+
+
+def test_a_fixed_cell_is_not_the_current_cell() -> None:
+    """Every cell may read the same cell of another state."""
+    spec = {
+        "kind": "expr",
+        "axes": _S_AXIS,
+        "state": ["S[s]"],
+        "equations": {f"S__s_{c}": "-S__s_y" for c in "xyz"},
+    }
+    plan = build_vector_plan(normalize_rhs(spec))
+    assert plan is not None
+    assert plan.eq_groups[0].unroll_axes == ()
+    assert _change(spec, [1.0, 2.0, 3.0]) == [-2.0, -2.0, -2.0]
+
+
+def test_aliases_for_single_coordinates_are_separate() -> None:
+    """``f[s=x]`` and ``f[s=y]`` do not overwrite each other."""
+    spec = {
+        "kind": "expr",
+        "axes": _S_AXIS,
+        "state": ["S[s]"],
+        "aliases": {"f[s=x]": "c", "f[s=y]": "10*c", "f[s=z]": "c"},
+        "equations": {"S[s]": "-f[s]*S[s]"},
+    }
+    assert _change(spec, [1.0, 2.0, 3.0], c=1.0) == [-1.0, -20.0, -3.0]
+
+
+@pytest.mark.parametrize("name", [None, "move"])
+@pytest.mark.parametrize("rate", ["g", "k[s]"])
+@pytest.mark.parametrize("target", ["R[s=y, i]", "R[s=y, i=q]", "R[s, i=q]", "R[s, i]"])
+@pytest.mark.parametrize("source", ["C", "T[s]", "T[s=y]", "S[s, i]", "S[s=y, i=p]"])
+def test_pinned_transitions_match_a_cell_by_cell_sum(  # ruff: ignore[too-many-locals]
+    source: str, target: str, rate: str, name: str | None
+) -> None:
+    """Each combination of the free axes moves ``rate * source`` once."""
+    coords = {"s": "xyz", "i": "pq"}
+    sizes = {"C": (), "T": ("s",), "S": ("s", "i"), "R": ("s", "i")}
+
+    def parse(selector: str) -> tuple[str, dict[str, str], set[str]]:
+        base, _, inner = selector.rstrip("]").partition("[")
+        tokens = [token.strip() for token in inner.split(",") if token]
+        pins = dict(token.split("=") for token in tokens if "=" in token)
+        return base, pins, {token for token in tokens if "=" not in token}
+
+    (base1, pins1, free1), (base2, pins2, free2) = parse(source), parse(target)
+    if rate != "g" and "s" not in free1 | free2:
+        pytest.skip("the rate would read an axis that the transition does not have")
+    cells = {
+        (base, *labels): index
+        for index, (base, *labels) in enumerate(
+            (base, *labels)
+            for base, axes in sizes.items()
+            for labels in product(*(coords[axis] for axis in axes))
+        )
+    }
+    y = np.arange(1.0, len(cells) + 1)
+    k = np.asarray([0.5, 2.0, 3.0])
+    expected = np.zeros(len(cells))
+    free = sorted(free1 | free2)
+    for labels in product(*(coords[axis] for axis in free)):
+        at = dict(zip(free, labels, strict=True))
+        start = cells[base1, *((at | pins1)[axis] for axis in sizes[base1])]
+        end = cells[base2, *((at | pins2)[axis] for axis in sizes[base2])]
+        flow = y[start] * (1.5 if rate == "g" else k["xyz".index(at["s"])])
+        expected[start] -= flow
+        expected[end] += flow
+    transition = {"from": source, "to": target, "rate": rate}
+    spec: dict[str, Any] = {
+        "kind": "transitions",
+        "axes": [{"name": a, "coords": list(c)} for a, c in coords.items()],
+        "state": ["C", "T[s]", "S[s, i]", "R[s, i]"],
+        "transitions": [transition | ({} if name is None else {"name": name})],
+    }
+    params = {"g": 1.5} if rate == "g" else {"k": k}
+    try:
+        compiled = compile_spec(spec)
+    except UnsupportedFeatureError:
+        # A flow out of fixed cells cannot yet depend on an axis of the target only.
+        assert rate == "k[s]"
+        assert "s" not in free1
+        return
+    np.testing.assert_allclose(compiled.eval_fn(0.0, y, **params), expected)
