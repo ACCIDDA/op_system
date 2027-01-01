@@ -350,7 +350,7 @@ def _normalize_common_meta(
     *,
     axis_names: set[str],
     state_set: set[str] | None,
-    operator_state_set: set[str] | None = None,
+    operator_states: Sequence[str] = (),
     axes: list[dict[str, Any]] | None = None,
 ) -> tuple[
     dict[str, str],
@@ -376,15 +376,11 @@ def _normalize_common_meta(
         axis_names=axis_names,
     )
     operators_raw = spec.get("operators") or _get_meta_field(spec, "operators")
-    operators_meta = (
-        _normalize_operators(
-            operators_raw,
-            axis_names=axis_names,
-            state_set=operator_state_set,
-            axes=axes,
-        )
-        if isinstance(operators_raw, list)
-        else operators_raw
+    operators_meta = _normalize_operators(
+        operators_raw,
+        axis_names=axis_names,
+        states=operator_states,
+        axes=axes,
     )
     return aliases, state_axes, kernels_meta, operators_meta
 
@@ -514,7 +510,7 @@ def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[comp
         spec,
         axis_names={"subgroup"} | {ax["name"] for ax in axes_meta},
         state_set=set(state_raw),
-        operator_state_set=set(state_raw),
+        operator_states=state_raw,
         axes=axes_meta,
     )
 
@@ -2209,7 +2205,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
         spec,
         axis_names={"subgroup"} | {ax["name"] for ax in axes_meta},
         state_set=None,
-        operator_state_set=set(state_raw),
+        operator_states=state_raw,
         axes=axes_meta,
     )
 

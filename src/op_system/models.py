@@ -36,6 +36,16 @@ from op_system._chain_models import Chain, ChainEntry, ChainExit
 from op_system._errors import InvalidRhsSpecError
 from op_system._kernel_models import Kernel
 from op_system._model_tools import Text, error_text, mapping_of
+from op_system._operator_models import (
+    AdvectionOperator,
+    AxisKernel,
+    AxisKernelOperator,
+    CustomOperator,
+    JumpIntegralOperator,
+    JumpKernel,
+    KernelTransfer,
+    Operator,
+)
 from op_system._shift_models import AxisShift, CoordShift
 from op_system._spec_keys import spec_kind
 from op_system._transition_models import Reactant, Transition
@@ -44,7 +54,10 @@ if TYPE_CHECKING:
     from pydantic.fields import FieldInfo
 
 __all__ = [
+    "AdvectionOperator",
     "AxisDomain",
+    "AxisKernel",
+    "AxisKernelOperator",
     "AxisShift",
     "CategoricalAxis",
     "Chain",
@@ -52,8 +65,12 @@ __all__ = [
     "ChainExit",
     "ContinuousAxis",
     "CoordShift",
+    "CustomOperator",
     "ExprSpec",
+    "JumpIntegralOperator",
+    "JumpKernel",
     "Kernel",
+    "KernelTransfer",
     "Reactant",
     "SystemSpec",
     "Transition",
@@ -116,7 +133,7 @@ class _SystemSpec(BaseModel):
     kernels: Annotated[
         tuple[Annotated[Kernel, mapping_of(Kernel)], ...] | None, _AsList
     ] = Field(default=None, description="Named kernels between coordinates.")
-    operators: _Entries = Field(
+    operators: Annotated[tuple[Operator, ...] | None, _AsList] = Field(
         default=None, description="Operators for a numerical engine to apply."
     )
     constraints: _Entries = Field(

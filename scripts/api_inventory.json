@@ -3611,8 +3611,44 @@
       "note": "Inherited framework/Pydantic APIs retain their upstream contracts; only directly owned fields/overrides are inventoried here."
     },
     {
+      "import": "op_system.models.AdvectionOperator",
+      "reference": "api-reference/models/index.html#op_system.models.AdvectionOperator",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
       "import": "op_system.models.AxisDomain",
       "reference": "api-reference/models/index.html#op_system.models.AxisDomain",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.AxisKernel",
+      "reference": "api-reference/models/index.html#op_system.models.AxisKernel",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.AxisKernelOperator",
+      "reference": "api-reference/models/index.html#op_system.models.AxisKernelOperator",
       "fields": [],
       "owned_methods": [],
       "scope": "core",
@@ -3709,6 +3745,18 @@
       "note": "The guide builds a typed specification and compiles it."
     },
     {
+      "import": "op_system.models.CustomOperator",
+      "reference": "api-reference/models/index.html#op_system.models.CustomOperator",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
       "import": "op_system.models.ExprSpec",
       "reference": "api-reference/models/index.html#op_system.models.ExprSpec",
       "fields": [],
@@ -3721,8 +3769,44 @@
       "note": "The guide builds a typed specification and compiles it."
     },
     {
+      "import": "op_system.models.JumpIntegralOperator",
+      "reference": "api-reference/models/index.html#op_system.models.JumpIntegralOperator",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.JumpKernel",
+      "reference": "api-reference/models/index.html#op_system.models.JumpKernel",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
       "import": "op_system.models.Kernel",
       "reference": "api-reference/models/index.html#op_system.models.Kernel",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
+      "import": "op_system.models.KernelTransfer",
+      "reference": "api-reference/models/index.html#op_system.models.KernelTransfer",
       "fields": [],
       "owned_methods": [],
       "scope": "core",

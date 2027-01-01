@@ -976,7 +976,7 @@ def test_operator_apply_to_validation() -> None:
             "I": "0.0",
         },
     }
-    with pytest.raises(ValueError, match=r"apply_to entry 'X' not in state"):
+    with pytest.raises(ValueError, match=r"='X' not in state"):
         normalize_expr_rhs(spec_bad_apply_to)
 
 

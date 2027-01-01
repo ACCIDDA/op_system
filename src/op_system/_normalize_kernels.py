@@ -15,43 +15,31 @@ from typing import TYPE_CHECKING, Any
 from pydantic import ValidationError
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection
+
+    from op_system._operator_models import KernelTransfer
 
 from op_system._axes import _compute_axis_deltas
 from op_system._errors import InvalidRhsSpecError
 from op_system._helpers import _ensure_mapping
 from op_system._kernel_models import Kernel
 from op_system._model_tools import error_text, known_fields
+from op_system._operator_models import (
+    OPERATOR,
+    AxisKernelOperator,
+    JumpIntegralOperator,
+    known_operator_fields,
+    write_operator,
+)
 from op_system._templates import (
     build_axis_lookup,
-    expand_apply_to,
+    expand_selector,
+    parse_selector,
 )
 
 # ---------------------------------------------------------------------------
 # Kernel form registry
 # ---------------------------------------------------------------------------
-
-# ---------------------------------------------------------------------------
-# Shared validator used by both kernels and operators
-# ---------------------------------------------------------------------------
-
-
-def _validate_scalar_or_expr(value: object, field: str) -> None:
-    """Raise if *value* is not a non-empty string or a finite number.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    if isinstance(value, str):
-        if not value.strip():
-            raise InvalidRhsSpecError(
-                detail=f"{field} must be a non-empty string or number"
-            )
-    elif isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise InvalidRhsSpecError(
-            detail=f"{field} must be a non-empty string or number"
-        )
-
 
 # ---------------------------------------------------------------------------
 # State-axes normalization
@@ -174,425 +162,161 @@ def _normalize_kernels(
 # ---------------------------------------------------------------------------
 
 
-def _validate_op_apply_to(
-    apply_to_raw: object,
-    idx: int,
-    state_set: set[str] | None,
+def _expand_states(
+    names: tuple[str, ...],
     *,
-    axes: list[dict[str, Any]] | None = None,
-) -> list[str]:
-    """Validate and expand an operator's ``apply_to`` field.
-
-    Returns:
-        List of concrete (or bare) state name strings.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    if not isinstance(apply_to_raw, (list, tuple)) or not apply_to_raw:
-        raise InvalidRhsSpecError(
-            detail=(
-                f"operators[{idx}].apply_to must be a non-empty list "
-                "of state names if provided"
-            )
-        )
-    if axes:
-        axis_lookup = build_axis_lookup(axes)
-        result = expand_apply_to(
-            list(apply_to_raw),
-            axis_lookup=axis_lookup,
-            state_set=state_set,
-            context=f"operators[{idx}].apply_to",
-        )
-    else:
-        result = []
-        for j, state_name in enumerate(apply_to_raw):
-            if not isinstance(state_name, str) or not state_name.strip():
-                raise InvalidRhsSpecError(
-                    detail=f"operators[{idx}].apply_to[{j}] must be a non-empty string"
-                )
-            state_name_s = state_name.strip()
-            if state_set is not None and state_name_s not in state_set:
-                raise InvalidRhsSpecError(
-                    detail=(
-                        f"operators[{idx}].apply_to[{j}]={state_name_s!r} not in state"
-                    )
-                )
-            result.append(state_name_s)
-    return result
-
-
-_ADVECTION_DIRECTIONS = frozenset({"increasing", "decreasing"})
-
-
-def _validate_op_advection(op_map: Mapping[str, Any], idx: int, kind_s: str) -> None:
-    """Validate advection/transport operator fields.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    velocity_val = op_map.get("velocity")
-    if velocity_val is None:
-        raise InvalidRhsSpecError(
-            detail=f"operators[{idx}].velocity is required for {kind_s!r}"
-        )
-    _validate_scalar_or_expr(velocity_val, f"operators[{idx}].velocity")
-    direction = op_map.get("direction")
-    if direction is None:
-        return
-    if (
-        not isinstance(direction, str)
-        or direction.strip().lower() not in _ADVECTION_DIRECTIONS
-    ):
-        allowed = ", ".join(sorted(_ADVECTION_DIRECTIONS))
-        raise InvalidRhsSpecError(
-            detail=f"operators[{idx}].direction must be one of: {allowed}"
-        )
-
-
-def _validate_op_jump_integral(  # ruff: ignore[complex-structure]
-    op_map: Mapping[str, Any],
-    idx: int,
-    axis_name: str,
-    axes: list[dict[str, Any]] | None,
-) -> None:
-    """Validate the conservative matrix jump-integral contract.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    where = f"operators[{idx}]"
-    rate_val = op_map.get("rate")
-    if rate_val is None:
-        raise InvalidRhsSpecError(
-            detail=f"{where}.rate is required for 'jump_integral'"
-        )
-    _validate_scalar_or_expr(rate_val, f"{where}.rate")
-
-    kernel = op_map.get("kernel")
-    if not isinstance(kernel, _MappingABC):
-        raise InvalidRhsSpecError(
-            detail=f"{where}.kernel must be a mapping for 'jump_integral'"
-        )
-    form = kernel.get("form")
-    if not isinstance(form, str) or form.strip().lower() != "matrix":
-        raise InvalidRhsSpecError(
-            detail=f"{where}.kernel.form must be 'matrix' for 'jump_integral'"
-        )
-    params = kernel.get("params")
-    if not isinstance(params, _MappingABC):
-        raise InvalidRhsSpecError(detail=f"{where}.kernel.params must be a mapping")
-    if set(params) != {"matrix"}:
-        raise InvalidRhsSpecError(
-            detail=f"{where}.kernel.params must contain only 'matrix'"
-        )
-    matrix = params.get("matrix")
-    if not isinstance(matrix, str) or not matrix.strip().isidentifier():
-        raise InvalidRhsSpecError(
-            detail=f"{where}.kernel.params.matrix must name a parameter"
-        )
-    matrix_name = matrix.strip()
-    param_axes = kernel.get("param_axes")
-    declared = (
-        param_axes.get(matrix_name) if isinstance(param_axes, _MappingABC) else None
-    )
-    declared_axes = list(declared) if isinstance(declared, (list, tuple)) else None
-    if declared_axes != [axis_name, axis_name]:
-        raise InvalidRhsSpecError(
-            detail=(
-                f"{where}.kernel.param_axes[{matrix_name!r}] must be "
-                f"[{axis_name}, {axis_name}]"
-            )
-        )
-
-    direction = op_map.get("direction", "both")
-    if not isinstance(direction, str) or direction.strip().lower() not in {
-        "up",
-        "down",
-        "both",
-    }:
-        raise InvalidRhsSpecError(
-            detail=f"{where}.direction must be one of 'up', 'down', or 'both'"
-        )
-    axis = next(
-        (item for item in axes or () if item.get("name") == axis_name),
-        None,
-    )
-    axis_type = str((axis or {}).get("type", "categorical"))
-    if axis_type == "categorical" and direction.strip().lower() != "both":
-        raise InvalidRhsSpecError(
-            detail=f"{where}.direction must be 'both' for a categorical axis"
-        )
-
-    boundary = op_map.get("bc", "reflecting")
-    if not isinstance(boundary, str) or boundary.strip().lower() != "reflecting":
-        raise InvalidRhsSpecError(
-            detail=f"{where}.bc must be 'reflecting' for 'jump_integral'"
-        )
-
-
-def _validate_axis_kernel_matrix(
-    kernel: Mapping[str, Any], where: str, axis_name: str
-) -> Mapping[str, Any]:
-    """Validate the form, matrix parameter, and its declared axes.
-
-    Returns:
-        The kernel ``params`` mapping.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    if kernel.get("form") not in {"generator", "stochastic"}:
-        raise InvalidRhsSpecError(
-            detail=f"{where}.kernel.form must be 'generator' or 'stochastic'"
-        )
-    params = kernel.get("params")
-    if not isinstance(params, _MappingABC):
-        params = {}
-    matrix = params.get("matrix")
-    if not isinstance(matrix, str) or not matrix.isidentifier():
-        raise InvalidRhsSpecError(
-            detail=f"{where}.kernel.params.matrix must name a parameter"
-        )
-    param_axes = kernel.get("param_axes")
-    declared = param_axes.get(matrix) if isinstance(param_axes, _MappingABC) else None
-    if declared is None or list(declared) != [axis_name, axis_name]:
-        raise InvalidRhsSpecError(
-            detail=(
-                f"{where}.kernel.param_axes[{matrix!r}] must be "
-                f"[{axis_name}, {axis_name}]"
-            )
-        )
-    return params
-
-
-def _validate_axis_kernel_transfer(
-    transfer: object,
     where: str,
-    axis_name: str,
     axes: list[dict[str, Any]] | None,
-    known_params: set[object],
-) -> None:
-    """Validate a stochastic kernel's transfer between two coordinates.
+    states: Collection[str],
+) -> list[str]:
+    """Expand the states that an operator acts on.
+
+    Returns:
+        Names of all cells of each state.
 
     Raises:
-        InvalidRhsSpecError: If validation fails.
+        InvalidRhsSpecError: If a name is not a declared state, or selects only some
+            of its cells. An engine applies an operator to complete states.
     """
-    if not isinstance(transfer, _MappingABC):
-        raise InvalidRhsSpecError(detail=f"{where}.kernel.transfer must be a mapping")
-    coords: dict[str, list[str]] = {
+    lookup = build_axis_lookup(axes or [])
+    declared: dict[str, list[str]] = {}
+    for state in states:
+        declared.setdefault(parse_selector(state)[0], []).append(state)
+    own = {
+        state: [cell for cell, _ in expand_selector(state, axis_lookup=lookup)]
+        for state in states
+    }
+    result: dict[str, None] = {}
+    for index, name in enumerate(names):
+        place = f"{where}[{index}]"
+        base, tokens = parse_selector(name)
+        templates = declared.get(base, [])
+        same = [s for s in templates if set(parse_selector(s)[1]) == set(tokens)]
+        if same or not tokens:
+            # A bare name without a state of exactly this form means all its parts.
+            selected = [cell for state in same or templates for cell in own[state]]
+        else:
+            # Such as ``S[x]`` for the written-out states ``S__x_i`` and ``S__x_j``.
+            wanted = expand_selector(name, axis_lookup=lookup, context=place)
+            selected = [cell for cell, _ in wanted]
+            touched = [cells for cells in own.values() if set(cells) & set(selected)]
+            if set(selected) != {cell for cells in touched for cell in cells}:
+                selected = []
+        if not selected:
+            detail = f"{place}={name!r} not in state"
+            if templates:
+                forms = " or ".join(repr(s) for s in dict.fromkeys([base, *templates]))
+                detail = f"{place}={name!r} must be {forms}"
+            raise InvalidRhsSpecError(detail=detail)
+        result.update(dict.fromkeys(selected))
+    return list(result)
+
+
+def _check_transfer(
+    transfer: KernelTransfer, *, where: str, axes: list[dict[str, Any]] | None
+) -> None:
+    """Check the axis and coordinates of a kernel's transfer.
+
+    Raises:
+        InvalidRhsSpecError: If one of them is not declared.
+    """
+    coords = {
         str(ax.get("name")): [str(c) for c in (ax.get("coords") or [])]
         for ax in axes or []
     }
-    transfer_axis = transfer.get("axis")
-    if not isinstance(transfer_axis, str) or transfer_axis == axis_name:
+    if coords and transfer.axis not in coords:
         raise InvalidRhsSpecError(
-            detail=f"{where}.kernel.transfer.axis must name a different axis"
+            detail=f"{where}.axis {transfer.axis!r} is not defined"
         )
-    if coords and transfer_axis not in coords:
-        raise InvalidRhsSpecError(
-            detail=f"{where}.kernel.transfer.axis {transfer_axis!r} is not defined"
-        )
-    allowed = coords.get(transfer_axis)
-    for side in ("source", "target"):
-        value = transfer.get(side)
-        if not isinstance(value, str) or (allowed and value not in allowed):
+    allowed = coords.get(transfer.axis)
+    for side, value in (("source", transfer.source), ("target", transfer.target)):
+        if allowed and value not in allowed:
             raise InvalidRhsSpecError(
                 detail=(
-                    f"{where}.kernel.transfer.{side} {value!r} is not a "
-                    f"coordinate of {transfer_axis!r}"
+                    f"{where}.{side} {value!r} is not a coordinate of {transfer.axis!r}"
                 )
             )
-    rate = transfer.get("rate")
-    if (
-        not isinstance(rate, list)
-        or not rate
-        or any(not isinstance(name, str) or name not in known_params for name in rate)
-    ):
-        raise InvalidRhsSpecError(
-            detail=(
-                f"{where}.kernel.transfer.rate must list parameter names "
-                "that also appear in kernel.params"
-            )
-        )
-
-
-def _validate_op_axis_kernel(
-    op_map: Mapping[str, Any],
-    idx: int,
-    axis_name: str,
-    axes: list[dict[str, Any]] | None,
-) -> None:
-    """Validate ``axis_kernel`` operator fields.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    where = f"operators[{idx}]"
-    kernel = op_map.get("kernel")
-    if not isinstance(kernel, _MappingABC):
-        raise InvalidRhsSpecError(detail=f"{where}.kernel must be a mapping")
-    params = _validate_axis_kernel_matrix(kernel, where, axis_name)
-    velocity = op_map.get("velocity")
-    if velocity is not None:
-        _validate_scalar_or_expr(velocity, f"{where}.velocity")
-    transfer = kernel.get("transfer")
-    if transfer is None:
-        return
-    if kernel.get("form") != "stochastic":
-        raise InvalidRhsSpecError(
-            detail=f"{where}.kernel.transfer requires form 'stochastic'"
-        )
-    _validate_axis_kernel_transfer(
-        transfer, where, axis_name, axes, set(params.values())
-    )
-
-
-def _validate_op_header(
-    op_map: Mapping[str, Any],
-    idx: int,
-    axis_names: set[str],
-) -> tuple[str | None, str, str, str | None]:
-    """Validate and strip the simple header fields of one operator entry.
-
-    Returns:
-        Tuple of ``(op_name_s, axis_name_s, kind_s, bc_val_s)``.
-
-    Raises:
-        InvalidRhsSpecError: If validation fails.
-    """
-    op_name = op_map.get("name")
-    if op_name is not None and (not isinstance(op_name, str) or not op_name.strip()):
-        raise InvalidRhsSpecError(
-            detail=f"operators[{idx}].name must be a non-empty string if provided"
-        )
-
-    axis_name = op_map.get("axis")
-    if not isinstance(axis_name, str) or not axis_name.strip():
-        raise InvalidRhsSpecError(
-            detail=f"operators[{idx}].axis must be a non-empty string"
-        )
-    axis_name_s = axis_name.strip()
-    if axis_name_s not in axis_names:
-        raise InvalidRhsSpecError(
-            detail=f"operators[{idx}] references unknown axis {axis_name_s!r}"
-        )
-
-    kind_val = op_map.get("kind")
-    if not isinstance(kind_val, str) or not kind_val.strip():
-        raise InvalidRhsSpecError(
-            detail=(
-                f"operators[{idx}].kind must be a non-empty string "
-                "(e.g., advection/jump_integral)"
-            )
-        )
-    kind_s = kind_val.strip().lower()
-
-    bc_val = op_map.get("bc")
-    if bc_val is not None and (not isinstance(bc_val, str) or not bc_val.strip()):
-        raise InvalidRhsSpecError(
-            detail=f"operators[{idx}].bc must be a non-empty string if provided"
-        )
-
-    op_name_s: str | None = op_name.strip() if isinstance(op_name, str) else None
-    bc_val_s: str | None = bc_val.strip() if isinstance(bc_val, str) else None
-    return op_name_s, axis_name_s, kind_s, bc_val_s
-
-
-def _enrich_op_kind_fields(op_out: dict[str, Any], kind_s: str) -> None:
-    """Normalize kind-specific fields in *op_out* in-place."""
-    if kind_s in {"advection", "transport"}:
-        velocity_val = op_out["velocity"]
-        op_out["velocity"] = (
-            velocity_val.strip()
-            if isinstance(velocity_val, str)
-            else float(velocity_val)
-        )
-        if "direction" in op_out:
-            op_out["direction"] = str(op_out["direction"]).strip().lower()
-    elif kind_s == "jump_integral":
-        rate_val = op_out["rate"]
-        op_out["rate"] = (
-            rate_val.strip() if isinstance(rate_val, str) else float(rate_val)
-        )
-        kernel_val = dict(op_out["kernel"])
-        kernel_val["form"] = "matrix"
-        params = dict(kernel_val["params"])
-        params["matrix"] = str(params["matrix"]).strip()
-        kernel_val["params"] = params
-        op_out["kernel"] = kernel_val
-        op_out["direction"] = str(op_out.get("direction", "both")).strip().lower()
-        op_out["bc"] = str(op_out.get("bc", "reflecting")).strip().lower()
 
 
 def _normalize_single_operator(
-    op: object,
+    raw: object,
     idx: int,
     *,
     axis_names: set[str],
-    state_set: set[str] | None,
+    states: Collection[str],
     axes: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Normalize one operator entry.
+    """Apply the operator models and check the names from other blocks.
 
     Returns:
-        Normalized operator dict.
+        The entry with normalized fields. Keys that its kind does not read stay.
+
+    Raises:
+        InvalidRhsSpecError: If a field is invalid or a name is not declared.
     """
-    op_map = _ensure_mapping(op, name=f"operators[{idx}]")
-    op_name_s, axis_name_s, kind_s, bc_val_s = _validate_op_header(
-        op_map, idx, axis_names
-    )
+    where = f"operators[{idx}]"
+    entry = _ensure_mapping(raw, name=where)
+    try:
+        operator = OPERATOR.validate_python(known_operator_fields(entry))
+    except ValidationError as exc:
+        missing: dict[tuple[str, ...], str] = {
+            ("axis",): "must be a non-empty string",
+            ("kind",): "must be a non-empty string (e.g., advection/jump_integral)",
+            ("kernel",): "must be a mapping",
+            ("kernel", "params"): "must be a mapping",
+        }
+        detail = error_text(exc, where=where, missing=missing)
+        raise InvalidRhsSpecError(detail=detail) from exc
+    if operator.axis not in axis_names:
+        raise InvalidRhsSpecError(
+            detail=f"{where} references unknown axis {operator.axis!r}"
+        )
 
-    apply_to_raw = op_map.get("apply_to")
-    apply_to_clean: list[str] | None = (
-        _validate_op_apply_to(apply_to_raw, idx, state_set, axes=axes)
-        if apply_to_raw is not None
-        else None
-    )
-
-    if kind_s in {"advection", "transport"}:
-        _validate_op_advection(op_map, idx, kind_s)
-    elif kind_s == "jump_integral":
-        _validate_op_jump_integral(op_map, idx, axis_name_s, axes)
-    elif kind_s == "axis_kernel":
-        _validate_op_axis_kernel(op_map, idx, axis_name_s, axes)
-
-    op_out = dict(op_map)
-    if op_name_s is not None:
-        op_out["name"] = op_name_s
-    op_out["axis"] = axis_name_s
-    op_out["kind"] = kind_s
-    if bc_val_s is not None:
-        op_out["bc"] = bc_val_s
-    if apply_to_clean is not None:
-        op_out["apply_to"] = apply_to_clean
-    _enrich_op_kind_fields(op_out, kind_s)
-    return op_out
+    out = write_operator(entry, operator)
+    if operator.apply_to is not None:
+        out["apply_to"] = _expand_states(
+            operator.apply_to, where=f"{where}.apply_to", axes=axes, states=states
+        )
+    if isinstance(operator, JumpIntegralOperator):
+        types = {ax.get("name"): ax.get("type") for ax in axes or ()}
+        if (
+            types.get(operator.axis) in {None, "categorical"}
+            and operator.direction != "both"
+        ):
+            raise InvalidRhsSpecError(
+                detail=f"{where}.direction must be 'both' for a categorical axis"
+            )
+    elif isinstance(operator, AxisKernelOperator) and operator.kernel.transfer:
+        _check_transfer(
+            operator.kernel.transfer, where=f"{where}.kernel.transfer", axes=axes
+        )
+    return out
 
 
 def _normalize_operators(
     raw_ops: object,
     *,
     axis_names: set[str],
-    state_set: set[str] | None = None,
+    states: Collection[str],
     axes: list[dict[str, Any]] | None = None,
-) -> list[dict[str, Any]]:
+) -> object:
     """Normalize operator metadata and validate axis references.
 
     Returns:
-        List of normalized operator definitions.
+        List of normalized operator definitions, or ``raw_ops`` itself if it is a
+        mapping, which is reserved for other metadata.
 
     Raises:
         InvalidRhsSpecError: If validation fails.
     """
-    if raw_ops is None:
-        return []
-    if not isinstance(raw_ops, list):
+    if raw_ops is None or isinstance(raw_ops, _MappingABC):
+        return raw_ops
+    if not isinstance(raw_ops, (list, tuple)):
         raise InvalidRhsSpecError(detail="operators must be a list")
 
     return [
         _normalize_single_operator(
-            op, idx, axis_names=axis_names, state_set=state_set, axes=axes
+            op, idx, axis_names=axis_names, states=states, axes=axes
         )
         for idx, op in enumerate(raw_ops)
     ]

@@ -75,10 +75,14 @@ schema = TypeAdapter(SystemSpec).json_schema()
 
 ## What is typed
 
-The entries of `axes`, `transitions`, `chain` and `kernels` have their own models. The
-entries of `operators`, `constraints`, `impulses`, `gauges`, `observables`,
+The entries of `axes`, `transitions`, `chain`, `kernels` and `operators` have their own
+models. The entries of `constraints`, `impulses`, `gauges`, `observables`,
 `parameters`, `state_metadata`, `initial_state` and `sparse_routing` are dictionaries,
 and are checked when the specification is compiled.
+
+The model of an operator follows from its `kind`: `AdvectionOperator` for `advection` and
+`transport`, `JumpIntegralOperator`, `AxisKernelOperator`, and `CustomOperator` for any
+other kind, such as `diffusion`, which a numerical engine interprets.
 
 `kind` is optional, also in a dictionary. Without it, a specification with
 `transitions` and no `equations` is of the kind `transitions`.
