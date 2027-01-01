@@ -24,7 +24,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from op_system._errors import UnsupportedFeatureError
-from op_system._ir import Apply, Literal, Reduce, Subscript, Sym
+from op_system._ir import Apply, HistoryOp, Literal, Reduce, Subscript, Sym
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -112,6 +112,12 @@ def _strip_axis_from_ir(  # ruff: ignore[complex-structure, too-many-return-stat
             body=new_body,
             filters=expr.filters,
             kernel=expr.kernel,
+        )
+    if isinstance(expr, HistoryOp):
+        return dataclasses.replace(
+            expr,
+            body=_recurse(expr.body),
+            options=tuple((name, _recurse(value)) for name, value in expr.options),
         )
     return expr
 

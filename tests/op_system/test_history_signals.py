@@ -48,7 +48,9 @@ class _Provider:
 
 
 def _query(
-    compiled: CompiledRhs, **state: np.ndarray[Any, np.dtype[np.float64]]
+    compiled: CompiledRhs,
+    parameters: dict[str, Any] | None = None,
+    **state: np.ndarray[Any, np.dtype[np.float64]],
 ) -> tuple[dict[str, Any], _Provider]:
     """Evaluate the model, and check that each id stands for one signal.
 
@@ -57,7 +59,9 @@ def _query(
     """
     provider = _Provider()
     assert compiled.history_eval_fn is not None
-    result = compiled.history_eval_fn(0.0, state, history_provider=provider)
+    result = compiled.history_eval_fn(
+        0.0, state, history_provider=provider, **parameters or {}
+    )
     ids = [item["signal_id"] for item in compiled.history_requirements]
     assert ids == list(range(len(ids)))
     assert sorted(provider.bodies) == ids
@@ -66,7 +70,7 @@ def _query(
             np.testing.assert_array_equal(body, bodies[0])
             assert body.shape == bodies[0].shape
     assert compiled.body_eval_fn is not None
-    values = compiled.body_eval_fn(0.0, state)
+    values = compiled.body_eval_fn(0.0, state, **parameters or {})
     assert sorted(values) == ids
     for signal_id, value in values.items():
         np.testing.assert_array_equal(value, provider.bodies[signal_id][0])
@@ -203,3 +207,79 @@ def test_block_function_with_other_ids_is_not_offered() -> None:
     assert compiled.block_pytree_eval_fn is not None
     assert compiled.block_body_eval_fn is None
     assert compiled.block_history_eval_fn is None
+
+
+def test_block_function_with_exchanged_ids_is_not_offered() -> None:
+    """The number of signals is the same, but the ids 0 and 1 change places."""
+    compiled = compile_spec({
+        "kind": "expr",
+        "axes": [
+            {"name": "a", "coords": ["p", "q"]},
+            {"name": "s", "coords": ["x", "y", "z"]},
+            {"name": "r", "coords": ["f", "g", "h", "i"]},
+        ],
+        "state": ["M[a, s]", "N[a, r]"],
+        "equations": {
+            "M[a, s]": (
+                f"sum_over(Q[s, r:v] * {_signal('e[r:v]')}, r=v)"
+                f" + M[a, s] * sum_over({_signal('e[r:v]')}, r=v)"
+                f" + M[a, s] * sum_over({_signal('d[r:v]')}, r=v)"
+            ),
+            "N[a, r]": f"{_signal('e[r]')} * N[a, r]",
+        },
+        "factorize_axes": ["a"],
+    })
+    assert compiled.block_pytree_eval_fn is not None
+    assert compiled.block_body_eval_fn is None
+
+
+def test_shared_signal_in_a_sum_is_queried() -> None:
+    """The sum needs the signal with one more dimension, so there are two ids."""
+    compiled = compile_spec({
+        "kind": "expr",
+        "axes": [{"name": "a", "coords": ["p", "q"]}],
+        "state": ["U[a]", "W[a]"],
+        "equations": {
+            "U[a]": _signal("U[a]"),
+            "W[a]": f"sum_over({_signal('U[a]')} * K[a, a:v], a=v)",
+        },
+    })
+    contacts = np.array([[1.0, 2.0], [3.0, 5.0]])
+    result, _ = _query(compiled, {"K": contacts}, U=U, W=U)
+    np.testing.assert_allclose(result["W"], 3 * U * contacts.sum(axis=1))
+
+
+def test_both_orders_of_one_axis_have_their_own_ids() -> None:
+    """The second sum is taken in the other order, which transposes the array."""
+    signal = _signal("K[a:v, a:w]")
+    compiled = compile_spec({
+        "kind": "expr",
+        "axes": [{"name": "a", "coords": ["p", "q"]}],
+        "state": ["U[a]", "W[a]"],
+        "equations": {
+            "U[a]": f"sum_over(sum_over({signal} * k[a], a=w), a=v)",
+            "W[a]": f"sum_over(sum_over({signal} * k[a], a=v), a=w)",
+        },
+    })
+    contacts = np.array([[1.0, 2.0], [3.0, 5.0]])
+    rate = np.array([1.0, 10.0])
+    result, _ = _query(compiled, {"K": contacts, "k": rate}, U=U, W=U)
+    for name in ("U", "W"):
+        np.testing.assert_allclose(result[name], 3 * contacts.sum() * rate)
+
+
+def test_scalar_alias_is_written_with_its_name() -> None:
+    """Also if the equations share an expression."""
+    compiled = compile_spec({
+        "kind": "expr",
+        "axes": [{"name": "a", "coords": ["p", "q"]}],
+        "state": ["U[a]", "W[a]"],
+        "aliases": {"h": "sum_over(U[a], a=a)"},
+        "equations": {
+            "U[a]": f"-(k[a] * U[a] + W[a]) + {_signal('h * U[a]')}",
+            "W[a]": "k[a] * U[a] + W[a]",
+        },
+    })
+    assert [item["signal_expr"] for item in compiled.history_requirements] == [
+        "h * U[a]"
+    ]
