@@ -22,7 +22,7 @@ from pydantic import (
 )
 
 from op_system._errors import InvalidRhsSpecError
-from op_system._model_tools import CountFromTwo, Text, fail, text
+from op_system._model_tools import CountFromTwo, Text, fail, mapping_of, text
 from op_system._scientific_meta import AxisMeasure
 
 AXIS_TYPE_MESSAGE = "must be 'categorical', 'ordinal', or 'continuous'"
@@ -104,13 +104,6 @@ class AxisDomain(BaseModel):
     ub: _Number
 
 
-def _domain(value: object) -> object:
-    if not isinstance(value, (dict, AxisDomain)):
-        msg = "must be a mapping"
-        raise ValueError(msg)  # ruff: ignore[type-check-without-type-error]
-    return value
-
-
 class CategoricalAxis(_AxisModel):
     """Axis with named coordinates.
 
@@ -159,7 +152,7 @@ class ContinuousAxis(_AxisModel):
     coords: Annotated[tuple[_Number, ...], BeforeValidator(_non_empty_list)] | None = (
         None
     )
-    domain: Annotated[AxisDomain, BeforeValidator(_domain)] | None = None
+    domain: Annotated[AxisDomain, mapping_of(AxisDomain)] | None = None
     size: CountFromTwo | None = None
     spacing: Annotated[Literal["linear", "log", "geom"], BeforeValidator(_spacing)] = (
         "linear"
@@ -188,7 +181,7 @@ def _axis_kind(value: object) -> str | None:
     """Choose the axis model from the declared type, categorical by default.
 
     Returns:
-        ``"named"``, ``"continuous"``, or ``None`` for an unsupported type.
+        ``"<named>"``, ``"<continuous>"``, or ``None`` for an unsupported type.
     """
     declared = (
         value.get("type", "categorical")
@@ -197,13 +190,13 @@ def _axis_kind(value: object) -> str | None:
     )
     kind = _lower(declared)
     if kind in {"categorical", "ordinal"}:
-        return "named"
-    return kind if kind == "continuous" else None
+        return "<named>"
+    return "<continuous>" if kind == "continuous" else None
 
 
 Axis = Annotated[
-    Annotated[CategoricalAxis, Tag("named")]
-    | Annotated[ContinuousAxis, Tag("continuous")],
+    Annotated[CategoricalAxis, Tag("<named>")]
+    | Annotated[ContinuousAxis, Tag("<continuous>")],
     Discriminator(
         _axis_kind,
         custom_error_type="axis_type",

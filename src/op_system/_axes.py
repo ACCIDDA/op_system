@@ -23,9 +23,9 @@ if TYPE_CHECKING:
     from op_system._axis_models import AxisDomain, CategoricalAxis
 
 _MISSING = {
-    ("name",): ".name must be a non-empty string",
-    ("domain", "lb"): ".domain.lb must be a number",
-    ("domain", "ub"): ".domain.ub must be a number",
+    ("name",): "must be a non-empty string",
+    ("domain", "lb"): "must be a number",
+    ("domain", "ub"): "must be a number",
 }
 _STATE_TEMPLATE_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_]*)\[(.+)\]\s*")
 
@@ -95,11 +95,8 @@ def _validate_axis(
     try:
         return AXIS_ADAPTER.validate_python(fields)
     except ValidationError as exc:
-        detail = error_text(
-            exc,
-            where=where,
-            missing=_MISSING | {("coords",): f" {ax_type} requires coords"},
-            tagged=True,
+        detail = error_text(exc, where=where, missing=_MISSING).replace(
+            f"{where}.coords is required", f"{where} {ax_type} requires coords"
         )
         raise InvalidRhsSpecError(detail=detail) from exc
 

@@ -84,6 +84,24 @@ Text = Annotated[str, BeforeValidator(text)]
 CountFromTwo = Annotated[int, BeforeValidator(count_from_two)]
 
 
+def mapping_of(model: type[BaseModel]) -> BeforeValidator:
+    """Accept only a dictionary or an instance of ``model``.
+
+    Pydantic alone also accepts other mappings and words its errors for models.
+
+    Returns:
+        A validator to place in front of a field of type ``model``.
+    """
+
+    def check(value: object) -> object:
+        if not isinstance(value, (dict, model)):
+            msg = "must be a mapping"
+            raise ValueError(msg)  # ruff: ignore[type-check-without-type-error]
+        return value
+
+    return BeforeValidator(check)
+
+
 def known_fields(value: object, model: type[BaseModel]) -> object:
     """Keep the keys that a model reads.
 
@@ -104,32 +122,34 @@ def error_text(
     *,
     where: str,
     missing: Mapping[tuple[str, ...], str],
-    tagged: bool = False,
 ) -> str:
     """Render Pydantic errors in the package's ``axes[0].field`` form.
 
     Args:
         error: Error raised by a block model.
         where: Place of the block in the specification, such as ``axes[0]``.
-        missing: Text after ``where`` for each required field, by location.
-        tagged: Whether the model is a tagged union, whose locations start with
-            the tag.
+        missing: Reason to report for a required field, by its names without
+            list positions. Union tags must be written ``<tag>``; they are not
+            part of the reported place.
 
     Returns:
         Every failed rule, separated by semicolons.
     """
     messages: list[str] = []
     for item in error.errors(include_url=False):
-        loc = item["loc"][1:] if tagged else item["loc"]
+        loc = [part for part in item["loc"] if not str(part).startswith("<")]
         path = "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in loc)
         if item["type"] == "missing":
-            names = tuple(str(part) for part in loc)
-            messages.append(where + missing.get(names, f"{path} is required"))
+            names = tuple(part for part in loc if isinstance(part, str))
+            messages.append(f"{where}{path} {missing.get(names, 'is required')}")
+            continue
+        if item["type"] in {"extra_forbidden", "invalid_key"}:
+            messages.append(f"{where}{path} is not a known field")
             continue
         # Rules over several fields carry the field that they are about.
         field = item.get("ctx", {}).get("field")
         if field:
-            path = f".{field}"
+            path += f".{field}"
         reason = str(item["msg"]).removeprefix("Value error, ")
         messages.append(f"{where}{path} {reason}")
     return "; ".join(messages)
