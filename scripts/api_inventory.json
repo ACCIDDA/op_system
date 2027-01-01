@@ -3548,6 +3548,8 @@
       ],
       "owned_methods": [
         "model_post_init",
+        "set_axes",
+        "option",
         "requested_parameters",
         "model_state"
       ],
