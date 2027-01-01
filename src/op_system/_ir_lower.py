@@ -1348,9 +1348,18 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
             func=ast.Attribute(value=_name("np"), attr="take", ctx=ast.Load()),
             args=[
                 body_ast,
-                ast.List(
-                    elts=[ast.Constant(value=i) for i in indices],
-                    ctx=ast.Load(),
+                # Not every array namespace takes a list.
+                ast.Call(
+                    func=ast.Attribute(
+                        value=_name("np"), attr="asarray", ctx=ast.Load()
+                    ),
+                    args=[
+                        ast.List(
+                            elts=[ast.Constant(value=i) for i in indices],
+                            ctx=ast.Load(),
+                        )
+                    ],
+                    keywords=[],
                 ),
             ],
             keywords=[ast.keyword(arg="axis", value=ast.Constant(value=pos))],

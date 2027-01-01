@@ -55,6 +55,7 @@ from op_system._ir_lower import (
     lower_to_vector_ast,
 )
 from op_system._state_helpers import _bind_quadrature_weights, _bind_sum_state
+from op_system._templates import _render_template_name
 from op_system.compile import (
     _check_numeric_dtype,
     _compile_bound_expr,
@@ -347,11 +348,29 @@ class _CellLifter:
         self._parameter_axes = parameter_axes
         self._axis_coords = axis_coords
         self._coords: dict[str, Mapping[str, str]] = {}
+        # Written-out sums name the cells of a parameter with one axis.
+        self._parameter_cells = {
+            _render_template_name(name, list(axes), {axes[0]: coord}): (name, str(i))
+            for name, axes in parameter_axes.items()
+            if len(axes) == 1
+            for i, coord in enumerate(axis_coords.get(axes[0], ()))
+        }
         # Cells often share one expression object, so look at each object once.
         # Keeping the expression keeps its identity from being reused.
         self._names_cells: dict[int, tuple[Expr, bool]] = {}
         #: History signals of the plan.
         self.signals = HistorySignals()
+
+    def _by_position(self, node: Expr) -> Expr:
+        """Write the cell of a parameter array as ``k[0]``, not as ``k__age_y``.
+
+        Returns:
+            The reference, or the same expression if it is something else.
+        """
+        if not isinstance(node, Sym) or node.name in self._templates:
+            return node
+        name, position = self._parameter_cells.get(node.name, ("", ""))
+        return Subscript(name, (AxisIndex("", position),)) if name else node
 
     def _labels(self, node: Expr) -> tuple[tuple[str, str], ...]:
         """Find the fixed coordinates that a reference names.
@@ -360,6 +379,7 @@ class _CellLifter:
             ``(axis, coordinate)`` by position, or an empty tuple for an expression
             that does not name a cell.
         """
+        node = self._by_position(node)
         if isinstance(node, Sym):
             template = self._templates.get(node.name)
             if template is None or not template.axes:
@@ -421,6 +441,7 @@ class _CellLifter:
         return self._lift(expr, own, past=False)
 
     def _lift(self, node: Expr, own: Mapping[str, str], *, past: bool) -> Expr:
+        node = self._by_position(node)
         labels = self._labels(node)
         if labels:
             free: set[str] = set()
@@ -541,7 +562,7 @@ class _CellLifter:
         """
         names = {
             self._templates[node.name].base if isinstance(node, Sym) else node.name
-            for node in nodes
+            for node in map(self._by_position, nodes)
             if isinstance(node, (Sym, Subscript))
         }
         axes = {tuple(axis for axis, _ in label) for label in labels}

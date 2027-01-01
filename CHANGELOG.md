@@ -18,6 +18,9 @@ loosely follows
 - Refuse a sum of a history signal and a matrix diagonal in an alias if the signal would be
   recorded for the wrong cells (#437).
 - Compile more aliases and equations that read fixed cells next to the current one.
+- Evaluate sums of a one-axis parameter and a matrix diagonal, such as
+  `sum_over(b[a:v] * K[a:v, a:v], a=v)`, which failed with a `NameError` (#440).
+- Evaluate filtered sums with JAX arrays (#441).
 - Fix sums whose body reads the current cell of the summed axis in one reference and
   the summed cell in another, such as `sum_over(k[age]*I[age:a], age=a)`. The current
   cell was summed as well, as if it were `k[age:a]`. A body that does not vary along
