@@ -41,6 +41,22 @@ def test_parameter_next_to_a_matrix_diagonal(
     np.testing.assert_allclose(result, expected * np.ones(3))
 
 
+@pytest.mark.parametrize(
+    ("aliases", "expected"),
+    [
+        ({"h_a": "b__a_p * U[a] + b[a]"}, 100 * U + B),
+        ({"h_a": "sum_over(b__a_p * b[a:v] * K[a:v, a:v], a=v)"}, 100 * B @ np.diag(K)),
+    ],
+)
+def test_parameter_with_the_name_of_a_cell(
+    aliases: dict[str, str], expected: float | np.ndarray[Any, Any]
+) -> None:
+    """``b__a_p`` is a parameter of its own next to the array ``b``."""
+    compiled = _compile("h[a]", **aliases)
+    result = compiled.eval_fn(0.0, U, b=B, K=K, b__a_p=100.0)
+    np.testing.assert_allclose(result, expected * np.ones(3))
+
+
 @pytest.mark.parametrize("library", ["numpy", "jax.numpy"])
 def test_filtered_sum_for_each_array_library(library: str) -> None:
     """JAX does not select coordinates with a list."""

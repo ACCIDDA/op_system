@@ -341,7 +341,7 @@ def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
     * Literal ``coord`` indices that happen to equal ``bound[axis]`` are
       consumed; otherwise they remain as-is.
 
-    If every position of a multi-axis shaped parameter is resolved, the
+    If every position of a shaped parameter is resolved, the
     result is a literal-integer :class:`Subscript`. For another reference the
     (axis, coord) pairs become a canonical-order ``__axis_<coord>`` suffix.
 
@@ -372,11 +372,11 @@ def _rewrite_subscript(  # ruff: ignore[too-many-arguments]
     if coordinate_array_axis(name) is not None:
         return Literal(float(indices[0].coord or ""))
 
-    # Multi-axis shaped parameter → integer-indexed Subscript when every axis
+    # Shaped parameter → integer-indexed Subscript when every axis
     # matches the param's declared order positionally.
     pairs = [(idx.axis, idx.coord or "") for idx in indices]
     param_axes = shaped_params.get(name, ())
-    if len(param_axes) > 1 and param_axes == tuple(axis for axis, _ in pairs):
+    if param_axes and param_axes == tuple(axis for axis, _ in pairs):
         with contextlib.suppress(KeyError, ValueError):
             positions = [list(axis_coords[axis]).index(c) for axis, c in pairs]
             return Subscript(
