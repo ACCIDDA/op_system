@@ -23,8 +23,9 @@ loosely follows
 - Fix the normalized text of aliases and transition rates that sum over one of their
   own axes, and of matrices that two sums select. It used the diagonal of a matrix, the
   summed cell for the current one, or an undefined name. An index that a sum resolves
-  stays in its place: `I[age, imm:X0]` instead of `I__imm_X0[age]`. Also keep the
-  parentheses in `a - (b + c)` and `a / (b * c)` (#417, #418).
+  stays in its place: `I[age, imm:X0]` instead of `I__imm_X0[age]`. Names of
+  cells have the axis order of the declaration, also if the `axes` block has another.
+  Also keep the parentheses in `a - (b + c)` and `a / (b * c)` (#417, #418).
 - Write out the expanded form of an alias cell only when it is read. Normalizing large
   matrix products needs much less time and memory.
 - Add typed specifications in `op_system.models`. `compile_spec`, `normalize_rhs` and
