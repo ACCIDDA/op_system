@@ -20,9 +20,11 @@ loosely follows
   of the current cell, without an error. Each term now has its own signal. **Results of
   such models change** (#437).
 - Compile more aliases and equations that read fixed cells next to the current one.
+- Written-out sums name a cell of a parameter with one axis by its position, `b[0]`, as for
+  matrices, and no longer `b__a_p`. This changes the structural identity of transitions
+  models whose rate sums such a parameter.
 - Evaluate sums of a one-axis parameter and a matrix diagonal, such as
-  `sum_over(b[a:v] * K[a:v, a:v], a=v)`, which failed with a `NameError`. Written-out sums name
-  a cell of such a parameter `b[0]`, as for matrices, and no longer `b__a_p` (#440).
+  `sum_over(b[a:v] * K[a:v, a:v], a=v)`, which failed with a `NameError` (#440).
 - Evaluate filtered sums with JAX arrays (#441).
 - Fix the derivative of a model in which two equations over the same axes contain the same
   expression and one of them reads it inside a sum, such as `b[a]*S[a]` in

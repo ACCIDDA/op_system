@@ -12,6 +12,7 @@ from op_system.specs import normalize_rhs
 
 U = np.array([1.0, 2.0, 4.0])
 M = np.arange(1.0, 7.0).reshape(3, 2)
+B = np.array([2.0, 3.0, 5.0])
 K = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 10.0]])
 
 
@@ -77,10 +78,10 @@ def test_written_aliases_name_their_cells() -> None:
 class _Provider:
     """The history is three times the current signal."""
 
-    @staticmethod
-    def query(
-        _id: object, body: np.ndarray[Any, Any], **_options: object
-    ) -> np.ndarray[Any, Any]:
+    def query(  # ruff: ignore[no-self-use]
+        self, signal_id: int, body: object, **options: object
+    ) -> object:
+        del signal_id, options
         return 3 * np.asarray(body)
 
 
@@ -110,20 +111,28 @@ class _Provider:
             ["M[a:q, s:x]"],
             3 * M[1, 0] * np.trace(K) * U,
         ),
+        (
+            "sum_over({b} * K[a:v, a:v], a=v)",
+            ["b[a:q]"],
+            np.full(3, 3 * B[1] * np.trace(K)),
+        ),
     ],
 )
 def test_history_next_to_a_matrix_diagonal(
     alias: str, signals: list[str], expected: np.ndarray[Any, Any]
 ) -> None:
     """The sum read the signal of the current cell in every term."""
-    history = "convolve_history(M[{}, s:x], kernel=gamma, window=3)"
+    history = "convolve_history({}, kernel=gamma, window=3)"
     text = alias.format(
-        a=history.format("a"), v=history.format("a:v"), q=history.format("a:q")
+        a=history.format("M[a, s:x]"),
+        v=history.format("M[a:v, s:x]"),
+        q=history.format("M[a:q, s:x]"),
+        b=history.format("b[a:q]"),
     )
     compiled = compile_spec(_spec({"g[a]": text}, "g[a]"))
     assert [r["signal_expr"] for r in compiled.history_requirements] == signals
     assert compiled.history_eval_fn is not None
     result = compiled.history_eval_fn(
-        0.0, {"U": U, "M": M}, history_provider=_Provider(), K=K
+        0.0, {"U": U, "M": M}, history_provider=_Provider(), K=K, b=B
     )
     np.testing.assert_allclose(result["U"], expected)
