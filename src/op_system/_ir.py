@@ -1208,10 +1208,8 @@ def _postorder(expr: Expr, out: dict[Expr, int]) -> None:
             _postorder(arg, out)
     elif isinstance(expr, Reduce):
         _postorder(expr.body, out)
-    elif isinstance(expr, HistoryOp):
-        _postorder(expr.body, out)
-        for _, opt_expr in expr.options:
-            _postorder(opt_expr, out)
+    # A history operator is shared as a whole. Its body stays as it is written, because
+    # it says which signal is meant.
     out[expr] = out.get(expr, 0) + 1
 
 
@@ -1264,11 +1262,12 @@ def extract_common_subexpressions(
 
     def replace(expr: Expr) -> Expr:
         name = names.get(expr)
-        if name is not None:
-            return Sym(name=name)
-        return _map_children(expr, replace)
+        return replace_in(expr) if name is None else Sym(name=name)
 
-    bindings = tuple((names[expr], _map_children(expr, replace)) for expr in selected)
+    def replace_in(expr: Expr) -> Expr:
+        return expr if isinstance(expr, HistoryOp) else _map_children(expr, replace)
+
+    bindings = tuple((names[expr], replace_in(expr)) for expr in selected)
     rewritten = tuple(replace(expr) for expr in exprs)
     return bindings, rewritten
 

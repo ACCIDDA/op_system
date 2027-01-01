@@ -199,8 +199,9 @@ def _expand_states(
             # Such as ``S[x]`` for the written-out states ``S__x_i`` and ``S__x_j``.
             wanted = expand_selector(name, axis_lookup=lookup, context=place)
             selected = [cell for cell, _ in wanted]
-            touched = [cells for cells in own.values() if set(cells) & set(selected)]
-            if set(selected) != {cell for cells in touched for cell in cells}:
+            chosen = set(selected)
+            touched = [cells for cells in own.values() if not chosen.isdisjoint(cells)]
+            if chosen != {cell for cells in touched for cell in cells}:
                 selected = []
         if not selected:
             detail = f"{place}={name!r} not in state"

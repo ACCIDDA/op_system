@@ -242,8 +242,8 @@ def test_history_in_a_sum(label: str, equation: str, expected: float) -> None:
     np.testing.assert_array_equal(result["Z"], expected)
 
 
-def test_history_of_summed_and_current_cell_differ() -> None:
-    """``U[a:v]`` in a sum and ``U[a]`` outside it stay two signals."""
+def test_history_of_summed_and_current_cell() -> None:
+    """``U[a:v]`` in a sum and ``U[a]`` outside it record the same values."""
     provider = _Provider()
     summed, current = _SIGNAL.format("U[a:v]"), _SIGNAL.format("U[a]")
     compiled = compile_spec({
@@ -257,7 +257,7 @@ def test_history_of_summed_and_current_cell_differ() -> None:
         0.0, {"U": np.array([3.0, 5.0])}, history_provider=provider
     )
     np.testing.assert_array_equal(result["U"], [33.0, 39.0])
-    assert sorted(provider.ids) == [0, 1]
+    assert provider.ids == [0, 0]
 
 
 @pytest.mark.parametrize("alias", ["i", "a_flow"])

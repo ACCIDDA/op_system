@@ -581,7 +581,10 @@ For adaptive ring-buffer engines, use `CompiledRhs.body_eval_fn` (or
 signal body exactly once at a known outer-step boundary. This complements
 `history_eval_fn`, which is still responsible for in-RHS history queries.
 
-Each history requirement record currently includes: `scope`, `kind`,
+Each `signal_id` in a query belongs to one record of `history_requirements` and always
+has the same array layout, so a provider can keep one buffer for each id.
+
+Each history requirement record currently includes: `signal_id`, `scope`, `kind`,
 `signal_expr`, `options`, `required_options`, `missing_required_options`, and
 `unknown_options`.
 
