@@ -230,20 +230,30 @@ def test_a_name_that_cannot_be_resolved_is_not_ignored() -> None:
     assert report.reasons == ("state_selection:unknown name a",)
 
 
-def test_coordinate_with_the_name_of_another_axis_is_not_ignored() -> None:
-    """The flow sums over ``s`` and writes cells of ``U`` that do not exist."""
-    compiled = compile_spec({
+@pytest.mark.parametrize("coords", [["s", "q"], ["x", "y", "s"]])
+@pytest.mark.parametrize("alias", [False, True])
+def test_coordinate_with_the_name_of_an_axis_is_unsupported(
+    coords: list[str], *, alias: bool
+) -> None:
+    """A flow can write other cells than it reads, also cells that exist (#426)."""
+    spec: dict[str, Any] = {
         "kind": "transitions",
         "axes": [
             {"name": "s", "coords": ["x", "y"]},
-            {"name": "a", "coords": ["s", "q"]},
+            {"name": "a", "coords": coords},
         ],
         "state": ["T[s]", "U[a]", "Z"],
-        "transitions": [{"from": "T[s]", "to": "Z", "rate": "U[a:s]"}],
-    })
-    report = dependency_structure(compiled)
+        "aliases": {"f": "U[a:s]"},
+        "transitions": [
+            {"from": "T[s]", "to": "Z", "rate": "f" if alias else "U[a:s]"}
+        ],
+    }
+    report = dependency_structure(compile_spec(spec))
     assert report.status == "unsupported"
-    assert report.reasons == ("state_selection:unknown name U__a_x",)
+    assert report.reasons == ("coordinate_named_like_axis",)
+    spec["aliases"] = {"f": f"U[a:{coords[1]}]"}
+    spec["transitions"][0]["rate"] = "f"
+    assert dependency_structure(compile_spec(spec)).status == "reported"
 
 
 def test_alias_reads_select_the_cells_of_the_reference() -> None:

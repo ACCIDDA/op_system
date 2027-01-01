@@ -61,7 +61,8 @@ block proof alone does not establish posterior or Hessian factorization.
 
 Operators, history and gauge-fixed execution return `status="unsupported"` with
 explicit reasons and **None patterns**. So does a name that cannot be resolved to a
-state, parameter or alias of the model. Supported constant equations return
+state, parameter or alias of the model, and a reference such as `U[a:s]` to a
+coordinate `s` if an axis is also named `s`. Supported constant equations return
 empty input rows instead. Preserve the original compiler/source identity when
 saving the report and compare independently expected identities in the consuming
 artifact's loading contract. The JSON export supplies data, without a generic
