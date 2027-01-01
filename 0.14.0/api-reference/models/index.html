@@ -1,0 +1,5855 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://accidda.github.io/op_system/0.14.0/api-reference/models/">
+      
+      
+        <link rel="prev" href="../latex/">
+      
+      
+        <link rel="next" href="../numba/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Models - op_system Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#models" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  You're not viewing the latest version.
+  <a href="../../..">
+    <strong>Click here to go to latest.</strong>
+  </a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="op_system Documentation" class="md-header__button md-logo" aria-label="op_system Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            op_system Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Models
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ACCIDDA/op_system" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ACCIDDA/op_system
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="op_system Documentation" class="md-nav__button md-logo" aria-label="op_system Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    op_system Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ACCIDDA/op_system" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ACCIDDA/op_system
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/worked-vignettes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked vignettes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start here
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capabilities and example checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/array-namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Array Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specify dynamics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specify dynamics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/typed-specifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Typed Specifications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/parameter-declarations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter Declarations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/expression-selectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expression Selectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/named-kernel-products/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named Kernel Products
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/global-state-totals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global State Totals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/latent-observables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latent Observables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/time-indexed-parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Time-indexed Parameters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/impulses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recorded State Maps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inspect and exchange models
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Inspect and exchange models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/structural-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structural Model Identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-representations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    One Model, Several Representations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/transition-diagrams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compartment-flow diagrams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/latex-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Equation LaTeX export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/portable-ir/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portable IR and Derivatives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/dependency-structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency Structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/native-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native State Actions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/state-representations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State Representations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/scaling-gauges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scaling Gauges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/log-state-coordinates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Log State Coordinates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structured fields and reactions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Structured fields and reactions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/operators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operator Metadata
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/reaction-balances/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conditional Reaction Balances
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/renewal-births/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Renewal Births
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/static-sparse-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Static routing support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/aging-chains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aging Chains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/batched-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Independent Batches
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qualify and measure
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Qualify and measure
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/numerical-qualification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numerical Qualification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/backend-qualification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend Qualification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/cupy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CuPy Device Qualification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/gpu-workstation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU workstation handoff
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/hierarchical-benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hierarchical Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/evaluator-overhead/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluator Overhead
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/numba/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optional Numba
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Framework integration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Framework integration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/provider-campaign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider Campaign
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/execution-roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Execution Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/coverage-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/api-coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cache-lifetimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache Lifetimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/code-style/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code Style
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/creating-a-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creating A Release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/citation-and-archiving/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Citation and Archiving
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../op-system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OP System
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../balances/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Balances
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../compile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coordinates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coordinates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../diagram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagram
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gauges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gauges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../impulses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Impulses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../latex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#op_system.models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        models
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="models">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.SystemSpec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SystemSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AdvectionOperator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AdvectionOperator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AxisDomain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AxisDomain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AxisKernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AxisKernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AxisKernelOperator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AxisKernelOperator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AxisShift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AxisShift
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.CategoricalAxis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CategoricalAxis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.Chain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.ChainEntry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ChainEntry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.ChainExit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ChainExit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.ContinuousAxis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ContinuousAxis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.CoordShift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CoordShift
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CoordShift">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.CoordShift.reactants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reactants
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.CustomOperator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CustomOperator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.ExprSpec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ExprSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.JumpIntegralOperator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JumpIntegralOperator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.JumpKernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JumpKernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.Kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.KernelTransfer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        KernelTransfer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.Reactant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reactant
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.Transition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Transition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.TransitionsSpec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TransitionsSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.as_mapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        as_mapping
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.parse_spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_spec
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../numba/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numba
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../observables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../portable/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qualification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qualification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../symbolic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Symbolic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#op_system.models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        models
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="models">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.SystemSpec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SystemSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AdvectionOperator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AdvectionOperator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AxisDomain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AxisDomain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AxisKernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AxisKernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AxisKernelOperator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AxisKernelOperator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.AxisShift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AxisShift
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.CategoricalAxis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CategoricalAxis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.Chain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.ChainEntry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ChainEntry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.ChainExit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ChainExit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.ContinuousAxis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ContinuousAxis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.CoordShift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CoordShift
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CoordShift">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.CoordShift.reactants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reactants
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.CustomOperator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CustomOperator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.ExprSpec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ExprSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.JumpIntegralOperator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JumpIntegralOperator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.JumpKernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JumpKernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.Kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.KernelTransfer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        KernelTransfer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.Reactant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reactant
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.Transition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Transition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.TransitionsSpec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TransitionsSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.as_mapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        as_mapping
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#op_system.models.parse_spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_spec
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="models">Models<a class="headerlink" href="#models" title="Permanent link">&para;</a></h1>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="op_system.models" class="doc doc-heading">
+            <code>models</code>
+
+
+<a href="#op_system.models" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>op_system.models.</p>
+<p>Typed specifications. <code>compile_spec</code>, <code>normalize_rhs</code> and <code>validate_spec</code> accept
+an <code>ExprSpec</code> or a <code>TransitionsSpec</code> wherever they accept a dictionary, and give
+the same result.</p>
+<p>The models check the structure of a specification: field names, types and the rules
+within one entry. Names that refer to another block, such as a state in a transition,
+are checked when the specification is compiled.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="op_system.models.SystemSpec" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">SystemSpec</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Annotated</span><span class="p">[</span><span class="n">ExprSpec</span><span class="p">,</span> <span class="n">Tag</span><span class="p">(</span><span class="s1">'&lt;expr&gt;'</span><span class="p">)]</span> <span class="o">|</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">TransitionsSpec</span><span class="p">,</span> <span class="n">Tag</span><span class="p">(</span><span class="s1">'&lt;transitions&gt;'</span><span class="p">)],</span> <span class="n">Discriminator</span><span class="p">(</span><span class="n">_system_form</span><span class="p">,</span> <span class="n">custom_error_type</span><span class="o">=</span><span class="s1">'system_kind'</span><span class="p">,</span> <span class="n">custom_error_message</span><span class="o">=</span><span class="s2">"must be a mapping of kind 'expr' or 'transitions'"</span><span class="p">)]</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#op_system.models.SystemSpec" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>A specification of either kind, for use in the fields of other Pydantic models.</p>
+
+    </div>
+
+</div>
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.AdvectionOperator" class="doc doc-heading">
+            <code>AdvectionOperator</code>
+
+
+<a href="#op_system.models.AdvectionOperator" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._operator_models._OperatorModel">_OperatorModel</span></code></p>
+
+
+
+        <p>Movement along the order of an axis, also as <code>kind="transport"</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AdvectionOperator.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;advection&#39;, &#39;transport&#39;], <span title="op_system._operator_models._one_of">_one_of</span>(&#39;advection&#39;, &#39;transport&#39;)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"advection"</code> or <code>"transport"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AdvectionOperator.velocity">velocity</span></code></td>
+            <td>
+                  <code><span title="op_system._operator_models.Scalar">Scalar</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Velocity, as a number or the name of a parameter.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AdvectionOperator.direction">direction</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;increasing&#39;, &#39;decreasing&#39;], <span title="op_system._operator_models._one_of">_one_of</span>(&#39;increasing&#39;, &#39;decreasing&#39;)] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Sign of the velocity: positive for <code>"increasing"</code>. Without it the
+velocity has its own sign.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AdvectionOperator.bc">bc</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Boundary condition, such as <code>"absorbing"</code> or <code>"periodic"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">AdvectionOperator</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">"imm"</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="s2">"waning"</span><span class="p">)</span><span class="o">.</span><span class="n">kind</span>
+<span class="go">'advection'</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.AxisDomain" class="doc doc-heading">
+            <code>AxisDomain</code>
+
+
+<a href="#op_system.models.AxisDomain" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>Closed interval from which a continuous grid is generated.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisDomain.lb">lb</span></code></td>
+            <td>
+                  <code><span title="op_system._axis_models._Bound">_Bound</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Lower bound.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisDomain.ub">ub</span></code></td>
+            <td>
+                  <code><span title="op_system._axis_models._Bound">_Bound</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Upper bound, greater than <code>lb</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.AxisKernel" class="doc doc-heading">
+            <code>AxisKernel</code>
+
+
+<a href="#op_system.models.AxisKernel" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>Matrix of an axis kernel.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisKernel.form">form</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;generator&#39;, &#39;stochastic&#39;], <span title="op_system._operator_models._one_of">_one_of</span>(&#39;generator&#39;, &#39;stochastic&#39;)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"generator"</code> for rates, <code>"stochastic"</code> for probabilities.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisKernel.params">params</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._operator_models._mapping">_mapping</span>, json_schema_input_type=<span title="dict">dict</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Parameter names by role, with the matrix as <code>"matrix"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisKernel.param_axes">param_axes</span></code></td>
+            <td>
+                  <code><span title="op_system._operator_models._ParameterAxes">_ParameterAxes</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Axes of the matrix, as <code>{name: [axis, axis]}</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisKernel.transfer">transfer</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<a class="autorefs autorefs-internal" title="KernelTransfer (op_system._operator_models.KernelTransfer)" href="#op_system.models.KernelTransfer">KernelTransfer</a>, <span title="op_system._model_tools.mapping_of">mapping_of</span>(<a class="autorefs autorefs-internal" title="KernelTransfer (op_system._operator_models.KernelTransfer)" href="#op_system.models.KernelTransfer">KernelTransfer</a>)] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Flow that a <code>"stochastic"</code> kernel redistributes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.AxisKernelOperator" class="doc doc-heading">
+            <code>AxisKernelOperator</code>
+
+
+<a href="#op_system.models.AxisKernelOperator" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._operator_models._OperatorModel">_OperatorModel</span></code></p>
+
+
+
+        <p>Redistribution along an axis by a matrix.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisKernelOperator.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;axis_kernel&#39;], <span title="op_system._operator_models._one_of">_one_of</span>(&#39;axis_kernel&#39;)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Always <code>"axis_kernel"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisKernelOperator.kernel">kernel</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<a class="autorefs autorefs-internal" title="AxisKernel (op_system._operator_models.AxisKernel)" href="#op_system.models.AxisKernel">AxisKernel</a>, <span title="op_system._model_tools.mapping_of">mapping_of</span>(<a class="autorefs autorefs-internal" title="AxisKernel (op_system._operator_models.AxisKernel)" href="#op_system.models.AxisKernel">AxisKernel</a>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The matrix and, if it acts on a flow, the transfer.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisKernelOperator.velocity">velocity</span></code></td>
+            <td>
+                  <code><span title="op_system._operator_models.Scalar">Scalar</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional scale, as a number or the name of a parameter.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisKernelOperator.bc">bc</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Boundary condition for the engine.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.AxisShift" class="doc doc-heading">
+            <code>AxisShift</code>
+
+
+<a href="#op_system.models.AxisShift" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>Movement of every coordinate of one axis by the same number of places.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisShift.axis">axis</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Axis to move along.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisShift.step">step</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="int">int</span>, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._shift_models._step">_step</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Places to move: positive towards the last coordinate.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisShift.boundary">boundary</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;absorb&#39;, &#39;stay&#39;, &#39;error&#39;], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._shift_models._boundary">_boundary</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What happens to the amount that would leave the axis:
+<code>"absorb"</code> removes it from the system and <code>"stay"</code> keeps it in
+place. The default <code>"error"</code> asks for a choice.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.AxisShift.rate">rate</span></code></td>
+            <td>
+                  <code><span title="op_system._shift_models._OptionalText">_OptionalText</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rate expression, when it is not given on the transition.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">AxisShift</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="s2">"age"</span><span class="p">,</span> <span class="n">boundary</span><span class="o">=</span><span class="s2">"stay"</span><span class="p">)</span><span class="o">.</span><span class="n">step</span>
+<span class="go">1</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.CategoricalAxis" class="doc doc-heading">
+            <code>CategoricalAxis</code>
+
+
+<a href="#op_system.models.CategoricalAxis" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._axis_models._AxisModel">_AxisModel</span></code></p>
+
+
+
+        <p>Axis with named coordinates.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CategoricalAxis.type">type</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;categorical&#39;, &#39;ordinal&#39;], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._axis_models._lower">_lower</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"categorical"</code>, or <code>"ordinal"</code> when coordinate order matters.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CategoricalAxis.coords">coords</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="tuple">tuple</span>[<span title="op_system._axis_models._Label">_Label</span>, ...], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._axis_models.non_empty_list">non_empty_list</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unique coordinate labels in order.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">CategoricalAxis</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"age"</span><span class="p">,</span> <span class="n">coords</span><span class="o">=</span><span class="p">[</span><span class="s2">"young"</span><span class="p">,</span> <span class="s2">"old"</span><span class="p">])</span><span class="o">.</span><span class="n">coords</span>
+<span class="go">('young', 'old')</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.Chain" class="doc doc-heading">
+            <code>Chain</code>
+
+
+<a href="#op_system.models.Chain" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._chain_models._ChainModel">_ChainModel</span></code></p>
+
+
+
+        <p>One entry of the <code>chain</code> block: consecutive stages of one compartment.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Chain.name">name</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Base name or template of the stages.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Chain.length">length</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.CountFromTwo">CountFromTwo</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of stages, at least 2.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Chain.forward">forward</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="tuple">tuple</span>[<span title="op_system._chain_models._Rate">_Rate</span>, ...], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._chain_models._forward">_forward</span>, json_schema_input_type=<span title="str">str</span> | <span title="float">float</span> | <span title="list">list</span>[<span title="str">str</span> | <span title="float">float</span>])]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rates between consecutive stages. One rate stands for all.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Chain.entry">entry</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<a class="autorefs autorefs-internal" title="ChainEntry (op_system._chain_models.ChainEntry)" href="#op_system.models.ChainEntry">ChainEntry</a>, <span title="op_system._model_tools.mapping_of">mapping_of</span>(<a class="autorefs autorefs-internal" title="ChainEntry (op_system._chain_models.ChainEntry)" href="#op_system.models.ChainEntry">ChainEntry</a>)] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Transition into the first stage.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Chain.exit">exit</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<a class="autorefs autorefs-internal" title="ChainExit (op_system._chain_models.ChainExit)" href="#op_system.models.ChainExit">ChainExit</a>, <span title="op_system._model_tools.mapping_of">mapping_of</span>(<a class="autorefs autorefs-internal" title="ChainExit (op_system._chain_models.ChainExit)" href="#op_system.models.ChainExit">ChainExit</a>)] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Transition out of the last stage.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Chain.to">to</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Older spelling of <code>exit: {to: ...}</code>, unused when <code>exit</code> is given.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Chain.catalysts">catalysts</span></code></td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Reactants beyond the consumed stage, or <code>"auto"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">Chain</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"I"</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">forward</span><span class="o">=</span><span class="s2">"gamma"</span><span class="p">)</span><span class="o">.</span><span class="n">forward</span>
+<span class="go">('gamma', 'gamma')</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.ChainEntry" class="doc doc-heading">
+            <code>ChainEntry</code>
+
+
+<a href="#op_system.models.ChainEntry" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._chain_models._ChainModel">_ChainModel</span></code></p>
+
+
+
+        <p>Transition into the first stage of a chain.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ChainEntry.source">source</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>State that enters the chain, written <code>from</code> in a dictionary.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ChainEntry.rate">rate</span></code></td>
+            <td>
+                  <code><span title="op_system._chain_models._Rate">_Rate</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Entry rate expression.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ChainEntry.catalysts">catalysts</span></code></td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Reactants beyond <code>source</code>, or <code>"auto"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.ChainExit" class="doc doc-heading">
+            <code>ChainExit</code>
+
+
+<a href="#op_system.models.ChainExit" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._chain_models._ChainModel">_ChainModel</span></code></p>
+
+
+
+        <p>Transition out of the last stage of a chain.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ChainExit.to">to</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>State that receives the outflow.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ChainExit.rate">rate</span></code></td>
+            <td>
+                  <code><span title="op_system._chain_models._Rate">_Rate</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Exit rate expression; the last forward rate when omitted.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.ContinuousAxis" class="doc doc-heading">
+            <code>ContinuousAxis</code>
+
+
+<a href="#op_system.models.ContinuousAxis" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._axis_models._AxisModel">_AxisModel</span></code></p>
+
+
+
+        <p>Numeric axis given by its coordinates or by a generated grid.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ContinuousAxis.type">type</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;continuous&#39;], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._axis_models._lower">_lower</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Always <code>"continuous"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ContinuousAxis.coords">coords</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="tuple">tuple</span>[<span title="op_system._axis_models._Number">_Number</span>, ...], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._axis_models.non_empty_list">non_empty_list</span>)] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Non-decreasing coordinates. When given, the grid fields are unused.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ContinuousAxis.domain">domain</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<a class="autorefs autorefs-internal" title="AxisDomain (op_system._axis_models.AxisDomain)" href="#op_system.models.AxisDomain">AxisDomain</a>, <span title="op_system._model_tools.mapping_of">mapping_of</span>(<a class="autorefs autorefs-internal" title="AxisDomain (op_system._axis_models.AxisDomain)" href="#op_system.models.AxisDomain">AxisDomain</a>)] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Interval of the generated grid.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ContinuousAxis.size">size</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.CountFromTwo">CountFromTwo</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of grid points, at least 2.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ContinuousAxis.spacing">spacing</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;linear&#39;, &#39;log&#39;, &#39;geom&#39;], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._axis_models._spacing">_spacing</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"linear"</code>, or <code>"log"</code>/<code>"geom"</code> for a geometric grid, which
+needs positive bounds.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">axis</span> <span class="o">=</span> <span class="n">ContinuousAxis</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">name</span><span class="o">=</span><span class="s2">"x"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">"continuous"</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="p">{</span><span class="s2">"lb"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"ub"</span><span class="p">:</span> <span class="mi">100</span><span class="p">},</span> <span class="n">size</span><span class="o">=</span><span class="mi">3</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">axis</span><span class="o">.</span><span class="n">spacing</span>
+<span class="go">'linear'</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.CoordShift" class="doc doc-heading">
+            <code>CoordShift</code>
+
+
+<a href="#op_system.models.CoordShift" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>One flow between coordinates of the same states.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CoordShift.coord_shift">coord_shift</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="op_system._shift_models._Shift">_Shift</span>, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._shift_models._mapping">_mapping</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{axis_name: "from -&gt; to"}</code> for two coordinates, or an
+<code>AxisShift</code> for the whole axis.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CoordShift.apply_to">apply_to</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="tuple">tuple</span>[<span title="op_system._model_tools.Text">Text</span>, ...], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._shift_models._states">_states</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>States that move.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CoordShift.rate">rate</span></code></td>
+            <td>
+                  <code><span title="op_system._shift_models._OptionalText">_OptionalText</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rate expression. An <code>AxisShift</code> may hold it instead.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CoordShift.name">name</span></code></td>
+            <td>
+                  <code><span title="op_system._shift_models._OptionalText">_OptionalText</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Prefix of the published reaction names.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CoordShift.catalysts">catalysts</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="op_system._shift_models._Catalysts">_Catalysts</span>, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._shift_models._catalysts">_catalysts</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Reactants beyond the moving state, or <code>"auto"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">CoordShift</span><span class="p">(</span><span class="n">coord_shift</span><span class="o">=</span><span class="p">{</span><span class="s2">"age"</span><span class="p">:</span> <span class="s2">"a -&gt; b"</span><span class="p">},</span> <span class="n">apply_to</span><span class="o">=</span><span class="p">[</span><span class="s2">"S"</span><span class="p">],</span> <span class="n">rate</span><span class="o">=</span><span class="s2">"g"</span><span class="p">)</span><span class="o">.</span><span class="n">rate</span>
+<span class="go">'g'</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="op_system.models.CoordShift.reactants" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">reactants</span><span class="p">()</span></code>
+
+<a href="#op_system.models.CoordShift.reactants" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the catalysts as written in a specification.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]] | <span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The catalyst mappings, <code>"auto"</code>, or <code>None</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/op_system/_shift_models.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">reactants</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the catalysts as written in a specification.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The catalyst mappings, ``"auto"``, or ``None``.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalysts</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">catalysts</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalysts</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalysts</span><span class="p">]</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.CustomOperator" class="doc doc-heading">
+            <code>CustomOperator</code>
+
+
+<a href="#op_system.models.CustomOperator" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._operator_models._OperatorModel">_OperatorModel</span></code></p>
+
+
+
+        <p>An operator of another kind, such as <code>"diffusion"</code>, for the engine to read.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CustomOperator.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="op_system._operator_models._Word">_Word</span>, <span title="pydantic.AfterValidator">AfterValidator</span>(<span title="op_system._operator_models._other_kind">_other_kind</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Any kind without a model of its own.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CustomOperator.velocity">velocity</span></code></td>
+            <td>
+                  <code><span title="op_system._operator_models.Scalar">Scalar</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Velocity, as a number or the name of a parameter.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CustomOperator.rate">rate</span></code></td>
+            <td>
+                  <code><span title="op_system._operator_models.Scalar">Scalar</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rate or coefficient, as a number or the name of a parameter.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CustomOperator.direction">direction</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Direction in the words of the engine.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CustomOperator.bc">bc</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Boundary condition.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.CustomOperator.kernel">kernel</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._operator_models._mapping">_mapping</span>, json_schema_input_type=<span title="dict">dict</span>)] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Kernel in the form that the engine reads.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">CustomOperator</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"diffusion"</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="s2">"x"</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="s2">"D"</span><span class="p">)</span><span class="o">.</span><span class="n">rate</span>
+<span class="go">'D'</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.ExprSpec" class="doc doc-heading">
+            <code>ExprSpec</code>
+
+
+<a href="#op_system.models.ExprSpec" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system.models._SystemSpec">_SystemSpec</span></code></p>
+
+
+
+        <p>A system given by one rate-of-change equation per state.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ExprSpec.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;expr&#39;], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system.models._kind">_kind</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Always <code>"expr"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ExprSpec.equations">equations</span></code></td>
+            <td>
+                  <code><span title="op_system.models._Expressions">_Expressions</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rate of change, by state name or template.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.ExprSpec.state_axes">state_axes</span></code></td>
+            <td>
+                  <code><span title="dict">dict</span>[<span title="op_system._model_tools.Text">Text</span>, <span title="op_system.models._AxisNames">_AxisNames</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Axes of each state, by name.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">op_system</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_spec</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">spec</span> <span class="o">=</span> <span class="n">ExprSpec</span><span class="p">(</span><span class="n">state</span><span class="o">=</span><span class="p">(</span><span class="s2">"x"</span><span class="p">,),</span> <span class="n">equations</span><span class="o">=</span><span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="s2">"-rate*x"</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">compile_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span><span class="o">.</span><span class="n">param_names</span>
+<span class="go">('rate',)</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.JumpIntegralOperator" class="doc doc-heading">
+            <code>JumpIntegralOperator</code>
+
+
+<a href="#op_system.models.JumpIntegralOperator" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system._operator_models._OperatorModel">_OperatorModel</span></code></p>
+
+
+
+        <p>Conservative jumps between the coordinates of an axis.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.JumpIntegralOperator.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;jump_integral&#39;], <span title="op_system._operator_models._one_of">_one_of</span>(&#39;jump_integral&#39;)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Always <code>"jump_integral"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.JumpIntegralOperator.rate">rate</span></code></td>
+            <td>
+                  <code><span title="op_system._operator_models.Scalar">Scalar</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Scale of all jumps, as a number or the name of a parameter.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.JumpIntegralOperator.kernel">kernel</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<a class="autorefs autorefs-internal" title="JumpKernel (op_system._operator_models.JumpKernel)" href="#op_system.models.JumpKernel">JumpKernel</a>, <span title="op_system._model_tools.mapping_of">mapping_of</span>(<a class="autorefs autorefs-internal" title="JumpKernel (op_system._operator_models.JumpKernel)" href="#op_system.models.JumpKernel">JumpKernel</a>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Matrix with sources in rows and targets in columns.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.JumpIntegralOperator.direction">direction</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;up&#39;, &#39;down&#39;, &#39;both&#39;], <span title="op_system._operator_models._one_of">_one_of</span>(&#39;up&#39;, &#39;down&#39;, &#39;both&#39;)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Jumps to keep, in the order of the coordinates.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.JumpIntegralOperator.bc">bc</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;reflecting&#39;], <span title="op_system._operator_models._one_of">_one_of</span>(&#39;reflecting&#39;)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Always <code>"reflecting"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.JumpKernel" class="doc doc-heading">
+            <code>JumpKernel</code>
+
+
+<a href="#op_system.models.JumpKernel" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>Matrix of a jump integral.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.JumpKernel.form">form</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;matrix&#39;], <span title="op_system._operator_models._one_of">_one_of</span>(&#39;matrix&#39;)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Always <code>"matrix"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.JumpKernel.params">params</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="dict">dict</span>[<span title="typing.Literal">Literal</span>[&#39;matrix&#39;], <span title="op_system._operator_models._Parameter">_Parameter</span>], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._operator_models._matrix_params">_matrix_params</span>, json_schema_input_type=<span title="dict">dict</span>[<span title="str">str</span>, <span title="str">str</span>])]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The name of the matrix parameter, as <code>{"matrix": name}</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.JumpKernel.param_axes">param_axes</span></code></td>
+            <td>
+                  <code><span title="op_system._operator_models._ParameterAxes">_ParameterAxes</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Axes of the matrix, as <code>{name: [axis, axis]}</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.Kernel" class="doc doc-heading">
+            <code>Kernel</code>
+
+
+<a href="#op_system.models.Kernel" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>One entry of the <code>kernels</code> block.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Kernel.name">name</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unique kernel name.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Kernel.axes">axes</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="tuple">tuple</span>[<span title="op_system._model_tools.Text">Text</span>, ...] | None, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._kernel_models._axes">_axes</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Axes that the kernel connects.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Kernel.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="str">str</span>, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._kernel_models._kind">_kind</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Free description, <code>"analytic"</code> by default.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Kernel.value">value</span></code></td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Explicit value. When given, <code>form</code> and <code>params</code> are optional.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Kernel.form">form</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="str">str</span>, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._kernel_models._form">_form</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name of the analytic form, a key of <code>KERNEL_FORMS</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Kernel.params">params</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Any">Any</span>, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._kernel_models._params">_params</span>, json_schema_input_type=<span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Parameters of the form, as numbers or expressions.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">Kernel</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"K"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">form</span>
+<span class="go">'custom_value'</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.KernelTransfer" class="doc doc-heading">
+            <code>KernelTransfer</code>
+
+
+<a href="#op_system.models.KernelTransfer" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>Flow between two coordinates of another axis, redistributed by a kernel.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.KernelTransfer.axis">axis</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The other axis.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.KernelTransfer.source">source</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Coordinate that the flow leaves.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.KernelTransfer.target">target</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Coordinate that it enters.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.KernelTransfer.rate">rate</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="tuple">tuple</span>[<span title="str">str</span>, ...], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._axis_models.non_empty_list">non_empty_list</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Parameters whose product is the rate. They are also in <code>params</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.Reactant" class="doc doc-heading">
+            <code>Reactant</code>
+
+
+<a href="#op_system.models.Reactant" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>One consumed or catalytic reactant of a transition.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Reactant.state">state</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>State selector.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Reactant.order">order</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="int">int</span>, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._transition_models._order">_order</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of individuals that take part, at least 1.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.Transition" class="doc doc-heading">
+            <code>Transition</code>
+
+
+<a href="#op_system.models.Transition" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code></p>
+
+
+
+        <p>One flow from a source state to a target state.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Transition.source">source</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>State that is depleted, written <code>from</code> in a dictionary. <code>None</code>
+is an inflow from outside the system.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Transition.to">to</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>State that receives the flow.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Transition.rate">rate</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rate expression.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Transition.name">name</span></code></td>
+            <td>
+                  <code><span title="op_system._model_tools.Text">Text</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name under which the reaction is published.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.Transition.reactants">reactants</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="op_system._transition_models._Reactants">_Reactants</span>, <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system._transition_models._reactants">_reactants</span>, json_schema_input_type=<span title="op_system._transition_models._Reactants">_Reactants</span>)] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Complete reactants of the rate, or <code>"auto"</code> to infer them.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">Transition</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">"S"</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"I"</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="s2">"b"</span><span class="p">)</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">exclude_unset</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="go">{'from': 'S', 'to': 'I', 'rate': 'b'}</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="op_system.models.TransitionsSpec" class="doc doc-heading">
+            <code>TransitionsSpec</code>
+
+
+<a href="#op_system.models.TransitionsSpec" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="op_system.models._SystemSpec">_SystemSpec</span></code></p>
+
+
+
+        <p>A system given by flows between states.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.TransitionsSpec.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="typing.Literal">Literal</span>[&#39;transitions&#39;], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system.models._kind">_kind</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Always <code>"transitions"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.TransitionsSpec.transitions">transitions</span></code></td>
+            <td>
+                  <code><span title="typing.Annotated">Annotated</span>[<span title="tuple">tuple</span>[<span title="op_system.models._Flow">_Flow</span>, ...], <span title="pydantic.BeforeValidator">BeforeValidator</span>(<span title="op_system.models._list">_list</span>)]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Flows: a <code>Transition</code> names its source and target, and a
+<code>CoordShift</code> moves between coordinates of an axis.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="op_system.models.TransitionsSpec.sparse_routing">sparse_routing</span></code></td>
+            <td>
+                  <code><span title="op_system.models._Declarations">_Declarations</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Fixed routing tables, by parameter name.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">op_system</span><span class="w"> </span><span class="kn">import</span> <span class="n">compile_spec</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">spec</span> <span class="o">=</span> <span class="n">TransitionsSpec</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">state</span><span class="o">=</span><span class="p">(</span><span class="s2">"S"</span><span class="p">,</span> <span class="s2">"I"</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">transitions</span><span class="o">=</span><span class="p">(</span><span class="n">Transition</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">"S"</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"I"</span><span class="p">,</span> <span class="n">rate</span><span class="o">=</span><span class="s2">"beta*I"</span><span class="p">),),</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">compile_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span><span class="o">.</span><span class="n">state_names</span>
+<span class="go">('S', 'I')</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="op_system.models.as_mapping" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">as_mapping</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span></code>
+
+<a href="#op_system.models.as_mapping" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Write a typed specification as a dictionary that <code>compile_spec</code> accepts.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>spec</code>
+            </td>
+            <td>
+                  <code><span title="object">object</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Typed specification, or any other value.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A new dictionary with lists and the names of a dictionary specification,</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>without unused fields, or <code>spec</code> itself if it is not a typed specification.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">as_mapping</span><span class="p">(</span><span class="n">ExprSpec</span><span class="p">(</span><span class="n">state</span><span class="o">=</span><span class="p">(</span><span class="s2">"x"</span><span class="p">,),</span> <span class="n">equations</span><span class="o">=</span><span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="s2">"-x"</span><span class="p">}))</span>
+<span class="go">{'kind': 'expr', 'state': ['x'], 'equations': {'x': '-x'}}</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/op_system/models.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span>
+<span class="normal">312</span>
+<span class="normal">313</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span>
+<span class="normal">322</span>
+<span class="normal">323</span>
+<span class="normal">324</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">as_mapping</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>  <span class="c1"># ruff: ignore[any-type]</span>
+<span class="w">    </span><span class="sd">"""Write a typed specification as a dictionary that ``compile_spec`` accepts.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        spec: Typed specification, or any other value.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A new dictionary with lists and the names of a dictionary specification,</span>
+<span class="sd">        without unused fields, or ``spec`` itself if it is not a typed specification.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; as_mapping(ExprSpec(state=("x",), equations={"x": "-x"}))</span>
+<span class="sd">        {'kind': 'expr', 'state': ['x'], 'equations': {'x': '-x'}}</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">(</span><span class="n">ExprSpec</span><span class="p">,</span> <span class="n">TransitionsSpec</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="n">spec</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="n">spec</span><span class="o">.</span><span class="n">kind</span><span class="p">}</span> <span class="o">|</span> <span class="n">_fields</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="op_system.models.parse_spec" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">parse_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span></code>
+
+<a href="#op_system.models.parse_spec" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Check the structure of a specification and return its typed form.</p>
+<p>Without <code>kind</code>, a specification with <code>transitions</code> and no <code>equations</code> is of
+the kind <code>"transitions"</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>spec</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Specification as a dictionary, such as one read from YAML.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ExprSpec (op_system.models.ExprSpec)" href="#op_system.models.ExprSpec">ExprSpec</a> | <a class="autorefs autorefs-internal" title="TransitionsSpec (op_system.models.TransitionsSpec)" href="#op_system.models.TransitionsSpec">TransitionsSpec</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The model for the kind of specification.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="op_system._errors.InvalidRhsSpecError">InvalidRhsSpecError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the structure is invalid. The message names every
+invalid field. Unlike <code>compile_spec</code>, which warns, this rejects unknown
+keys.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">parse_spec</span><span class="p">({</span><span class="s2">"state"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">],</span> <span class="s2">"equations"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"x"</span><span class="p">:</span> <span class="s2">"-x"</span><span class="p">}})</span><span class="o">.</span><span class="n">kind</span>
+<span class="go">'expr'</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/op_system/models.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">233</span>
+<span class="normal">234</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">parse_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">ExprSpec</span> <span class="o">|</span> <span class="n">TransitionsSpec</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check the structure of a specification and return its typed form.</span>
+
+<span class="sd">    Without ``kind``, a specification with ``transitions`` and no ``equations`` is of</span>
+<span class="sd">    the kind ``"transitions"``.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        spec: Specification as a dictionary, such as one read from YAML.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The model for the kind of specification.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        InvalidRhsSpecError: If the structure is invalid. The message names every</span>
+<span class="sd">            invalid field. Unlike ``compile_spec``, which warns, this rejects unknown</span>
+<span class="sd">            keys.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; parse_spec({"state": ["x"], "equations": {"x": "-x"}}).kind</span>
+<span class="sd">        'expr'</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_ADAPTER</span><span class="o">.</span><span class="n">validate_python</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">by_alias</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">by_name</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">ValidationError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="n">detail</span> <span class="o">=</span> <span class="n">error_text</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="p">{})</span>
+        <span class="k">raise</span> <span class="n">InvalidRhsSpecError</span><span class="p">(</span><span class="n">detail</span><span class="o">=</span><span class="n">detail</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
+      
+    
+  </body>
+</html>
