@@ -74,6 +74,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
     from types import CodeType
 
+    from op_system._ir_lower import HistorySignal
     from op_system._parameter_meta import ParameterDeclaration
     from op_system._reactions import ReactionArtifactIR, ReactionReactantIR
     from op_system._scientific_meta import AxisDeclaration, StateDeclaration
@@ -97,24 +98,6 @@ _NUMERIC_DTYPE_KINDS = frozenset({"b", "i", "u", "f", "c"})
 # boundary. Expression environments also contain scalars, callbacks and options.
 class _Indexable(Protocol):
     def __getitem__(self, idx: int | slice) -> object: ...
-
-
-class _HistoryLifter(Protocol):
-    def __call__(
-        self,
-        expr: Expr,
-        *,
-        cell_to_template: Mapping[str, tuple[str, tuple[str, ...]]],
-    ) -> Expr: ...
-
-
-@dataclass(frozen=True, slots=True)
-class _HistoryCollectContext:
-    """Context needed while collecting de-duplicated history requirements."""
-
-    seen_by_key: dict[tuple[str, str, tuple[tuple[str, str], ...]], int]
-    cell_to_template: Mapping[str, tuple[str, tuple[str, ...]]] | None
-    lift_cell_ir_to_template: _HistoryLifter | None
 
 
 def _check_numeric_dtype(xp: Any, dtype: object) -> None:  # ruff: ignore[any-type]
@@ -553,7 +536,8 @@ class CompiledRhs:
     # ``block_history_eval_fn`` mirrors ``history_eval_fn`` but wraps
     # ``block_pytree_eval_fn`` (the per-block-coord RHS).  Engines can
     # jax.vmap this over the block axis for history solves.
-    # ``None`` when ``block_pytree_eval_fn`` or ``history_eval_fn`` is None.
+    # ``None`` when ``block_pytree_eval_fn`` or ``history_eval_fn`` is None, or when
+    # one block would number the history signals differently.
     block_history_eval_fn: HistoryEvalFn | None = field(
         default=None, repr=False, compare=False, hash=False
     )
@@ -1220,34 +1204,6 @@ _HISTORY_ALLOWED_OPTIONS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _normalize_history_node(
-    node: HistoryOp,
-    *,
-    cell_to_template: Mapping[str, tuple[str, tuple[str, ...]]] | None,
-    lift_cell_ir_to_template: _HistoryLifter | None,
-) -> HistoryOp:
-    """Lift a per-cell history node to template form when mappings exist.
-
-    Returns:
-        Normalized history node in template coordinate space.
-    """
-    if not cell_to_template or lift_cell_ir_to_template is None:
-        return node
-    lifted = lift_cell_ir_to_template(node, cell_to_template=cell_to_template)
-    return cast("HistoryOp", lifted)
-
-
-def _history_key(node: HistoryOp) -> tuple[str, str, tuple[tuple[str, str], ...]]:
-    """Build stable de-dup key for a history node.
-
-    Returns:
-        Hashable key identifying semantically-equivalent history call sites.
-    """
-    body_repr = unparse_ir(node.body)
-    options_tuple = tuple((k, unparse_ir(v)) for k, v in node.options)
-    return (node.kind, body_repr, options_tuple)
-
-
 def _history_requirement_record(
     *,
     signal_id: int,
@@ -1274,36 +1230,6 @@ def _history_requirement_record(
         "missing_required_options": missing,
         "unknown_options": unknown,
     }
-
-
-def _append_history_nodes(
-    *,
-    scope: str,
-    expr: Expr,
-    sink: list[dict[str, object]],
-    context: _HistoryCollectContext,
-) -> None:
-    """Append first-seen history nodes from ``expr`` into ``sink``."""
-    for node in walk(expr):
-        if not isinstance(node, HistoryOp):
-            continue
-        normalized = _normalize_history_node(
-            node,
-            cell_to_template=context.cell_to_template,
-            lift_cell_ir_to_template=context.lift_cell_ir_to_template,
-        )
-        key = _history_key(normalized)
-        if key in context.seen_by_key:
-            continue
-        signal_id = len(sink)
-        context.seen_by_key[key] = signal_id
-        sink.append(
-            _history_requirement_record(
-                signal_id=signal_id,
-                scope=scope,
-                node=normalized,
-            )
-        )
 
 
 def _reduce_ir_has_history(rhs: NormalizedRhs) -> bool:
@@ -1349,45 +1275,25 @@ def _history_requirements_from_ir(
     *,
     aliases_ir: Mapping[str, Expr] | None,
     equations_ir: Sequence[Expr | None] | None,
-    cell_to_template: Mapping[str, tuple[str, tuple[str, ...]]] | None = None,
 ) -> tuple[dict[str, object], ...]:
-    """Collect structured history-operator requirements from typed IR.
+    """Collect the history operators of a model without a vectorized plan.
 
     Returns:
-        Tuple of requirement records, each containing helper kind, body,
-        signal_id, and normalized option expressions.
+        One record for each distinct operator.
     """
-    lift_cell_ir_to_template: _HistoryLifter | None = None
-    if cell_to_template:
-        from op_system._ir_lower import (  # ruff: ignore[import-outside-top-level]
-            lift_cell_ir_to_template as _lift_cell_ir,
-        )
-
-        lift_cell_ir_to_template = _lift_cell_ir
-
-    reqs: list[dict[str, object]] = []
-    context = _HistoryCollectContext(
-        seen_by_key={},
-        cell_to_template=cell_to_template,
-        lift_cell_ir_to_template=lift_cell_ir_to_template,
+    places: list[tuple[str, Expr | None]] = [
+        *((f"alias:{name}", expr) for name, expr in (aliases_ir or {}).items()),
+        *((f"equation:{i}", expr) for i, expr in enumerate(equations_ir or ())),
+    ]
+    scopes: dict[HistoryOp, str] = {}
+    for scope, expr in places:
+        for node in walk(expr) if expr is not None else ():
+            if isinstance(node, HistoryOp):
+                scopes.setdefault(node, scope)
+    return tuple(
+        _history_requirement_record(signal_id=signal_id, scope=scope, node=node)
+        for signal_id, (node, scope) in enumerate(scopes.items())
     )
-    for alias_name, alias_expr in (aliases_ir or {}).items():
-        _append_history_nodes(
-            scope=f"alias:{alias_name}",
-            expr=alias_expr,
-            sink=reqs,
-            context=context,
-        )
-    for eq_idx, eq_expr in enumerate(equations_ir or ()):
-        if eq_expr is None:
-            continue
-        _append_history_nodes(
-            scope=f"equation:{eq_idx}",
-            expr=eq_expr,
-            sink=reqs,
-            context=context,
-        )
-    return tuple(reqs)
 
 
 # -----------------------------------------------------------------------------
@@ -2398,22 +2304,6 @@ def _build_reaction_artifacts(  # ruff: ignore[complex-structure, too-many-local
     return _ReactionArtifacts(tuple(out), tuple(gaps))
 
 
-def _cell_to_template_from_plan(plan: Any) -> dict[str, tuple[str, tuple[str, ...]]]:  # ruff: ignore[any-type]
-    """Build mapping from expanded cell names to ``(template_base, axes)``.
-
-    Returns:
-        Mapping used to lift per-cell IR to template IR for stable signal ids.
-    """
-    if plan is None:
-        return {}
-    out: dict[str, tuple[str, tuple[str, ...]]] = {}
-    for group_name in ("state_templates", "alias_templates"):
-        for tpl in getattr(plan, group_name, ()):
-            for cell_name in getattr(tpl, "expanded_names", ()):
-                out[cell_name] = (tpl.base, tpl.axes)
-    return out
-
-
 def _build_history_artifacts(
     *,
     rhs: NormalizedRhs,
@@ -2425,15 +2315,21 @@ def _build_history_artifacts(
     Returns:
         Tuple of ``(history_requirements, history_eval_fn, body_eval_fn)``.
     """
-    history_requirements = (
-        _history_requirements_from_ir(
-            aliases_ir=rhs.aliases_ir,
-            equations_ir=rhs.equations_ir,
-            cell_to_template=_cell_to_template_from_plan(plan),
+    history_requirements: tuple[dict[str, object], ...]
+    if plan is not None:
+        # The plan queries the signals by these ids.
+        history_requirements = tuple(
+            _history_requirement_record(
+                signal_id=signal_id, scope=signal.scope, node=signal.node
+            )
+            for signal_id, signal in enumerate(plan.history_signals)
         )
-        if _reduce_ir_has_history(rhs)
-        else ()
-    )
+    elif _reduce_ir_has_history(rhs):
+        history_requirements = _history_requirements_from_ir(
+            aliases_ir=rhs.aliases_ir, equations_ir=rhs.equations_ir
+        )
+    else:
+        history_requirements = ()
     if not history_requirements or pytree_eval_fn is None:
         return history_requirements, None, None
     history_eval_fn = _make_history_eval_fn(pytree_eval_fn)
@@ -2443,14 +2339,28 @@ def _build_history_artifacts(
 def _build_block_history_artifacts(
     *,
     block_pytree_eval_fn: PytreeEvalFn | None,
-    history_requirements: tuple[dict[str, object], ...],
+    signals: tuple[HistorySignal, ...],
+    block_signals: tuple[HistorySignal, ...],
+    block_axes: tuple[BlockAxisInfo, ...],
+    shaped_param_axes: Mapping[str, tuple[str, ...]],
 ) -> tuple[HistoryEvalFn | None, BodyEvalFn | None]:
     """Build per-block history/body evaluators when available.
 
     Returns:
         Tuple of ``(block_history_eval_fn, block_body_eval_fn)``.
     """
-    if block_pytree_eval_fn is None or not history_requirements:
+    if block_pytree_eval_fn is None or not signals or not block_axes:
+        return None, None
+    from op_system._normalize_block import _strip_axis_from_ir  # ruff: ignore[import-outside-top-level]
+
+    # Without the block axis, two signals can become one, or one signal can need two
+    # layouts. The ids of the block function would then differ from those of the model.
+    axis = block_axes[0].name
+    expected = [
+        (_strip_axis_from_ir(item.node, axis, shaped_param_axes), item.layouts(axis))
+        for item in signals
+    ]
+    if expected != [(item.node, item.layouts()) for item in block_signals]:
         return None, None
     blk_hist_fn = _make_history_eval_fn(block_pytree_eval_fn)
     return blk_hist_fn, _make_body_eval_fn(blk_hist_fn)
@@ -2564,23 +2474,27 @@ def _build_block_pytree_artifacts(
     pytree_eval_fn: PytreeEvalFn | None,
     block_axes: tuple[BlockAxisInfo, ...],
     synth_consts: Mapping[str, object] | None,
-) -> tuple[PytreeEvalFn | None, dict[str, tuple[int, ...]] | None]:
+) -> tuple[
+    PytreeEvalFn | None,
+    dict[str, tuple[int, ...]] | None,
+    tuple[HistorySignal, ...],
+]:
     """Build block-stripped pytree eval function and shapes when available.
 
     Returns:
-        Tuple of ``(block_pytree_eval_fn, block_template_shapes)``.
+        Tuple of ``(block_pytree_eval_fn, block_template_shapes, history_signals)``.
     """
     block_pytree_eval_fn: PytreeEvalFn | None = None
     block_template_shapes: dict[str, tuple[int, ...]] | None = None
     if pytree_eval_fn is None or not block_axes:
-        return block_pytree_eval_fn, block_template_shapes
+        return block_pytree_eval_fn, block_template_shapes, ()
 
     from op_system._normalize_block import strip_block_axis  # ruff: ignore[import-outside-top-level]
 
     stripped = strip_block_axis(rhs, block_axes[0].name)
     stripped_plan = vec.build_vector_plan(stripped)
     if stripped_plan is None:
-        return block_pytree_eval_fn, block_template_shapes
+        return block_pytree_eval_fn, block_template_shapes, ()
 
     raw_block_fn: PytreeEvalFn = vec.make_pytree_eval_fn(stripped_plan)
     block_template_shapes = {
@@ -2600,7 +2514,7 @@ def _build_block_pytree_artifacts(
             raw_block_fn, dict(synth_consts)
         )
     block_pytree_eval_fn = raw_block_fn
-    return block_pytree_eval_fn, block_template_shapes
+    return block_pytree_eval_fn, block_template_shapes, stripped_plan.history_signals
 
 
 def compile_rhs(  # ruff: ignore[too-many-locals]
@@ -2698,12 +2612,14 @@ def compile_rhs(  # ruff: ignore[too-many-locals]
     # vectorizer.  Engines can jax.vmap this over the block axis instead
     # of baking literal axis indices that break under vmap.
     # ------------------------------------------------------------------
-    block_pytree_eval_fn, block_template_shapes = _build_block_pytree_artifacts(
-        rhs=rhs,
-        vec=vec,
-        pytree_eval_fn=pytree_eval_fn,
-        block_axes=block_axes,
-        synth_consts=synth_consts,
+    block_pytree_eval_fn, block_template_shapes, block_signals = (
+        _build_block_pytree_artifacts(
+            rhs=rhs,
+            vec=vec,
+            pytree_eval_fn=pytree_eval_fn,
+            block_axes=block_axes,
+            synth_consts=synth_consts,
+        )
     )
 
     # Build per-block history / body eval fns when both the block compile and
@@ -2711,7 +2627,10 @@ def compile_rhs(  # ruff: ignore[too-many-locals]
     # ``history_eval_fn`` / ``body_eval_fn`` wrap ``pytree_eval_fn``.
     block_history_eval_fn, block_body_eval_fn = _build_block_history_artifacts(
         block_pytree_eval_fn=block_pytree_eval_fn,
-        history_requirements=history_requirements,
+        signals=plan.history_signals if plan is not None else (),
+        block_signals=block_signals,
+        block_axes=block_axes,
+        shaped_param_axes=dict(rhs.shaped_params),
     )
 
     reaction_artifacts = _build_reaction_artifacts(rhs=rhs, plan=plan, vec=vec)

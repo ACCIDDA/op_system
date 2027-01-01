@@ -31,7 +31,8 @@ module exists so the lowering can be developed and tested in isolation.
 from __future__ import annotations
 
 import ast
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, cast
 
 from op_system._ir import (
     Apply,
@@ -43,6 +44,7 @@ from op_system._ir import (
     Reduce,
     Subscript,
     Sym,
+    _map_children,
     classify_axis_index,
     substitute,
     unparse_ir,
@@ -50,7 +52,7 @@ from op_system._ir import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Collection, Mapping
 
 
 __all__ = [
@@ -538,6 +540,111 @@ def _lower_shaped_param_subscript(  # ruff: ignore[too-many-arguments, complex-s
 # ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True, slots=True)
+class HistorySignal:
+    """One signal that a history provider keeps."""
+
+    scope: str
+    """Place that reads it first, such as ``equation:0`` or ``alias:total``."""
+    node: HistoryOp
+    """The operator, with the names of the specification."""
+    targets: frozenset[tuple[tuple[str, bool], ...]] = frozenset()
+    """Axes of the arrays it is broadcast against, and whether its body reads each."""
+
+    def layouts(self, without: str | None = None) -> frozenset[tuple[str, ...]]:
+        """Return the axes of the recorded arrays, leaving out dimensions of length one.
+
+        Args:
+            without: Axis that is left out, too.
+        """
+        return frozenset(
+            tuple(axis for axis, read in target if read and axis != without)
+            for target in self.targets
+        )
+
+
+class HistorySignals:
+    """Numbers the history signals of a model while its expressions are lowered.
+
+    Two references have one id if they record the same values in the same array layout,
+    so a provider can keep one buffer for each id.
+    """
+
+    def __init__(self) -> None:
+        """Start without signals."""
+        self._signals: dict[tuple[object, ...], HistorySignal] = {}
+        self.scope = ""
+        """Place of the expressions that are lowered next."""
+
+    @property
+    def signals(self) -> tuple[HistorySignal, ...]:
+        """The signals in the order of their ids."""
+        return tuple(self._signals.values())
+
+    def register(
+        self,
+        node: HistoryOp,
+        *,
+        target_axes: tuple[str, ...],
+        axis_alias: Mapping[str, str],
+        buffers: Collection[str],
+    ) -> int:
+        """Return the id of a signal, which is a new one at its first use.
+
+        Args:
+            node: Operator as it is lowered, with the variables of sums as free axes.
+            target_axes: Axes of the array that the body is broadcast against.
+            axis_alias: Real axis of each synthetic axis label.
+            buffers: Names of states and aliases, which are read as ``<name>_buf``.
+        """
+        target = tuple(
+            (axis_alias.get(axis, axis), _reads_free_index(node.body, axis))
+            for axis in target_axes
+        )
+        # A target axis that the body does not read has the length one. Two dimensions
+        # of one axis, as in ``K[a:v, a:w]``, are told apart by their variables.
+        read = [axis for axis, is_read in target if is_read]
+        layout = tuple(
+            (axis if read.count(axis) == 1 else label) if is_read else None
+            for label, (axis, is_read) in zip(target_axes, target, strict=True)
+        )
+        options = tuple((name, unparse_ir(value)) for name, value in node.options)
+        key = (node.kind, unparse_ir(node.body), options, layout)
+        signal = self._signals.get(key)
+        if signal is None:
+            written = cast("HistoryOp", _written_names(node, axis_alias, buffers))
+            signal = HistorySignal(self.scope, written)
+        self._signals[key] = replace(signal, targets=signal.targets | {target})
+        return tuple(self._signals).index(key)
+
+    def keep(self, number: int) -> None:
+        """Forget the signals after the first ``number``, of an abandoned attempt."""
+        for key in tuple(self._signals)[number:]:
+            del self._signals[key]
+
+
+def _written_names(
+    expr: Expr, axis_alias: Mapping[str, str], buffers: Collection[str]
+) -> Expr:
+    """Undo the names that lowering gives to axes and buffers.
+
+    Returns:
+        The expression with ``U[a:v]`` for the synthetic label ``U[v]``.
+    """
+    if isinstance(expr, Sym):
+        base = expr.name.removesuffix("_buf")
+        return Sym(base) if base != expr.name and base in buffers else expr
+    if isinstance(expr, Subscript):
+        indices = tuple(
+            AxisIndex(axis=axis_alias[idx.axis], coord=idx.axis)
+            if idx.coord is None and axis_alias.get(idx.axis, idx.axis) != idx.axis
+            else idx
+            for idx in expr.indices
+        )
+        return replace(expr, indices=indices)
+    return _map_children(expr, lambda e: _written_names(e, axis_alias, buffers))
+
+
 def _lower_history_op(  # ruff: ignore[too-many-arguments]
     expr: HistoryOp,
     *,
@@ -550,8 +657,7 @@ def _lower_history_op(  # ruff: ignore[too-many-arguments]
     axis_types: Mapping[str, str] | None = None,
     shaped_param_axes: Mapping[str, tuple[str, ...]] | None = None,
     axis_alias: Mapping[str, str] | None = None,
-    history_signal_id_map: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], int]
-    | None = None,
+    history_signals: HistorySignals | None = None,
 ) -> ast.expr:
     """Lower a HistoryOp to a __hist_query call.
 
@@ -566,14 +672,14 @@ def _lower_history_op(  # ruff: ignore[too-many-arguments]
         axis_types: Optional per-axis type declarations.
         shaped_param_axes: Optional mapping for shaped-parameter axes.
         axis_alias: Optional synthetic-axis to real-axis mapping.
-        history_signal_id_map: Mapping from history-op lookup key to signal id.
+        history_signals: Registry that numbers the signals of the model.
 
     Returns:
         ast.Call node calling __hist_query(signal_id, body, **options).
 
     Raises:
         UnsupportedIRLoweringError: If kind is not convolve_history or if
-            signal_id_map is missing.
+            history_signals is missing.
     """
     if expr.kind in {"history", "delay"}:
         msg = (
@@ -586,22 +692,18 @@ def _lower_history_op(  # ruff: ignore[too-many-arguments]
         msg = f"unknown HistoryOp kind: {expr.kind!r}"
         raise UnsupportedIRLoweringError(msg)
 
-    if history_signal_id_map is None:
+    if history_signals is None:
         msg = (
-            "convolve_history lowering requires a signal_id_map; "
-            "this is a caller error (vectorize path should provide it)"
+            "convolve_history lowering requires a registry of history signals; "
+            "this is a caller error (the vectorize path provides it)"
         )
         raise UnsupportedIRLoweringError(msg)
-
-    # Build lookup key: (kind, body_repr, options_tuple).
-    lookup_key = history_key(expr)
-    signal_id = history_signal_id_map.get(lookup_key)
-    if signal_id is None:
-        msg = (
-            f"convolve_history node not found in signal_id_map: {lookup_key}; "
-            "this indicates a mismatch between compile.py and lowering traversal order"
-        )
-        raise UnsupportedIRLoweringError(msg)
+    signal_id = history_signals.register(
+        expr,
+        target_axes=target_axes,
+        axis_alias=axis_alias or {},
+        buffers=buffer_axes,
+    )
 
     # Lower body expression.
     body_ast = lower_to_vector_ast(
@@ -615,7 +717,7 @@ def _lower_history_op(  # ruff: ignore[too-many-arguments]
         axis_types=axis_types,
         shaped_param_axes=shaped_param_axes,
         axis_alias=axis_alias,
-        history_signal_id_map=history_signal_id_map,
+        history_signals=history_signals,
     )
 
     # Lower options: Literal → Constant, Sym → Constant(name), else recurse.
@@ -640,7 +742,7 @@ def _lower_history_op(  # ruff: ignore[too-many-arguments]
                 axis_types=axis_types,
                 shaped_param_axes=shaped_param_axes,
                 axis_alias=axis_alias,
-                history_signal_id_map=history_signal_id_map,
+                history_signals=history_signals,
             )
         keywords.append(ast.keyword(arg=opt_name, value=opt_ast))
 
@@ -663,8 +765,7 @@ def lower_to_vector_ast(  # ruff: ignore[too-many-arguments]
     axis_types: Mapping[str, str] | None = None,
     shaped_param_axes: Mapping[str, tuple[str, ...]] | None = None,
     axis_alias: Mapping[str, str] | None = None,
-    history_signal_id_map: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], int]
-    | None = None,
+    history_signals: HistorySignals | None = None,
 ) -> ast.expr:
     """Lower an IR expression to a vector-shape AST.
 
@@ -718,9 +819,8 @@ def lower_to_vector_ast(  # ruff: ignore[too-many-arguments]
             and :func:`_lower_shaped_param_subscript` so labeled
             indices still match the real buffer axes while preserving
             the synthetic label for ``target_axes`` broadcast alignment.
-        history_signal_id_map: Optional mapping from
-            ``(kind, body_repr, options_tuple)`` to signal id for lowering
-            :class:`HistoryOp` nodes.
+        history_signals: Registry that numbers the history signals of the model.
+            Required for :class:`HistoryOp` nodes.
 
     Returns:
         An ``ast.expr`` suitable for ``compile(ast.Expression(body=...))``
@@ -775,7 +875,7 @@ def lower_to_vector_ast(  # ruff: ignore[too-many-arguments]
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
             axis_alias=axis_alias,
-            history_signal_id_map=history_signal_id_map,
+            history_signals=history_signals,
         )
     elif isinstance(expr, HistoryOp):
         lowered = _lower_history_op(
@@ -789,7 +889,7 @@ def lower_to_vector_ast(  # ruff: ignore[too-many-arguments]
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
             axis_alias=axis_alias,
-            history_signal_id_map=history_signal_id_map,
+            history_signals=history_signals,
         )
     elif isinstance(expr, Reduce):
         lowered = _lower_reduce(
@@ -803,7 +903,7 @@ def lower_to_vector_ast(  # ruff: ignore[too-many-arguments]
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
             axis_alias=axis_alias,
-            history_signal_id_map=history_signal_id_map,
+            history_signals=history_signals,
         )
     else:
         msg = f"unsupported IR node in lowering: {type(expr).__name__}"
@@ -1018,8 +1118,7 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
     axis_types: Mapping[str, str] | None = None,
     shaped_param_axes: Mapping[str, tuple[str, ...]] | None = None,
     axis_alias: Mapping[str, str] | None = None,
-    history_signal_id_map: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], int]
-    | None = None,
+    history_signals: HistorySignals | None = None,
 ) -> ast.expr:
     """Lower a :class:`Reduce` node to ``np.sum(body, axis=...)``.
 
@@ -1120,7 +1219,6 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
         rebind={binding: axis for axis, binding in expr.bindings},
         axis_relabel=axis_relabel,
     )
-    signal_ids = _rebound_signal_ids(expr.body, rebound_body, history_signal_id_map)
 
     extended_target = target_axes + tuple(
         lbl for lbl in bound_labels if lbl not in target_axes
@@ -1146,7 +1244,7 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
             axis_alias=child_axis_alias,
-            history_signal_id_map=signal_ids,
+            history_signals=history_signals,
         )
 
     unread_labels = [
@@ -1159,6 +1257,7 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
         and not weighted_labels
         and not filter_map
     ):
+        known = len(history_signals.signals) if history_signals else 0
         contraction = _try_matvec_product(
             rebound_body,
             outer=target_axes[0],
@@ -1167,6 +1266,8 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
         )
         if contraction is not None:
             return contraction
+        if history_signals is not None:
+            history_signals.keep(known)
     body_ast = lower_to_vector_ast(
         rebound_body,
         target_axes=extended_target,
@@ -1178,7 +1279,7 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
         axis_types=axis_types,
         shaped_param_axes=shaped_param_axes,
         axis_alias=child_axis_alias,
-        history_signal_id_map=signal_ids,
+        history_signals=history_signals,
     )
 
     # A body that does not vary along a bound axis is still added once per
@@ -1535,37 +1636,6 @@ def _rebind_subscript_indices(  # ruff: ignore[complex-structure, too-many-retur
     return expr
 
 
-def history_key(node: HistoryOp) -> tuple[str, str, tuple[tuple[str, str], ...]]:
-    """Return the text by which equal history signals are recognized."""
-    options = tuple((key, unparse_ir(value)) for key, value in node.options)
-    return node.kind, unparse_ir(node.body), options
-
-
-def _rebound_signal_ids(
-    original: Expr,
-    rebound: Expr,
-    signal_ids: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], int] | None,
-) -> Mapping[tuple[str, str, tuple[tuple[str, str], ...]], int] | None:
-    """Give the history signals in a sum their ids under the rewritten text.
-
-    Inside ``sum_over(..., a=v)`` the signal ``U[a:v]`` is lowered as ``U[a]``. This
-    stays apart from a signal ``U[a]`` outside the sum, and a body that reads both has
-    the label ``v`` instead.
-
-    Returns:
-        ``signal_ids`` with the rewritten texts of the signals in ``original``.
-    """
-    if signal_ids is None or rebound is original:
-        return signal_ids
-    ids = dict(signal_ids)
-    for old, new in zip(walk(original), walk(rebound), strict=True):
-        if isinstance(old, HistoryOp) and isinstance(new, HistoryOp):
-            signal_id = signal_ids.get(history_key(old))
-            if signal_id is not None:
-                ids[history_key(new)] = signal_id
-    return ids
-
-
 def _lower_apply(  # ruff: ignore[too-many-arguments, too-many-return-statements]
     expr: Apply,
     *,
@@ -1578,8 +1648,7 @@ def _lower_apply(  # ruff: ignore[too-many-arguments, too-many-return-statements
     axis_types: Mapping[str, str] | None = None,
     shaped_param_axes: Mapping[str, tuple[str, ...]] | None = None,
     axis_alias: Mapping[str, str] | None = None,
-    history_signal_id_map: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], int]
-    | None = None,
+    history_signals: HistorySignals | None = None,
 ) -> ast.expr:
     def lower(child: Expr) -> ast.expr:
         return lower_to_vector_ast(
@@ -1593,7 +1662,7 @@ def _lower_apply(  # ruff: ignore[too-many-arguments, too-many-return-statements
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
             axis_alias=axis_alias,
-            history_signal_id_map=history_signal_id_map,
+            history_signals=history_signals,
         )
 
     if expr.op in {"neg", "pos"} and len(expr.args) == 1:

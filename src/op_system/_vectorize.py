@@ -27,7 +27,7 @@ import math
 import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from itertools import combinations as _comb
 from itertools import product
 from operator import mul
@@ -50,8 +50,8 @@ from op_system._ir import (
     walk,
 )
 from op_system._ir_lower import (
+    HistorySignals,
     UnsupportedIRLoweringError,
-    history_key,
     lower_to_vector_ast,
 )
 from op_system._state_helpers import _bind_quadrature_weights, _bind_sum_state
@@ -66,6 +66,7 @@ from op_system.compile import (
 
 if TYPE_CHECKING:
     from op_system._ir import Expr
+    from op_system._ir_lower import HistorySignal
     from op_system._normalize_ir import StateTemplate
     from op_system.compile import EvalFn, Float64Array, PytreeEvalFn, StateDict
     from op_system.specs import NormalizedRhs
@@ -206,6 +207,7 @@ class _VectorPlan:
     # where ``code`` evaluates to an array shaped to the common template axes.
     cse_codes: tuple[tuple[str, _CompiledExpression], ...] = ()
     exact_shape_params: frozenset[str] = frozenset()
+    history_signals: tuple[HistorySignal, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,28 +222,7 @@ class _LoweringContext:
     axis_types: Mapping[str, str] | None
     shaped_param_axes: Mapping[str, tuple[str, ...]] | None
     compile_expression: _ExpressionCompiler = _compile_vector_expr
-
-
-def _build_history_signal_id_map(
-    expr: Expr,
-) -> dict[tuple[str, str, tuple[tuple[str, str], ...]], int]:
-    """Build stable history signal ids from IR pre-order traversal.
-
-    Returns:
-        Mapping from ``(kind, body_repr, options_tuple)`` to dense integer
-        signal ids in first-seen pre-order.
-    """
-    history_signal_id_map: dict[tuple[str, str, tuple[tuple[str, str], ...]], int] = {}
-    signal_id = 0
-    for node in walk(expr):
-        if not isinstance(node, HistoryOp):
-            continue
-        key = history_key(node)
-        if key in history_signal_id_map:
-            continue
-        history_signal_id_map[key] = signal_id
-        signal_id += 1
-    return history_signal_id_map
+    signals: HistorySignals = field(default_factory=HistorySignals)
 
 
 def _compile_ir_expr(
@@ -272,7 +253,7 @@ def _compile_ir_expr(
             axis_coords=context.axis_coords,
             axis_types=context.axis_types,
             shaped_param_axes=context.shaped_param_axes,
-            history_signal_id_map=_build_history_signal_id_map(expr),
+            history_signals=context.signals,
         )
     except UnsupportedIRLoweringError:
         return None
@@ -369,6 +350,8 @@ class _CellLifter:
         # Cells often share one expression object, so look at each object once.
         # Keeping the expression keeps its identity from being reused.
         self._names_cells: dict[int, tuple[Expr, bool]] = {}
+        #: History signals of the plan.
+        self.signals = HistorySignals()
 
     def _labels(self, node: Expr) -> tuple[tuple[str, str], ...]:
         """Find the fixed coordinates that a reference names.
@@ -522,6 +505,7 @@ def _try_ir_fast_path(  # ruff: ignore[too-many-arguments]
     axis_coords: Mapping[str, tuple[str, ...]] | None = None,
     axis_types: Mapping[str, str] | None = None,
     shaped_param_axes: Mapping[str, tuple[str, ...]] | None = None,
+    history_signals: HistorySignals | None = None,
 ) -> ast.Expression | None:
     """Lower an expression over indexed buffers to a vector AST.
 
@@ -545,7 +529,7 @@ def _try_ir_fast_path(  # ruff: ignore[too-many-arguments]
             axis_coords=axis_coords,
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
-            history_signal_id_map=_build_history_signal_id_map(lifted),
+            history_signals=history_signals,
         )
     except UnsupportedIRLoweringError:
         return None
@@ -702,6 +686,7 @@ def _rewrite_cells_to_vector(  # ruff: ignore[too-many-arguments]
     Raises:
         ValueError: If the cells differ, or no form can be lowered.
     """
+    known = len(lifter.signals.signals)
     for build in forms:
         exprs = [
             (expr, own)
@@ -736,9 +721,11 @@ def _rewrite_cells_to_vector(  # ruff: ignore[too-many-arguments]
             axis_coords=axis_coords,
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
+            history_signals=lifter.signals,
         )
         if fast is not None:
             return fast
+        lifter.signals.keep(known)
     msg = "the cells have different equations, or no form can be lowered"
     raise ValueError(msg)
 
@@ -795,7 +782,7 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
     if not common_axes:
         return None
 
-    buffer_axes = {tpl.base: tpl.axes for tpl in name_to_template.values() if tpl.axes}
+    buffer_axes = {tpl.base: tpl.axes for tpl in name_to_template.values()}
 
     lowering_context = _LoweringContext(
         buffer_axes=buffer_axes,
@@ -806,6 +793,7 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
         axis_types=axis_types,
         shaped_param_axes=shaped_param_axes,
         compile_expression=compile_expression,
+        signals=lifter.signals,
     )
 
     # One expression must be right for every cell of a template.
@@ -843,6 +831,19 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
     if not bindings:
         return None  # No shared sub-expressions found — CSE is a no-op here.
 
+    # A shared signal belongs to the first equation that reads it, so number the signals
+    # in the order of the equations.
+    known = len(lifter.signals.signals)
+    for buf, lifted in zip(state_buffers, lifted_irs, strict=True):
+        if any(isinstance(node, HistoryOp) for node in walk(lifted)):
+            lifter.signals.scope = f"equation:{buf.offset}"
+            _compile_ir_expr(
+                lifted,
+                target_axes=buf.axes,
+                context=lowering_context,
+                filename="<op_system_vec>",
+            )
+
     # Compile CSE binding codes.  Each binding is computed once after alias
     # buffers are assembled; its result is added to the eval env under the
     # assigned name so rewritten equation codes can reference it by Sym.
@@ -852,6 +853,7 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
         context=lowering_context,
     )
     if cse_codes_list is None:
+        lifter.signals.keep(known)
         return None
 
     eq_groups = _compile_cse_eq_groups(
@@ -860,6 +862,7 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
         context=lowering_context,
     )
     if eq_groups is None:
+        lifter.signals.keep(known)
         return None
 
     return tuple(cse_codes_list), eq_groups
@@ -929,7 +932,10 @@ def _vectorize_template_equations(  # ruff: ignore[complex-structure, too-many-a
         strides[i] = s
         s *= template.shape[i]
 
+    lifter.signals.scope = f"equation:{template.offset}"
+    known = len(lifter.signals.signals)
     for unroll_idx in candidates:
+        lifter.signals.keep(known)
         unroll_set = set(unroll_idx)
         vec_idx = tuple(i for i in range(n_axes) if i not in unroll_set)
         unroll_axes = tuple(template.axes[i] for i in unroll_idx)
@@ -1151,6 +1157,7 @@ def _build_vector_plan_inner(  # ruff: ignore[complex-structure, too-many-return
         )
 
     for buf in alias_buffers:
+        lifter.signals.scope = f"alias:{buf.expanded_names[0]}"
         try:
             tree = _build_alias_tree(buf)
             code = compile_expression(tree, filename="<op_system_vec>")
@@ -1235,6 +1242,7 @@ def _build_vector_plan_inner(  # ruff: ignore[complex-structure, too-many-return
         ),
         cse_codes=cse_codes,
         exact_shape_params=frozenset(rhs.meta.get("op_system_sparse_routing", {})),
+        history_signals=lifter.signals.signals,
     )
 
 

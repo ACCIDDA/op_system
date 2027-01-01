@@ -52,6 +52,12 @@ loosely follows
   `sum_over(k[a], a=a)`. The structural identity of these models changes too.
 - `convolve_history` in a sum can read the summed cell with any variable, as in
   `sum_over(convolve_history(U[a:v], kernel=gamma, window=3), a=v)`. Only `a=a` compiled.
+- Fix the ids of history signals. Every equation counted its signals from 0, so a provider
+  got two different signals with one `signal_id`, and `body_eval_fn` returned only one of
+  them. Each id now belongs to one record of `history_requirements`, in the whole model,
+  and always has the same array layout. **Ids and
+  the order of the records can change.** `block_history_eval_fn` and
+  `block_body_eval_fn` are `None` if the block function would need other ids (#431).
 - The variable of a sum over a continuous axis now has the value of the coordinate if it
   has no index, so `integrate_over(W[z:v]*v, z=v)` is the first moment of `W`. The
   compiled function read a parameter `v` that `param_names` did not list, while the
