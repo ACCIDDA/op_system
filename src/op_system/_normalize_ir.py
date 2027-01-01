@@ -1362,8 +1362,8 @@ class _LazyAliasStrings(Mapping[str, str]):
     """Mapping[str, str] that calls ``unparse_ir`` on demand per key.
 
     Stores rendered strings in an internal cache so repeated lookups are
-    O(1). Shares ``_unparse_memo`` with sibling renderers so subtrees
-    repeated across alias bodies are stringified once.
+    O(1). Subtrees repeated across alias bodies are stringified once, by a memo that
+    is keyed by ``id``: every expression in it has to live as long as the mapping.
     """
 
     __slots__ = ("_cache", "_ir", "_memo", "_order")
@@ -1399,6 +1399,10 @@ class _LazyAliasStrings(Mapping[str, str]):
                 ) from exc
         self._cache[key] = rendered
         return rendered
+
+    def __reduce__(self) -> tuple[Any, tuple[Any, ...]]:
+        # A copy has other expressions, so the memo does not apply to it.
+        return (type(self), (self._ir, self._order, None))
 
     def __iter__(self) -> Iterator[str]:
         return iter(self._order)

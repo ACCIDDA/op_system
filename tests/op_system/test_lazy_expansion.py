@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import copy
 import pickle  # ruff: ignore[suspicious-pickle-import]
 from typing import Any
 
 import numpy as np
+import pytest
 
 from op_system import compile_rhs, normalize_rhs
-from op_system._normalize_ir import _LazyCells
+from op_system._ir import unparse_ir
+from op_system._normalize_ir import _LazyAliasStrings, _LazyCells
 
 
 def _routing_spec(n_imm: int) -> dict[str, Any]:
@@ -105,3 +108,49 @@ def test_every_cell_has_its_aliases_inlined() -> None:
     first = list(normalize_rhs(spec).equations)
     assert not [text for text in first if "f__" in text]
     assert list(normalize_rhs(spec).equations) == first
+
+
+def test_alias_text_does_not_come_from_another_expression() -> None:
+    """Aliases are rendered later, when memory of the equations can be in use again."""
+    for size in range(2, 42):
+        rhs = normalize_rhs({
+            "kind": "transitions",
+            "axes": [
+                {"name": "a", "coords": [f"c{i}" for i in range(size)]},
+                {"name": "s", "coords": ["x", "y"]},
+            ],
+            "state": ["T[a,s]", "D[a,s]", "Z"],
+            "aliases": {
+                "f0": "D[a:c1,s:x]",
+                "f1[a]": "sum_over(f0*c, a=j)",
+                "g[s,a]": "np.exp(-f0)*(Z*D[a,s])",
+            },
+            "transitions": [
+                {"from": "T[a,s]", "to": "D[a,s]", "rate": "f1[a]"},
+                {"to": "Z", "rate": "f0"},
+            ],
+        })
+        for name, text in rhs.aliases.items():
+            assert text == unparse_ir(rhs.aliases_ir[name])
+
+
+@pytest.mark.parametrize("copier", ["pickle", "deepcopy"])
+def test_copy_does_not_keep_the_cache_of_alias_texts(copier: str) -> None:
+    """The keys of the cache are addresses, which are others in a copy."""
+    aliases = normalize_rhs({
+        "kind": "expr",
+        "axes": [{"name": "a", "coords": ["x", "y", "z"]}],
+        "state": ["T[a]"],
+        "aliases": {"f[a]": "k*T[a]"},
+        "equations": {"T[a]": "-f[a]"},
+    }).aliases
+    expected = dict(aliases)
+    assert isinstance(aliases, _LazyAliasStrings)
+    assert aliases._memo  # ruff: ignore[private-member-access]
+    copied = (
+        copy.deepcopy(aliases)
+        if copier == "deepcopy"
+        else pickle.loads(pickle.dumps(aliases))  # ruff: ignore[suspicious-pickle-usage]
+    )
+    assert not copied._memo  # ruff: ignore[private-member-access]
+    assert dict(copied) == expected
