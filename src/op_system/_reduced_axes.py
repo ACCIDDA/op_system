@@ -82,7 +82,8 @@ def bind_reduced_axes(
             taken.update(name for binding in node.bindings for name in binding)
         if isinstance(node, Subscript):
             taken.update(name for i in node.indices for name in (i.axis, i.coord or ""))
-    scope = _Scope({}, {}, frozenset(avoid), frozenset(taken))
+    labels = {axis: frozenset(map(str, values)) for axis, values in coords.items()}
+    scope = _Scope({}, {}, frozenset(avoid), frozenset(taken), labels)
     needed = set(_cell_axes_needed(expr, scope)) & set(cell_axes)
     context = _Context(frozenset(result_axes) | needed, layouts or {})
     return _bind(expr, scope, context)
@@ -110,13 +111,16 @@ class _Scope:
     """Names of axes and coordinates."""
     taken: frozenset[str]
     """All names that the expression uses, and the new names in scope."""
+    labels: Mapping[str, frozenset[str]]
+    """Coordinates of each axis."""
 
     def enter(self, node: Reduce) -> _Scope:
         """Return the scope inside ``node``.
 
         A variable gets a new name if its own could be read as something else: as an
         axis, a coordinate, or the variable of another sum around it. The common
-        ``age=age`` stays if the sum has no other one around it or inside it.
+        ``age=age`` stays if the sum has no other one around it or inside it, and no
+        coordinate is called ``age``: an alias in the sum may read that coordinate.
         """
         nested = bool(self.names) or any(
             isinstance(inner, Reduce) for inner in walk(node.body)
@@ -124,7 +128,11 @@ class _Scope:
         taken = set(self.taken)
         names = dict(self.names)
         for axis, var in node.bindings:
-            unclear = nested if var == axis else var in self.avoid or var in self.names
+            unclear = (
+                nested or any(var in names for names in self.labels.values())
+                if var == axis
+                else var in self.avoid or var in self.names
+            )
             new = var
             if unclear:
                 number = count(1)
@@ -133,7 +141,12 @@ class _Scope:
                 taken.add(new)
             names[var] = (axis, new)
         own = {axis: names[var][1] for axis, var in node.bindings}
-        return _Scope({**self.variables, **own}, names, self.avoid, frozenset(taken))
+        return replace(
+            self,
+            variables={**self.variables, **own},
+            names=names,
+            taken=frozenset(taken),
+        )
 
 
 def _cell_axes_needed(expr: Expr, scope: _Scope) -> Iterator[str]:
@@ -182,7 +195,10 @@ def _bind(expr: Expr, scope: _Scope, context: _Context) -> Expr:
 
 def _bind_index(idx: AxisIndex, scope: _Scope, free: frozenset[str]) -> AxisIndex:
     if idx.coord is not None:
-        _, name = scope.names.get(idx.coord, ("", idx.coord))
+        axis, name = scope.names.get(idx.coord, ("", idx.coord))
+        if axis != idx.axis and idx.coord in scope.labels.get(idx.axis, ()):
+            # ``U[a:s]`` in ``sum_over(..., s=s)``: the coordinate ``s`` of ``a``.
+            return idx
         return idx if name == idx.coord else replace(idx, coord=name)
     if idx.axis in scope.names:
         # A variable used as a label, as in ``sum_over(I[a], age=a)``.
@@ -191,6 +207,83 @@ def _bind_index(idx: AxisIndex, scope: _Scope, free: frozenset[str]) -> AxisInde
     if idx.axis in free or idx.axis not in scope.variables:
         return idx
     return AxisIndex(axis=idx.axis, coord=scope.variables[idx.axis])
+
+
+def bind_flow_axes(
+    body: Expr,
+    axes: Sequence[str],
+    *,
+    axis_coords: Mapping[str, Sequence[str]],
+) -> tuple[tuple[tuple[str, str], ...], Expr]:
+    """Bind the axes that the written-out inflow of a transition sums over.
+
+    The axis itself is the variable, as in ``age=age``, unless a coordinate of some
+    axis has this name. ``U[a:a]`` would then be the summed cell instead of the
+    coordinate ``a``, also if it comes from an alias that is inlined later.
+
+    Args:
+        body: Flow for one cell, with a bare index for each summed axis.
+        axes: Axes to sum over.
+        axis_coords: Coordinates of every axis.
+
+    Returns:
+        The axis and variable of each binding, and the body that belongs to them.
+
+    Examples:
+        >>> from op_system._ir import parse_expr_to_ir, unparse_ir
+        >>> flow = parse_expr_to_ir("U[a:a] * W[a]", lower_helpers=True)
+        >>> bindings, body = bind_flow_axes(
+        ...     flow, ["a"], axis_coords={"a": ["p", "a"]}
+        ... )
+        >>> bindings, unparse_ir(body)
+        ((('a', 'a_flow'),), 'U[a:a] * W[a:a_flow]')
+    """
+    labels = {str(c) for values in axis_coords.values() for c in values}
+    clashes = [axis for axis in axes if axis in labels]
+    if not clashes:
+        return tuple((axis, axis) for axis in axes), body
+    taken = {*labels, *axis_coords}
+    for node in walk(body):
+        if isinstance(node, (Sym, Subscript)):
+            taken.add(node.name)
+        if isinstance(node, Reduce):
+            taken.update(var for _, var in node.bindings)
+    variables = {}
+    for axis in clashes:
+        name = f"{axis}_flow"
+        number = count(1)
+        while name in taken:
+            name = f"{axis}_flow{next(number)}"
+        taken.add(name)
+        variables[axis] = name
+    bindings = tuple((axis, variables.get(axis, axis)) for axis in axes)
+    return bindings, _bind_bare(body, variables)
+
+
+def _bind_bare(expr: Expr, variables: Mapping[str, str]) -> Expr:
+    """Write bare indices with the variable of their axis.
+
+    Returns:
+        ``expr`` without bare indices on the axes of ``variables``, except in a sum
+        that uses the name of the axis as its own variable.
+    """
+    if isinstance(expr, Subscript):
+        indices = tuple(
+            AxisIndex(idx.axis, variables[idx.axis])
+            if idx.coord is None and idx.axis in variables
+            else idx
+            for idx in expr.indices
+        )
+        return replace(expr, indices=indices)
+    if isinstance(expr, Apply):
+        return replace(expr, args=tuple(_bind_bare(a, variables) for a in expr.args))
+    if isinstance(expr, HistoryOp):
+        return replace(expr, body=_bind_bare(expr.body, variables))
+    if isinstance(expr, Reduce):
+        own = {var for _, var in expr.bindings}
+        outer = {axis: var for axis, var in variables.items() if axis not in own}
+        return replace(expr, body=_bind_bare(expr.body, outer))
+    return expr
 
 
 def transition_axes(

@@ -120,6 +120,7 @@ from op_system._reactions import (
     routing_offdiag_axis,
 )
 from op_system._reduced_axes import (
+    bind_flow_axes,
     bind_reduced_axes,
     template_layouts,
     transition_axes,
@@ -977,11 +978,10 @@ def _synthesize_template_uniform(  # ruff: ignore[too-many-arguments]
         inner_to = Apply(op="*", args=(inner_to, _mask_sub(tok)))
     synth_to: Expr
     if reduce_bindings_axes:
-        synth_to = Reduce(
-            kind="sum_over",
-            bindings=tuple((ax, ax) for ax in reduce_bindings_axes),
-            body=inner_to,
+        flow_bindings, flow_body = bind_flow_axes(
+            inner_to, reduce_bindings_axes, axis_coords=ax_lookup_dict
         )
+        synth_to = Reduce(kind="sum_over", bindings=flow_bindings, body=flow_body)
     else:
         synth_to = inner_to
     for tok in pinned_tokens_to:
@@ -1362,11 +1362,14 @@ def _synthesize_routing(  # ruff: ignore[too-many-arguments, complex-structure]
     )
     for token in pinned_from:
         inflow_body = Apply(op="*", args=(inflow_body, _mask(token)))
+    pinned_bindings, inflow_body = bind_flow_axes(
+        inflow_body, [t.axis for t in pinned_from], axis_coords=ax_lookup_dict
+    )
     if parts.source_alias is None:
         inflow: Expr = (
             Reduce(
                 kind="apply_along",
-                bindings=tuple((t.axis, t.axis) for t in pinned_from),
+                bindings=pinned_bindings,
                 body=inflow_body,
                 kernel="sum",
             )
@@ -1377,10 +1380,7 @@ def _synthesize_routing(  # ruff: ignore[too-many-arguments, complex-structure]
     else:
         inflow = Reduce(
             kind="apply_along",
-            bindings=(
-                (axis, parts.source_alias),
-                *((t.axis, t.axis) for t in pinned_from),
-            ),
+            bindings=((axis, parts.source_alias), *pinned_bindings),
             body=inflow_body,
             kernel="sum",
         )

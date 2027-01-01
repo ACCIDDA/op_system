@@ -232,10 +232,8 @@ def test_a_name_that_cannot_be_resolved_is_not_ignored() -> None:
 
 @pytest.mark.parametrize("coords", [["s", "q"], ["x", "y", "s"]])
 @pytest.mark.parametrize("alias", [False, True])
-def test_coordinate_with_the_name_of_an_axis_is_unsupported(
-    coords: list[str], *, alias: bool
-) -> None:
-    """A flow can write other cells than it reads, also cells that exist (#426)."""
+def test_coordinate_with_the_name_of_an_axis(coords: list[str], *, alias: bool) -> None:
+    """The flow reads the coordinate ``s`` of ``a``, not the summed cell (#426)."""
     spec: dict[str, Any] = {
         "kind": "transitions",
         "axes": [
@@ -249,11 +247,11 @@ def test_coordinate_with_the_name_of_an_axis_is_unsupported(
         ],
     }
     report = dependency_structure(compile_spec(spec))
-    assert report.status == "unsupported"
-    assert report.reasons == ("coordinate_named_like_axis",)
-    spec["aliases"] = {"f": f"U[a:{coords[1]}]"}
-    spec["transitions"][0]["rate"] = "f"
-    assert dependency_structure(compile_spec(spec)).status == "reported"
+    assert report.status == "reported"
+    assert report.state is not None
+    names = report.state.output_names
+    reads = {names[i] for i in report.state.rows[names.index("Z")]}
+    assert reads == {"T__s_x", "T__s_y", "U__a_s"}
 
 
 def test_alias_reads_select_the_cells_of_the_reference() -> None:

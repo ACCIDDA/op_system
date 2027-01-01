@@ -685,7 +685,7 @@ def _render_coord(coord: object) -> str:  # ruff: ignore[too-many-return-stateme
 def _unparse_axis_index(idx: AxisIndex) -> str:
     if idx.coord is not None:
         rendered = _render_coord(idx.coord)
-        if idx.axis and idx.axis != idx.coord:
+        if idx.axis:
             return f"{idx.axis}:{rendered}"
         return rendered
     return idx.axis

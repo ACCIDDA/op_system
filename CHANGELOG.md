@@ -34,8 +34,15 @@ loosely follows
   such as `f[age]`, array parameters inside a sum, such as `k` in
   `sum_over(k[age:a]*I[age:a], age=a)`, and the states behind `sum_state()` and
   `sum_prefix()`. The status is `unsupported` if a name cannot be
-  resolved, or if a model reads a coordinate that has the name of an axis (#426). The
-  report is also much faster for large models with aliases (#423).
+  resolved. The report is also much faster for large models with aliases (#423).
+- Fix transitions in a model with a coordinate that has the name of an axis, such as
+  `U[a:a]` for the coordinate `a` of the axis `a`. A flow could read the summed cell
+  instead of this coordinate, so **results of such models change**. The normalized text
+  also wrote `U[a]` for `U[a:a]`, and the history signals `U[a:a]` and `U[a]` were taken
+  for one signal (#426).
+- Fix the propensity of a reaction that refers to one cell of an alias with a sum
+  `a=a`, such as `h[a:p]` for `h[a]: sum_over(U[a], a=a)`. It read the cell `p` in every
+  term of the sum. The derivatives were right.
 - `param_names` of a model with transitions no longer has the cells of an array parameter
   that a rate sums, such as `k__age_old` next to `k`. The structural identity of these
   models changes.
