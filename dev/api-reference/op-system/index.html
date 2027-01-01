@@ -20331,13 +20331,7 @@ target quadrature has been applied.</p>
 <span class="normal">2569</span>
 <span class="normal">2570</span>
 <span class="normal">2571</span>
-<span class="normal">2572</span>
-<span class="normal">2573</span>
-<span class="normal">2574</span>
-<span class="normal">2575</span>
-<span class="normal">2576</span>
-<span class="normal">2577</span>
-<span class="normal">2578</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_transitions_rhs</span><span class="p">(</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]</span>
+<span class="normal">2572</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize_transitions_rhs</span><span class="p">(</span>  <span class="c1"># ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]</span>
     <span class="n">spec</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TransitionsRhs</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Normalize a transition-based RHS specification (diagram/hazard semantics).</span>
@@ -20613,13 +20607,7 @@ target quadrature has been applied.</p>
     <span class="n">time_varying_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">time_varying_full</span><span class="p">)</span>
     <span class="n">axis_name_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">axis_lookup_dict</span><span class="p">)</span>
     <span class="n">template_base_set</span> <span class="o">=</span> <span class="p">{</span><span class="n">parse_selector</span><span class="p">(</span><span class="n">k</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">template_map_all</span><span class="p">}</span>
-    <span class="c1"># Share an identity-keyed unparse memo between the equation and</span>
-    <span class="c1"># alias rendering passes so subexpressions that recur across alias</span>
-    <span class="c1"># bodies and equations are rendered only once (issue #145).</span>
-    <span class="n">unparse_memo_final</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">eqs_tuple</span> <span class="o">=</span> <span class="n">_derive_equation_strings</span><span class="p">(</span>
-        <span class="n">equations_ir_pre_inline</span><span class="p">,</span> <span class="n">_unparse_memo</span><span class="o">=</span><span class="n">unparse_memo_final</span>
-    <span class="p">)</span>
+    <span class="n">eqs_tuple</span> <span class="o">=</span> <span class="n">_derive_equation_strings</span><span class="p">(</span><span class="n">equations_ir_pre_inline</span><span class="p">)</span>
     <span class="c1"># Inline aliases directly into the per-cell IR we already built in</span>
     <span class="c1"># ``_build_transition_equations_ir`` rather than re-parsing the</span>
     <span class="c1"># round-tripped equation strings. Avoids 73k x ``parse_expr_to_ir``</span>
@@ -20734,9 +20722,9 @@ target quadrature has been applied.</p>
         <span class="n">reaction_gaps_ir</span><span class="o">=</span><span class="n">reaction_gaps_ir</span><span class="p">,</span>
         <span class="n">state_names</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">state_expanded</span><span class="p">),</span>
         <span class="n">equations</span><span class="o">=</span><span class="n">eqs_tuple</span><span class="p">,</span>
-        <span class="n">aliases</span><span class="o">=</span><span class="n">_derive_alias_strings</span><span class="p">(</span>
-            <span class="n">aliases_ir_map</span><span class="p">,</span> <span class="n">aliases_ir_map</span><span class="p">,</span> <span class="n">_unparse_memo</span><span class="o">=</span><span class="n">unparse_memo_final</span>
-        <span class="p">),</span>
+        <span class="c1"># Rendered when read, so not with the memo of the equations: it is keyed by the</span>
+        <span class="c1"># ``id`` of expressions that no longer exist then.</span>
+        <span class="n">aliases</span><span class="o">=</span><span class="n">_derive_alias_strings</span><span class="p">(</span><span class="n">aliases_ir_map</span><span class="p">,</span> <span class="n">aliases_ir_map</span><span class="p">),</span>
         <span class="n">param_names</span><span class="o">=</span><span class="n">param_names</span><span class="p">,</span>
         <span class="n">all_symbols</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">(</span><span class="n">all_syms</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">aliases_ir_map</span><span class="o">.</span><span class="n">keys</span><span class="p">())),</span>
         <span class="n">meta</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"transitions"</span><span class="p">:</span> <span class="n">transitions_expanded</span><span class="p">},</span>
