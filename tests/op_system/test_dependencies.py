@@ -103,6 +103,85 @@ def test_aliases_shaped_parameters_and_observable_groups_keep_layouts() -> None:
     assert aliases.model != report.model
 
 
+_ALIASES: dict[str, dict[str, str]] = {
+    "cell": {"f[s]": "k*U[s]"},
+    "sum": {"f[s]": "sum_over(W[s,a:i]*b[a:i], a=i)"},
+    "chain": {"g[a]": "sum_over(W[s:i,a], s=i)", "f[s]": "sum_over(g[a:j], a=j)+t"},
+    "pinned": {"h[s,a]": "W[s,a]*b[a]", "f[s]": "h[s,a:q]*z", "z": "k*C"},
+}
+
+
+@pytest.mark.parametrize("alias", list(_ALIASES))
+@pytest.mark.parametrize("rate", ["f[s]", "c*f[s:x]", "sum_over(f[s:v]*m[s,s:v], s=v)"])
+@pytest.mark.parametrize("kind", ["expr", "transitions"])
+def test_reads_through_aliases_and_sums_are_complete(
+    alias: str, rate: str, kind: str
+) -> None:
+    """Every input that changes an output is listed for it."""
+    spec: dict[str, Any] = {
+        "kind": kind,
+        "axes": [
+            {"name": "s", "coords": ["x", "y"]},
+            {"name": "a", "coords": ["p", "q", "r"]},
+        ],
+        "state": ["T[s]", "U[s]", "W[s,a]", "C"],
+        "aliases": _ALIASES[alias],
+    }
+    if kind == "expr":
+        spec["equations"] = {
+            "T[s]": f"-({rate})*T[s]",
+            "U[s]": "0",
+            "W[s,a]": "0",
+            "C": "sum_over(f[s:v]*w[s:v], s=v)",
+        }
+    else:
+        spec["transitions"] = [{"from": "T[s]", "to": "C", "rate": rate}]
+    compiled = compile_spec(spec)
+    report = dependency_structure(compiled)
+    assert report.state is not None
+    assert report.parameters is not None
+    sizes = {"s": 2, "a": 3}
+    rng = np.random.default_rng(3)
+    params = {
+        name: rng.uniform(1, 2, tuple(sizes[axis] for axis in axes))
+        for name, axes in report.parameter_axes
+    }
+    state = rng.uniform(1, 2, len(compiled.state_names))
+    base = np.asarray(compiled.eval_fn(0.5, state, **params))
+
+    def changed(time: float, y: np.ndarray, values: dict[str, Any]) -> set[int]:
+        result = np.asarray(compiled.eval_fn(time, y, **values))
+        return set(np.flatnonzero(np.abs(result - base) > 1e-12).tolist())
+
+    for column in range(len(state)):
+        moved = state.copy()
+        moved[column] += 0.5
+        rows = {i for i, row in enumerate(report.state.rows) if column in row}
+        assert changed(0.5, moved, params) <= rows
+    for column, name in enumerate(report.parameters.input_names):
+        rows = {i for i, row in enumerate(report.parameters.rows) if column in row}
+        assert changed(0.5, state, {**params, name: params[name] + 0.5}) <= rows
+    timed = {i for i, flag in enumerate(report.state.time_dependent) if flag}
+    assert changed(1.5, state, params) <= timed
+
+
+def test_alias_reads_select_the_cells_of_the_reference() -> None:
+    """A reference to one cell of an alias adds only what this cell reads."""
+    report = dependency_structure(
+        compile_spec({
+            "kind": "transitions",
+            "axes": [{"name": "s", "coords": ["x", "y"]}],
+            "state": ["T", "U[s]", "C"],
+            "aliases": {"f[s]": "k*U[s]"},
+            "transitions": [{"from": "T", "to": "C", "rate": "f[s:y]"}],
+        })
+    )
+    assert report.state is not None
+    assert report.state.rows == ((0, 2), (), (), (0, 2))
+    assert report.parameters is not None
+    assert report.parameters.rows == ((0,), (), (), (0,))
+
+
 def test_zero_coefficients_and_cancellation_do_not_remove_structural_edges() -> None:
     """Potential reads remain even when their numerical derivatives vanish."""
     compiled = compile_spec(_spec("rate*x[loc]+x[loc:a]-x[loc:a]"))

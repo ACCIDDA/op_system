@@ -29,6 +29,11 @@ loosely follows
   stays in its place: `I[age, imm:X0]` instead of `I__imm_X0[age]`. Names of
   cells have the axis order of the declaration, also if the `axes` block has another.
   Also keep the parentheses in `a - (b + c)` and `a / (b * c)` (#417, #418).
+- `dependency_structure` now lists everything that a model reads through an alias in the
+  rate of a transition, such as `f[age]`, and array parameters read inside a sum, such
+  as `k` in `sum_over(k[age:a]*I[age:a], age=a)`. These states and parameters were
+  missing, so a sparsity pattern made from the report could be wrong (#423). The report
+  is also much faster for large models with aliases.
 - Write out the expanded form of an alias cell only when it is read. Normalizing large
   matrix products needs much less time and memory.
 - Add typed specifications in `op_system.models`. `compile_spec`, `normalize_rhs` and

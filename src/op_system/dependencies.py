@@ -12,14 +12,15 @@ from op_system._infer_reactants import (
     state_dependencies,
 )
 from op_system._ir import Subscript, Sym, walk
-from op_system._ir_templates import inline_aliases
+from op_system._ir_templates import _detect_alias_cycle, _InlineMemo, inline_aliases
 from op_system._observables import _axis_coordinates
 from op_system.identity import StructuralModelIdentity
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     from op_system._ir import Expr
+    from op_system._normalize_ir import StateTemplate
     from op_system.compile import CompiledRhs
     from op_system.specs import NormalizedRhs
 
@@ -148,11 +149,26 @@ class DependencyStructure:
         )
 
 
+# State columns, parameter columns and whether time is read.
+_Reads = tuple[frozenset[int], frozenset[int], bool]
+
+
+def _cells(template: StateTemplate, reference: StateReference) -> tuple[str, ...]:
+    """Return the names of the cells that a reference selects."""
+    return tuple(
+        name
+        for name, coordinates in zip(
+            template.expanded_names, template.coord_assignments, strict=True
+        )
+        if all(coordinates[axis] == coord for axis, coord in reference.pinned)
+    )
+
+
 @dataclass
 class _Collector:
     rhs: NormalizedRhs
     states: tuple[str, ...]
-    parameters: tuple[str, ...]
+    parameter_axes: Mapping[str, tuple[str, ...]]
     max_edges: int
     max_nodes: int
     edges: int = 0
@@ -160,6 +176,7 @@ class _Collector:
 
     def __post_init__(self) -> None:
         self.state_index = {name: i for i, name in enumerate(self.states)}
+        self.parameters = tuple(self.parameter_axes)
         self.parameter_index = {name: i for i, name in enumerate(self.parameters)}
         self.templates = {
             template.base: template for template in self.rhs.state_templates
@@ -172,6 +189,25 @@ class _Collector:
             name: list(coords) for name, coords in _axis_coordinates(self.rhs).items()
         }
         self.selections: dict[StateReference, tuple[int, ...]] = {}
+        # The equation of a flow keeps a reference such as ``f[age]``, while
+        # ``aliases_ir`` has the names of the cells.
+        self.aliases = {
+            template.base: template
+            for template in self.rhs.alias_templates
+            if template.axes
+        }
+        self.alias_axes = {name: item.axes for name, item in self.aliases.items()}
+        self.alias_reads: dict[str, _Reads | None] = {}
+        # Checked once here, and not again for every equation.
+        self.inline_memo = _InlineMemo()
+        cycle = _detect_alias_cycle(self.rhs.aliases_ir, memo=self.inline_memo)
+        if cycle is not None:
+            msg = f"alias cycle detected: {' -> '.join(cycle)}"
+            raise ValueError(msg)
+        # Cells of one template can share their equation. The expression is kept
+        # with its reads, so that its ``id`` stays unique.
+        self.expression_reads: dict[int, tuple[Expr, _Reads]] = {}
+        self.parameter_cells: dict[str, tuple[str, ...]] = {}
 
     def _columns(self, reference: StateReference) -> tuple[int, ...]:
         if reference not in self.selections:
@@ -181,21 +217,59 @@ class _Collector:
             else:
                 template = self.templates[reference.base]
                 columns = tuple(
-                    self.state_index[name]
-                    for name, coordinates in zip(
-                        template.expanded_names, template.coord_assignments, strict=True
-                    )
-                    if all(
-                        coordinates[axis] == coord for axis, coord in reference.pinned
-                    )
+                    self.state_index[name] for name in _cells(template, reference)
                 )
             self.selections[reference] = columns
         return self.selections[reference]
 
-    def collect(
-        self, expression: Expr
-    ) -> tuple[tuple[int, ...], tuple[int, ...], bool]:
-        expression = inline_aliases(expression, self.rhs.aliases_ir)
+    def _parameters_of(self, name: str) -> tuple[str, ...]:
+        """Return the parameters that a name reads.
+
+        An expanded sum reads a cell of a parameter by name, such as
+        ``k__age_old``. All parameters that can have this cell are returned.
+        """
+        if name in self.parameter_index:
+            return (name,)
+        if "__" not in name or name in self.state_axes or name in self.rhs.aliases_ir:
+            return ()
+        if name not in self.parameter_cells:
+            self.parameter_cells[name] = tuple(
+                base
+                for base, axes in self.parameter_axes.items()
+                if any(name.startswith(f"{base}__{axis}_") for axis in axes)
+            )
+        return self.parameter_cells[name]
+
+    def _alias(self, name: str) -> _Reads:
+        """Return what one cell of an alias reads, collected once.
+
+        Raises:
+            ValueError: If the cell reads itself.
+        """
+        if name not in self.alias_reads:
+            self.alias_reads[name] = None
+            self.alias_reads[name] = self._reads(self.rhs.aliases_ir[name])
+        reads = self.alias_reads[name]
+        if reads is None:
+            msg = f"alias cycle detected: {name}"
+            raise ValueError(msg)
+        return reads
+
+    def _reads(self, expression: Expr) -> _Reads:
+        """Collect the reads of an expression, also those through an alias.
+
+        Returns:
+            State columns, parameter columns and whether time is read.
+
+        Raises:
+            ValueError: If the expression has too many nodes.
+        """
+        expression = inline_aliases(
+            expression,
+            self.rhs.aliases_ir,
+            memo=self.inline_memo,
+            skip_cycle_check=True,
+        )
         parameter_columns: set[int] = set()
         time = False
         varying = dict(self.rhs.time_varying_params)
@@ -205,9 +279,9 @@ class _Collector:
                 msg = "Dependency IR-node limit exceeded"
                 raise ValueError(msg)
             if isinstance(node, Sym | Subscript):
-                if node.name in self.parameter_index:
-                    parameter_columns.add(self.parameter_index[node.name])
-                time = time or node.name == "t" or node.name in varying
+                names = self._parameters_of(node.name)
+                parameter_columns.update(self.parameter_index[n] for n in names)
+                time = time or node.name == "t" or not varying.keys().isdisjoint(names)
         state_columns = {
             column
             for reference in state_dependencies(
@@ -215,6 +289,24 @@ class _Collector:
             )
             for column in self._columns(reference)
         }
+        for reference in state_dependencies(
+            expression, state_axes=self.alias_axes, axis_lookup=self.coordinates
+        ):
+            for name in _cells(self.aliases[reference.base], reference):
+                states, parameters, reads_time = self._alias(name)
+                state_columns |= states
+                parameter_columns |= parameters
+                time = time or reads_time
+        return frozenset(state_columns), frozenset(parameter_columns), time
+
+    def collect(
+        self, expression: Expr
+    ) -> tuple[tuple[int, ...], tuple[int, ...], bool]:
+        if id(expression) not in self.expression_reads:
+            self.expression_reads[id(expression)] = expression, self._reads(expression)
+        _, (state_columns, parameter_columns, time) = self.expression_reads[
+            id(expression)
+        ]
         self.edges += len(state_columns) + len(parameter_columns)
         if self.edges > self.max_edges:
             msg = "Dependency edge limit exceeded"
@@ -332,7 +424,7 @@ def dependency_structure(
             blocks,
             limits,
         )
-    collector = _Collector(rhs, compiled.state_names, tuple(axes), max_edges, max_nodes)
+    collector = _Collector(rhs, compiled.state_names, axes, max_edges, max_nodes)
     if len(rhs.equations_ir) != len(compiled.state_names):
         msg = "Dependency export requires complete expanded equation IR"
         raise ValueError(msg)
