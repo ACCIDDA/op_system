@@ -9,6 +9,11 @@ loosely follows
 
 ## [Unreleased]
 
+- Fix the derivative of a model in which two equations over the same axes contain the same
+  expression and one of them reads it inside a sum, such as `b[a]*S[a]` in
+  `sum_over(b[a]*S[a]*K[a, a:v]*I[a:v], a=v)`. The shared array was broadcast along the
+  summed axis, without an error if the axes have the same length. **Results of such models
+  change** (#436).
 - Fix sums whose body reads the current cell of the summed axis in one reference and
   the summed cell in another, such as `sum_over(k[age]*I[age:a], age=a)`. The current
   cell was summed as well, as if it were `k[age:a]`. A body that does not vary along
