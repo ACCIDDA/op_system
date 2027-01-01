@@ -11,6 +11,7 @@ from op_system import normalize_rhs
 from op_system._axis_models import AxisDomain, CategoricalAxis, ContinuousAxis
 from op_system._chain_models import Chain, ChainEntry, ChainExit
 from op_system._errors import InvalidRhsSpecError
+from op_system._kernel_models import Kernel
 from op_system._model_tools import error_text, fail, mapping_of
 from op_system._spec_keys import _ENTRY_KEYS, _NESTED_KEYS
 from op_system._transition_models import Reactant, Transition
@@ -107,6 +108,7 @@ def test_an_entry_must_be_a_mapping(entry: object) -> None:
             _ENTRY_KEYS["transitions"] - {"apply_to", "catalysts", "coord_shift"},
         ),
         (Reactant, {"state", "order"}),
+        (Kernel, _ENTRY_KEYS["kernels"]),
     ],
 )
 def test_models_and_known_keys_agree(model: type[BaseModel], keys: set[str]) -> None:
