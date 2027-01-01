@@ -15,8 +15,9 @@ loosely follows
   with a matrix diagonal `K[a:v, a:v]`, the derivative was wrong without an error.
   **Results of such models change**, and the written equations and structural identity of
   models with such aliases (#439).
-- Refuse a sum of a history signal and a matrix diagonal in an alias if the signal would be
-  recorded for the wrong cells (#437).
+- Refuse an alias with a matrix diagonal such as `K[a:v, a:v]` if a history signal in it
+  would be recorded for the wrong cells, because it reads a fixed cell of the alias's own
+  axis. The result was wrong without an error (#437).
 - Compile more aliases and equations that read fixed cells next to the current one.
 - Evaluate sums of a one-axis parameter and a matrix diagonal, such as
   `sum_over(b[a:v] * K[a:v, a:v], a=v)`, which failed with a `NameError`. Written-out sums name
