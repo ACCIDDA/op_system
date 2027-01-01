@@ -130,8 +130,12 @@ def _kernels_and_diagnostics() -> None:
     failed = ops.validate_spec({
         "kind": "transitions",
         "axes": [{"name": "imm", "type": "ordinal", "coords": ["x0", "x1"]}],
-        "state": ["X[imm]"],
-        "transitions": [{"from": "X[imm=x1]", "to": "X[imm=x0]", "rate": "k * X[imm]"}],
+        "state": ["X[imm]", "C", "D"],
+        "transitions": [
+            {"from": "X[imm=x1]", "to": "X[imm=x0]", "rate": "k * X[imm]"},
+            # A flow between scalars cannot depend on an axis.
+            {"from": "C", "to": "D", "rate": "h[imm]"},
+        ],
     })
     assert not failed.ok  # ruff: ignore[assert] - known-answer example
     assert failed.shape_groups["X"]  # ruff: ignore[assert] - known-answer example

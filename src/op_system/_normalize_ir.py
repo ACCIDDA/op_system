@@ -481,7 +481,9 @@ def _build_alias_templates(
                     seen.add(expanded_name)
                     templates.append(
                         StateTemplate(
-                            base=base,
+                            # Aliases for single coordinates, such as ``f[age=y]`` and
+                            # ``f[age=o]``, are separate buffers.
+                            base=expanded_name,
                             axes=(),
                             shape=(),
                             expanded_names=(expanded_name,),

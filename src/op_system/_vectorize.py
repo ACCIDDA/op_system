@@ -9,7 +9,7 @@ massively because the emitted graph is O(#templates) instead of O(#cells).
 
 Falls back to the scalar compile path if the spec doesn't fit the supported
 subset (mixed scalar/templated states, IR lowering limitations, expressions
-whose first cell isn't structurally identical to the last cell, etc.).
+of an alias that differ between its cells, etc.).
 
 Supported subset (v1):
 - All states are pure-template wildcard entries (e.g. ``S[age, vax]``).
@@ -26,9 +26,11 @@ import ast
 import math
 import os
 import sys
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from itertools import combinations as _comb
+from itertools import product
+from operator import mul
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 import numpy as np
@@ -37,8 +39,12 @@ from array_api_compat import numpy as _numpy_namespace
 from op_system._array import _asarray, array_namespace
 from op_system._ir import (
     Apply,
+    AxisIndex,
+    AxisKind,
     HistoryOp,
     Literal,
+    Reduce,
+    Subscript,
     Sym,
     extract_common_subexpressions,
     unparse_ir,
@@ -46,7 +52,6 @@ from op_system._ir import (
 )
 from op_system._ir_lower import (
     UnsupportedIRLoweringError,
-    lift_cell_ir_to_template,
     lower_to_vector_ast,
 )
 from op_system._state_helpers import _bind_quadrature_weights, _bind_sum_state
@@ -342,8 +347,173 @@ def _compile_cse_eq_groups(
     return eq_groups
 
 
+class _CellLifter:
+    """Rewrites the expression of one cell so that it can stand for many cells.
+
+    Normalization writes ``S[age]`` and ``k[age]`` as ``S__age_y`` and ``k[0]`` in
+    the cell for the first age. Such a reference names a fixed coordinate. It can be
+    read as "the coordinate of the cell being computed" only if the two agree, so the
+    result depends on the cell.
+    """
+
+    def __init__(
+        self,
+        name_to_template: Mapping[str, _BufferTemplate],
+        *,
+        parameter_axes: Mapping[str, tuple[str, ...]],
+        axis_coords: Mapping[str, tuple[str, ...]],
+    ) -> None:
+        self._templates = name_to_template
+        self._parameter_axes = parameter_axes
+        self._axis_coords = axis_coords
+        self._coords: dict[str, Mapping[str, str]] = {}
+        # Cells often share one expression object, so look at each object once.
+        # Keeping the expression keeps its identity from being reused.
+        self._names_cells: dict[int, tuple[Expr, bool]] = {}
+
+    def _labels(self, node: Expr) -> tuple[tuple[str, str], ...]:
+        """Find the fixed coordinates that a reference names.
+
+        Returns:
+            ``(axis, coordinate)`` by position, or an empty tuple for an expression
+            that does not name a cell.
+        """
+        if isinstance(node, Sym):
+            template = self._templates.get(node.name)
+            if template is None or not template.axes:
+                return ()
+            if node.name not in self._coords:
+                self._coords.update(
+                    zip(
+                        template.expanded_names, template.coord_assignments, strict=True
+                    )
+                )
+            own = self._coords[node.name]
+            return tuple((axis, own[axis]) for axis in template.axes)
+        if not isinstance(node, Subscript) or any(
+            index.axis or index.coord is None or not index.coord.isdigit()
+            for index in node.indices
+        ):
+            return ()
+        axes = self._parameter_axes.get(node.name, ())
+        if len(axes) != len(node.indices):
+            return ()
+        labels = []
+        for axis, index in zip(axes, node.indices, strict=True):
+            coords = self._axis_coords.get(axis, ())
+            position = int(str(index.coord))
+            if position >= len(coords):
+                return ()
+            labels.append((axis, coords[position]))
+        return tuple(labels)
+
+    def names_cells(self, expr: Expr) -> bool:
+        """Tell whether an expression names a cell of a buffer with axes.
+
+        Returns:
+            ``False`` if the expression is the same for every cell.
+        """
+        found = self._names_cells.get(id(expr))
+        if found is None:
+            found = expr, any(self._labels(node) for node in walk(expr))
+            self._names_cells[id(expr)] = found
+        return found[1]
+
+    def lift(
+        self, expr: Expr, coords: Mapping[str, str], axes: tuple[str, ...]
+    ) -> Expr:
+        """Rewrite the references in the expression of one cell.
+
+        Args:
+            expr: Expression of the cell.
+            coords: Coordinates of the cell.
+            axes: Axes along which one result stands for all cells. References that
+                agree with ``coords`` are left free along them.
+
+        Returns:
+            The expression with indexed buffers. A history operator that reads
+            another cell raises ``UnsupportedIRLoweringError``, because history
+            signals cannot record it.
+        """
+        own = {axis: coords[axis] for axis in axes if axis in coords}
+        return self._lift(expr, own, past=False)
+
+    def _lift(self, node: Expr, own: Mapping[str, str], *, past: bool) -> Expr:
+        labels = self._labels(node)
+        if labels:
+            free: set[str] = set()
+            indices: list[AxisIndex] = []
+            for axis, coord in labels:
+                # An axis can label one position only.
+                if own.get(axis) == coord and axis not in free:
+                    free.add(axis)
+                    indices.append(AxisIndex(axis=axis, kind=AxisKind.FREE))
+                elif past:
+                    msg = f"a history operator reads the fixed coordinate {coord!r}"
+                    raise UnsupportedIRLoweringError(msg)
+                else:
+                    indices.append(
+                        AxisIndex(axis=axis, coord=coord, kind=AxisKind.COORD)
+                    )
+            name = (
+                self._templates[node.name].base
+                if isinstance(node, Sym)
+                else cast("Subscript", node).name
+            )
+            return Subscript(name=name, indices=tuple(indices))
+        if isinstance(node, Sym) and node.name in self._templates:
+            return Sym(name=f"{self._templates[node.name].base}_buf")
+        if isinstance(node, Apply):
+            args = tuple(self._lift(arg, own, past=past) for arg in node.args)
+            changed = any(a is not b for a, b in zip(args, node.args, strict=True))
+            return replace(node, args=args) if changed else node
+        if isinstance(node, Reduce):
+            # Inside the reduction a bound name no longer means the cell's own axis.
+            bound = {variable for _, variable in node.bindings}
+            inner = {axis: coord for axis, coord in own.items() if axis not in bound}
+            body = self._lift(node.body, inner, past=past)
+            return node if body is node.body else replace(node, body=body)
+        if isinstance(node, HistoryOp):
+            return replace(
+                node,
+                body=self._lift(node.body, own, past=True),
+                options=tuple(
+                    (key, self._lift(value, own, past=True))
+                    for key, value in node.options
+                ),
+            )
+        return node
+
+    def lift_all(
+        self, cells: Sequence[tuple[Expr, Mapping[str, str]]], axes: tuple[str, ...]
+    ) -> Expr | None:
+        """Find one expression that is right for every cell.
+
+        Returns:
+            The expression, or ``None`` if the cells differ.
+        """
+        first, coords = cells[0]
+        if not self.names_cells(first):
+            lifted = self.lift(first, coords, axes)
+            same = all(
+                expr is first or (not self.names_cells(expr) and expr == first)
+                for expr, _ in cells
+            )
+            return lifted if same else None
+        lifted = self.lift(first, coords, axes)
+        # The last cell is the most likely to differ.
+        if all(
+            self.lift(expr, own, axes) == lifted for expr, own in reversed(cells[1:])
+        ):
+            return lifted
+        # Every cell may read the same fixed cells.
+        if all(expr is first or expr == first for expr, _ in cells):
+            return self.lift(first, {}, axes)
+        return None
+
+
 def _try_ir_fast_path(  # ruff: ignore[too-many-arguments]
-    expr_ir: Expr,
+    lifted: Expr,
     *,
     target_axes: tuple[str, ...],
     name_to_template: Mapping[str, _BufferTemplate],
@@ -354,39 +524,17 @@ def _try_ir_fast_path(  # ruff: ignore[too-many-arguments]
     axis_types: Mapping[str, str] | None = None,
     shaped_param_axes: Mapping[str, tuple[str, ...]] | None = None,
 ) -> ast.Expression | None:
-    """Attempt to lower per-cell IR straight to a vector AST.
-
-    Lifts ``expr_ir`` (per-cell scalar names) to template-form IR via
-    :func:`lift_cell_ir_to_template`, then runs the typed lowering in
-    :func:`lower_to_vector_ast`. On any v1-scope violation (raises
-    :class:`UnsupportedIRLoweringError`) returns ``None`` so the caller
-    can try the raw-IR fast path.
-
-    The fast path bypasses per-cell name expansion entirely: it produces
-    the same shaped buffer expression for every cell of a template, which
-    makes the downstream "first cell == last cell" structural check
-    trivially pass and lets the vectorizer emit a single compiled code
-    object for the whole template.
+    """Lower an expression over indexed buffers to a vector AST.
 
     Returns:
         A complete ``ast.Expression`` whose body broadcasts to
         ``target_axes``, or ``None`` if the IR falls outside the v1
-        lowering subset.
+        lowering subset of :func:`lower_to_vector_ast`.
     """
-    cell_to_template: dict[str, tuple[str, tuple[str, ...]]] = {}
-    buffer_axes: dict[str, tuple[str, ...]] = {}
-    for cell_name, tpl in name_to_template.items():
-        cell_to_template[cell_name] = (tpl.base, tpl.axes)
-        # Axis-less templates are 0-d buffers, bound like any other.
-        buffer_axes[tpl.base] = tpl.axes
+    # Axis-less templates are 0-d buffers, bound like any other.
+    buffer_axes = {tpl.base: tpl.axes for tpl in name_to_template.values()}
     if not buffer_axes:
         return None
-    try:
-        lifted = lift_cell_ir_to_template(expr_ir, cell_to_template=cell_to_template)
-    except UnsupportedIRLoweringError:
-        return None
-
-    history_signal_id_map = _build_history_signal_id_map(lifted)
     try:
         body = lower_to_vector_ast(
             lifted,
@@ -398,7 +546,7 @@ def _try_ir_fast_path(  # ruff: ignore[too-many-arguments]
             axis_coords=axis_coords,
             axis_types=axis_types,
             shaped_param_axes=shaped_param_axes,
-            history_signal_id_map=history_signal_id_map,
+            history_signal_id_map=_build_history_signal_id_map(lifted),
         )
     except UnsupportedIRLoweringError:
         return None
@@ -448,7 +596,7 @@ def _try_collapse_to_full_sum(
     if first_tpl is None or not first_tpl.axes:
         return None
     expected = set(first_tpl.expanded_names)
-    if set(syms) != expected:
+    if len(syms) != len(expected) or set(syms) != expected:
         return None
     # All cells of one buffer are referenced exactly once → np.sum(buf).
     return ast.Call(
@@ -471,8 +619,7 @@ def _lower_multicell_sym_ir_to_ast(  # ruff: ignore[complex-structure]
     """Lower a scalar IR expression that references expanded cell names.
 
     For scalar aliases composed of Add/Sub arithmetic over expanded state
-    cell names (e.g. ``I__age_y__loc_a + I__age_y__loc_b + ...``) where
-    ``lift_cell_ir_to_template`` refuses due to multiple-cell ambiguity, we
+    cell names (e.g. ``I__age_y__loc_a + I__age_y__loc_b + ...``), we
     can directly substitute each ``Sym(nm)`` with ``buf[i, j]`` using the
     integer indices from the template's coord_assignments.
 
@@ -490,35 +637,29 @@ def _lower_multicell_sym_ir_to_ast(  # ruff: ignore[complex-structure]
     if collapsed is not None:
         return collapsed
 
-    # Build a coord-to-index map: {cell_name: ast.Subscript(buf, (i, j))}
-    cell_ast: dict[str, ast.expr] = {}
-    for tpl in name_to_template.values():
-        if not tpl.axes:
-            continue
-        for nm, ca in zip(tpl.expanded_names, tpl.coord_assignments, strict=True):
-            indices: list[ast.expr] = []
-            ok = True
-            for ax in tpl.axes:
-                coord = ca.get(ax)
-                if coord is None or ax not in axis_index or coord not in axis_index[ax]:
-                    ok = False
-                    break
-                indices.append(ast.Constant(value=axis_index[ax][coord]))
-            if ok:
-                buf_name = f"{tpl.base}_buf"
-                if len(indices) == 1:
-                    sl: ast.expr = indices[0]
-                else:
-                    sl = ast.Tuple(elts=indices, ctx=ast.Load())
-                cell_ast[nm] = ast.Subscript(
-                    value=ast.Name(id=buf_name, ctx=ast.Load()),
-                    slice=sl,
-                    ctx=ast.Load(),
-                )
+    def _cell(name: str) -> ast.expr | None:
+        # Only the cells that are read: this runs once per unrolled cell.
+        tpl = name_to_template.get(name)
+        if tpl is None or not tpl.axes:
+            return None
+        coords = tpl.coord_assignments[tpl.expanded_names.index(name)]
+        indices: list[ast.expr] = []
+        for axis in tpl.axes:
+            position = axis_index.get(axis, {}).get(coords.get(axis, ""))
+            if position is None:
+                return None
+            indices.append(ast.Constant(value=position))
+        return ast.Subscript(
+            value=ast.Name(id=f"{tpl.base}_buf", ctx=ast.Load()),
+            slice=indices[0]
+            if len(indices) == 1
+            else ast.Tuple(elts=indices, ctx=ast.Load()),
+            ctx=ast.Load(),
+        )
 
     def _lower(node: Expr) -> ast.expr | None:
         if isinstance(node, Sym):
-            return cell_ast.get(node.name)
+            return _cell(node.name)
         if isinstance(node, Literal):
             return ast.Constant(value=node.value)
         if isinstance(node, Apply) and node.op in _ARITH_OPS and len(node.args) >= 2:
@@ -536,10 +677,11 @@ def _lower_multicell_sym_ir_to_ast(  # ruff: ignore[complex-structure]
     return _lower(expr_ir)
 
 
-def _rewrite_cell_to_vector(  # ruff: ignore[too-many-arguments]
+def _rewrite_cells_to_vector(  # ruff: ignore[too-many-arguments]
+    forms: Sequence[Callable[[], Sequence[Expr | None]]],
+    coords: Sequence[Mapping[str, str]],
     *,
-    expr_ir: Expr | None = None,
-    expr_ir_reduce: Expr | None = None,
+    lifter: _CellLifter,
     target_axes: tuple[str, ...],
     name_to_template: Mapping[str, _BufferTemplate],
     axis_index: Mapping[str, Mapping[str, int]],
@@ -549,65 +691,56 @@ def _rewrite_cell_to_vector(  # ruff: ignore[too-many-arguments]
     axis_types: Mapping[str, str] | None = None,
     shaped_param_axes: Mapping[str, tuple[str, ...]] | None = None,
 ) -> ast.Expression:
-    """Lower per-cell IR to a shaped buffer expression via the IR fast path.
+    """Lower the cells of a state or alias to one shaped buffer expression.
+
+    ``forms`` build the expressions of the cells, in order of preference. A later
+    form is built only if the earlier ones fail, because it can be much larger.
 
     Returns:
         An ``ast.Expression`` whose body evaluates to an array shaped per
         ``target_axes`` (or a scalar when ``target_axes`` is empty).
 
     Raises:
-        ValueError: If neither IR fast path succeeds.
+        ValueError: If the cells differ, or no form can be lowered.
     """
-    # Prefer reduce-bearing IR (preserves helper structure as Reduce nodes)
-    # so the typed lowering can emit ``np.sum`` directly. Fall back to the
-    # post-expansion raw IR fast path on any v1-scope violation.
-    if expr_ir_reduce is not None:
-        fast = _try_ir_fast_path(
-            expr_ir_reduce,
-            target_axes=target_axes,
-            name_to_template=name_to_template,
-            axis_index=axis_index,
-            reducible_axes=reducible_axes,
-            axis_weights=axis_weights,
-            axis_coords=axis_coords,
-            axis_types=axis_types,
-            shaped_param_axes=shaped_param_axes,
-        )
-        if fast is not None:
-            return fast
-    if expr_ir is not None:
-        fast = _try_ir_fast_path(
-            expr_ir,
-            target_axes=target_axes,
-            name_to_template=name_to_template,
-            axis_index=axis_index,
-            reducible_axes=reducible_axes,
-            axis_weights=axis_weights,
-            axis_coords=axis_coords,
-            axis_types=axis_types,
-            shaped_param_axes=shaped_param_axes,
-        )
-        if fast is not None:
-            return fast
-    # Final fallback for scalar aliases (target_axes == ()) whose expression
-    # spans multiple cells of the same template (e.g. an explicit sum written
-    # as ``I__age_y__loc_a + I__age_y__loc_b + ...``).  Directly substitute
-    # each expanded cell name with ``buf[i, j]``; when all cells of a buffer
-    # are present :func:`_lower_multicell_sym_ir_to_ast` collapses to
-    # ``np.sum(buf)`` directly.
-    if not target_axes:
-        ir_to_try = expr_ir_reduce if expr_ir_reduce is not None else expr_ir
-        if ir_to_try is not None:
+    for build in forms:
+        exprs = [
+            (expr, own)
+            for expr, own in zip(build(), coords, strict=True)
+            if expr is not None
+        ]
+        if len(exprs) != len(coords):
+            continue
+        # A scalar whose expression spans cells of one template (an explicit sum
+        # such as ``I__age_y + I__age_o``) may collapse to ``np.sum(buf)``.
+        if not target_axes and len(exprs) == 1 and lifter.names_cells(exprs[0][0]):
             body = _lower_multicell_sym_ir_to_ast(
-                ir_to_try,
-                name_to_template=name_to_template,
-                axis_index=axis_index,
+                exprs[0][0], name_to_template=name_to_template, axis_index=axis_index
             )
             if body is not None:
                 tree = ast.Expression(body=body)
                 ast.fix_missing_locations(tree)
                 return tree
-    msg = "no IR fast path succeeded; no fallback available"
+        try:
+            lifted = lifter.lift_all(exprs, target_axes)
+        except UnsupportedIRLoweringError:
+            continue
+        if lifted is None:
+            continue
+        fast = _try_ir_fast_path(
+            lifted,
+            target_axes=target_axes,
+            name_to_template=name_to_template,
+            axis_index=axis_index,
+            reducible_axes=reducible_axes,
+            axis_weights=axis_weights,
+            axis_coords=axis_coords,
+            axis_types=axis_types,
+            shaped_param_axes=shaped_param_axes,
+        )
+        if fast is not None:
+            return fast
+    msg = "the cells have different equations, or no form can be lowered"
     raise ValueError(msg)
 
 
@@ -620,6 +753,7 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
     *,
     state_buffers: list[_BufferTemplate],
     rhs: NormalizedRhs,
+    lifter: _CellLifter,
     name_to_template: Mapping[str, _BufferTemplate],
     axis_index: Mapping[str, Mapping[str, int]],
     reducible_axes: frozenset[str] = frozenset(),
@@ -631,8 +765,8 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
 ) -> tuple[tuple[tuple[str, _CompiledExpression], ...], list[_EqGroup]] | None:
     """Build equation groups via template-level CSE across all state templates.
 
-    Lifts the representative (first-cell) IR for each state template into
-    template form, runs :func:`extract_common_subexpressions` across all
+    Lifts the IR of each state template into template form, which must be the
+    same for all its cells, runs :func:`extract_common_subexpressions` across all
     lifted IRs to find shared sub-expressions (e.g. ``beta * S_buf *
     I_total_buf`` shared between the S and I equations of an SIR model), and
     compiles the resulting CSE bindings and rewritten equation codes.
@@ -662,13 +796,7 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
     if not common_axes:
         return None
 
-    # Build the cell→template and buffer_axes dicts needed by lower_to_vector_ast.
-    cell_to_template: dict[str, tuple[str, tuple[str, ...]]] = {}
-    buffer_axes: dict[str, tuple[str, ...]] = {}
-    for cell_name, tpl in name_to_template.items():
-        cell_to_template[cell_name] = (tpl.base, tpl.axes)
-        if tpl.axes:
-            buffer_axes[tpl.base] = tpl.axes
+    buffer_axes = {tpl.base: tpl.axes for tpl in name_to_template.values() if tpl.axes}
 
     lowering_context = _LoweringContext(
         buffer_axes=buffer_axes,
@@ -681,32 +809,34 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
         compile_expression=compile_expression,
     )
 
-    # Lift the first-cell IR for each template to template form.
+    # One expression must be right for every cell of a template.
     # Prefer equations_ir_reduce (preserves Reduce helper structure) so that
     # lowering can emit np.sum() directly for apply_along terms.
     eq_ir_reduce = rhs.equations_ir_reduce
     eq_ir = rhs.equations_ir
     lifted_irs: list[Expr] = []
     for buf in state_buffers:
-        first_idx = buf.offset
-        cell_ir: Expr | None = None
-        if eq_ir_reduce and len(eq_ir_reduce) > first_idx:
-            cell_ir = eq_ir_reduce[first_idx]
-        if cell_ir is None and eq_ir and len(eq_ir) > first_idx:
-            cell_ir = eq_ir[first_idx]
-        if cell_ir is None:
-            return None
+        cells: list[tuple[Expr, Mapping[str, str]]] = []
+        for index, coords in enumerate(buf.coord_assignments, start=buf.offset):
+            cell_ir: Expr | None = None
+            if eq_ir_reduce and len(eq_ir_reduce) > index:
+                cell_ir = eq_ir_reduce[index]
+            if cell_ir is None and eq_ir and len(eq_ir) > index:
+                cell_ir = eq_ir[index]
+            if cell_ir is None:
+                return None
+            cells.append((cell_ir, coords))
         try:
-            lifted = lift_cell_ir_to_template(
-                cell_ir, cell_to_template=cell_to_template
-            )
+            lifted = lifter.lift_all(cells, buf.axes)
         except UnsupportedIRLoweringError:
+            return None
+        if lifted is None:
             return None
         lifted_irs.append(lifted)
 
     # Reserve names that must not be used as CSE temp names.
     reserved: set[str] = {buf.base for buf in state_buffers}
-    reserved.update(cell_to_template.keys())
+    reserved.update(name_to_template)
 
     bindings, rewritten_irs = extract_common_subexpressions(
         lifted_irs, prefix="_cse", min_cost=2, reserved_names=reserved
@@ -736,11 +866,11 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
     return tuple(cse_codes_list), eq_groups
 
 
-def _vectorize_template_equations(  # ruff: ignore[complex-structure, too-many-branches, too-many-arguments, too-many-locals, too-many-statements]
+def _vectorize_template_equations(  # ruff: ignore[complex-structure, too-many-arguments, too-many-locals]
     *,
     template: _BufferTemplate,
+    lifter: _CellLifter,
     equations: Sequence[str],
-    equations_ir: Sequence[Expr | None] | None = None,
     equations_ir_reduce: Sequence[Expr | None] | None = None,
     name_to_template: Mapping[str, _BufferTemplate],
     axis_index: Mapping[str, Mapping[str, int]],
@@ -768,8 +898,8 @@ def _vectorize_template_equations(  # ruff: ignore[complex-structure, too-many-b
     2. Each single axis unrolled, all others vectorized — handles boundary
        conditions on one axis (e.g. the X compartment's ``imm`` axis).
     3. Pairs of axes unrolled (rare).
-    Within each candidate subset, the first and last cell of every unroll
-    bin must produce structurally identical AST after rewriting.
+    Within each candidate subset, one expression must be right for all cells
+    of an unroll bin.
 
     Returns:
         A tuple of ``(codes, vec_axes, vec_shape, unroll_axes,
@@ -779,16 +909,11 @@ def _vectorize_template_equations(  # ruff: ignore[complex-structure, too-many-b
     size = math.prod(template.shape) if template.shape else 1
     if size == 0 or template.offset + size > len(equations):
         return None
-    cell_irs = (
-        equations_ir[template.offset : template.offset + size]
-        if equations_ir is not None and len(equations_ir) == len(equations)
-        else ()
-    )
-    cell_irs_reduce = (
+    cell_irs: Sequence[Expr | None] = (
         equations_ir_reduce[template.offset : template.offset + size]
         if equations_ir_reduce is not None
         and len(equations_ir_reduce) == len(equations)
-        else ()
+        else [None] * size
     )
     n_axes = len(template.axes)
 
@@ -813,7 +938,7 @@ def _vectorize_template_equations(  # ruff: ignore[complex-structure, too-many-b
         unroll_shape = tuple(template.shape[i] for i in unroll_idx)
         vec_shape = tuple(template.shape[i] for i in vec_idx)
         unroll_size = math.prod(unroll_shape) if unroll_shape else 1
-        vec_size = math.prod(vec_shape) if vec_shape else 1
+        vec_strides = [strides[i] for i in vec_idx]
 
         # Iterate unroll bins in row-major over unroll_axes.
         codes: list[_CompiledExpression] = []
@@ -830,27 +955,17 @@ def _vectorize_template_equations(  # ruff: ignore[complex-structure, too-many-b
             for k_pos, ax_pos in enumerate(unroll_idx):
                 base_flat += u_coord_idx[k_pos] * strides[ax_pos]
 
-            # First and last cells of the bin = vec_axes coord indices all
-            # zero / all (size-1).
-            def _bin_flat(
-                vec_coord_idx: list[int],
-                base_flat: int = base_flat,
-                vec_idx: tuple[int, ...] = vec_idx,
-            ) -> int:
-                f = base_flat
-                for k_pos, ax_pos in enumerate(vec_idx):
-                    f += vec_coord_idx[k_pos] * strides[ax_pos]
-                return f
-
-            first_idx = _bin_flat([0] * len(vec_idx))
-            last_idx = _bin_flat([vec_shape[k] - 1 for k in range(len(vec_idx))])
-
+            # Cells of the bin, in row-major order over vec_axes.
+            bin_cells = [
+                base_flat + sum(map(mul, vec_coord, vec_strides))
+                for vec_coord in product(*map(range, vec_shape))
+            ]
+            bin_irs = [cell_irs[index] for index in bin_cells]
             try:
-                first_tree = _rewrite_cell_to_vector(
-                    expr_ir=cell_irs[first_idx] if cell_irs else None,
-                    expr_ir_reduce=(
-                        cell_irs_reduce[first_idx] if cell_irs_reduce else None
-                    ),
+                tree = _rewrite_cells_to_vector(
+                    [bin_irs.copy],
+                    [template.coord_assignments[index] for index in bin_cells],
+                    lifter=lifter,
                     target_axes=vec_axes,
                     name_to_template=name_to_template,
                     axis_index=axis_index,
@@ -863,30 +978,8 @@ def _vectorize_template_equations(  # ruff: ignore[complex-structure, too-many-b
             except (ValueError, RuntimeError):
                 ok = False
                 break
-            if vec_size > 1:
-                try:
-                    last_tree = _rewrite_cell_to_vector(
-                        expr_ir=cell_irs[last_idx] if cell_irs else None,
-                        expr_ir_reduce=(
-                            cell_irs_reduce[last_idx] if cell_irs_reduce else None
-                        ),
-                        target_axes=vec_axes,
-                        name_to_template=name_to_template,
-                        axis_index=axis_index,
-                        reducible_axes=reducible_axes,
-                        axis_weights=axis_weights,
-                        axis_coords=axis_coords,
-                        axis_types=axis_types,
-                        shaped_param_axes=shaped_param_axes,
-                    )
-                except (ValueError, RuntimeError):
-                    ok = False
-                    break
-                if ast.dump(first_tree) != ast.dump(last_tree):
-                    ok = False
-                    break
             try:
-                codes.append(compile_expression(first_tree, filename="<op_system_vec>"))
+                codes.append(compile_expression(tree, filename="<op_system_vec>"))
             except (ValueError, TypeError, SyntaxError):
                 ok = False
                 break
@@ -1028,49 +1121,27 @@ def _build_vector_plan_inner(  # ruff: ignore[complex-structure, too-many-return
 
     # Vectorize aliases (in declaration order — best-effort dependency order).
     alias_codes: list[tuple[str, _CompiledExpression, tuple[int, ...]]] = []
+    lifter = _CellLifter(
+        name_to_template, parameter_axes=shaped_param_axes, axis_coords=axis_coords
+    )
 
-    def _build_alias_tree(buf: _BufferTemplate) -> ast.Expression | None:
-        """Rewrite an alias buffer into a single AST or ``None`` on mismatch.
+    def _build_alias_tree(buf: _BufferTemplate) -> ast.Expression:
+        """Rewrite the cells of an alias into one expression.
 
         Returns:
-            The rewritten AST for the buffer, or ``None`` when the
-            first/last cell trees disagree.
+            The expression.
         """
-        if buf.axes:
-            tree = _rewrite_cell_to_vector(
-                expr_ir=rhs.aliases_ir.get(buf.expanded_names[0]),
-                expr_ir_reduce=rhs.aliases_ir_reduce.get(buf.expanded_names[0]),
-                target_axes=buf.axes,
-                name_to_template=name_to_template,
-                axis_index=axis_index,
-                reducible_axes=reducible_axes,
-                axis_weights=axis_weights,
-                axis_coords=axis_coords,
-                axis_types=axis_types,
-                shaped_param_axes=shaped_param_axes,
-            )
-            if len(buf.expanded_names) > 1:
-                last_tree = _rewrite_cell_to_vector(
-                    expr_ir=rhs.aliases_ir.get(buf.expanded_names[-1]),
-                    expr_ir_reduce=rhs.aliases_ir_reduce.get(buf.expanded_names[-1]),
-                    target_axes=buf.axes,
-                    name_to_template=name_to_template,
-                    axis_index=axis_index,
-                    reducible_axes=reducible_axes,
-                    axis_weights=axis_weights,
-                    axis_coords=axis_coords,
-                    axis_types=axis_types,
-                    shaped_param_axes=shaped_param_axes,
-                )
-                if ast.dump(tree) != ast.dump(last_tree):
-                    return None
-            return tree
-        # Scalar alias: rewrite so referenced templated state cells
-        # become buffer-index accesses.
-        return _rewrite_cell_to_vector(
-            expr_ir=rhs.aliases_ir.get(buf.expanded_names[0]),
-            expr_ir_reduce=rhs.aliases_ir_reduce.get(buf.expanded_names[0]),
-            target_axes=(),
+        names = buf.expanded_names
+        return _rewrite_cells_to_vector(
+            # The reduce-bearing IR keeps helper structure, so the typed lowering can
+            # emit ``np.sum`` directly. The expanded IR is the fallback.
+            [
+                lambda: [rhs.aliases_ir_reduce.get(name) for name in names],
+                lambda: [rhs.aliases_ir.get(name) for name in names],
+            ],
+            buf.coord_assignments,
+            lifter=lifter,
+            target_axes=buf.axes,
             name_to_template=name_to_template,
             axis_index=axis_index,
             reducible_axes=reducible_axes,
@@ -1083,11 +1154,6 @@ def _build_vector_plan_inner(  # ruff: ignore[complex-structure, too-many-return
     for buf in alias_buffers:
         try:
             tree = _build_alias_tree(buf)
-            if tree is None:
-                _bail(
-                    f"alias {buf.base!r}: first/last cell trees differ after rewriting"
-                )
-                return None
             code = compile_expression(tree, filename="<op_system_vec>")
         except (ValueError, RuntimeError, TypeError, SyntaxError) as exc:
             _bail(
@@ -1103,6 +1169,7 @@ def _build_vector_plan_inner(  # ruff: ignore[complex-structure, too-many-return
     cse_result = _try_cse_eq_plan(
         state_buffers=state_buffers,
         rhs=rhs,
+        lifter=lifter,
         name_to_template=name_to_template,
         axis_index=axis_index,
         reducible_axes=reducible_axes,
@@ -1121,8 +1188,8 @@ def _build_vector_plan_inner(  # ruff: ignore[complex-structure, too-many-return
         for buf in state_buffers:
             result = _vectorize_template_equations(
                 template=buf,
+                lifter=lifter,
                 equations=rhs.equations,
-                equations_ir=None,
                 equations_ir_reduce=rhs.equations_ir_reduce,
                 name_to_template=name_to_template,
                 axis_index=axis_index,
@@ -1136,8 +1203,8 @@ def _build_vector_plan_inner(  # ruff: ignore[complex-structure, too-many-return
             if result is None:
                 _bail(
                     f"template {buf.base!r}: per-template vectorization failed"
-                    " (no candidate unroll subset produced identical first/last"
-                    " cell trees)"
+                    " (no candidate unroll subset gave one expression per group of"
+                    " cells)"
                 )
                 return None
             codes, vec_axes, vec_shape, unroll_axes, unroll_shape, assembly_perm = (

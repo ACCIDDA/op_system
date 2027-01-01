@@ -10,7 +10,7 @@ loosely follows
 ## [Unreleased]
 
 - Fix normalized equations that kept a reference to an alias in some cells, at random.
-  Cells with a reduction and an alias were affected, and normalizing the same model
+  Cells with a reduction and an alias could be affected, and normalizing the same model
   again could give different text. A cache looked up an expression by the memory
   address of one that had been freed.
 - Reject a routing transition (`axis:alias`) that pins another axis on one side only,
@@ -19,6 +19,18 @@ loosely follows
   a pin on the target only was correct and is now rejected too; write one transition
   per source coordinate instead. Pins on an axis with a single coordinate stay
   allowed (#410).
+- Fix compiled functions that disagreed with the normalized equations when the cells of
+  one state or alias have different equations. Only the first and last cells were
+  compared, or only the first when states share a subexpression, so a different cell
+  in between was silently dropped. A reference to a fixed cell was also read as "the
+  current cell". Affected were equations written cell by cell, aliases for single
+  coordinates such as `f[age=y]`, and transitions that pin a coordinate, such as
+  `C` to `R[age=m, loc]`, which removed the flow from `C` without adding it to `R`.
+  A sum that lists every cell of a state, and some of them twice, counted each cell
+  once. **Results of such models can change.** Many pinned transitions that failed to
+  compile now compile. A history operator that reads another fixed cell, such as
+  `convolve_history(T__s_y, ...)` in the equation of cell `z`, is refused. The
+  structural identity changes for models with aliases for single coordinates (#412).
 - Reject a routing transition (`axis:alias`) whose `from` or `to` does not select
   all axes of its state. A target that omitted an axis, such as `P[age:t]` for
   state `P[age, loc]`, was accepted and added the whole flow to every cell of the
