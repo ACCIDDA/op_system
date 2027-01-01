@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pytest
@@ -96,13 +96,80 @@ def test_typed_and_plain_specifications_agree(spec: dict[str, Any]) -> None:
     assert validate_spec(typed).ok
 
 
-def test_reserialized_model_is_the_same_model() -> None:
+@pytest.mark.parametrize("exclude_unset", [False, True])
+@pytest.mark.parametrize("spec", [EXPR, TRANSITIONS], ids=["expr", "transitions"])
+def test_reserialized_model_is_the_same_model(
+    spec: dict[str, Any], *, exclude_unset: bool
+) -> None:
     """A model survives its own dump, in Python and JSON form."""
-    for spec in (EXPR, TRANSITIONS):
-        typed = parse_spec(spec)
-        assert type(typed).model_validate(typed.model_dump(exclude_unset=True)) == typed
-        dumped = typed.model_dump_json(exclude_unset=True)
-        assert type(typed).model_validate_json(dumped) == typed
+    typed = parse_spec(spec)
+    dumped = typed.model_dump(exclude_unset=exclude_unset)
+    text = typed.model_dump_json(exclude_unset=exclude_unset)
+    for other in (
+        type(typed).model_validate(dumped),
+        type(typed).model_validate_json(text),
+    ):
+        assert other == typed
+        assert structural_model_json(compile_spec(other)) == structural_model_json(
+            compile_spec(spec)
+        )
+
+
+def test_unused_transition_fields_may_be_none() -> None:
+    """The types allow None, so the model does too."""
+    flow = Transition(source="S", to="I", rate="b", name=None, reactants=None)
+    spec = TransitionsSpec(state=("S", "I"), transitions=(flow,))
+    assert as_mapping(spec)["transitions"] == [{"from": "S", "to": "I", "rate": "b"}]
+    assert compile_spec(spec).param_names == ("b",)
+
+
+@pytest.mark.parametrize("name", [{}, {"name": "flow"}])
+def test_dictionary_reactants_must_be_a_list(name: dict[str, str]) -> None:
+    """A tuple is refused, and not accepted without the checks of a list."""
+    reactants = ({"state": "Q", "order": 1},)
+    flow = {"from": "S", "to": "R", "rate": "g", "reactants": reactants} | name
+    with pytest.raises(InvalidRhsSpecError, match="reactants must be a list or 'auto'"):
+        compile_spec({"state": ["S", "R"], "transitions": [flow]})
+
+
+def test_subclass_defaults_are_used() -> None:
+    """A default replaced in a subclass reaches the compiler, also in an entry."""
+
+    class Previous(ExprSpec):
+        time_interpolation: Literal["linear", "previous"] = "previous"
+
+    class Decay(Transition):
+        rate: str = "decay"
+
+    class Model(TransitionsSpec):
+        state: tuple[str, ...] = ("S", "I")
+        transitions: tuple[Transition, ...] = (Decay(source="S", to="I"),)
+
+    previous = Previous(state=("x",), equations={"x": "-k*x"})
+    assert normalize_rhs(previous).meta["time_interpolation"] == "previous"
+    compiled = compile_spec(Model())
+    assert compiled.state_names == ("S", "I")
+    assert compiled.param_names == ("decay",)
+
+
+def test_large_integer_bounds() -> None:
+    """Integer bounds give the same grid as the equal floats."""
+    grids = [
+        normalize_rhs({
+            "axes": [
+                {
+                    "name": "a",
+                    "type": "continuous",
+                    "domain": {"lb": -bound, "ub": bound},
+                    "size": 2,
+                }
+            ],
+            "state": ["x"],
+            "equations": {"x": "-x"},
+        }).meta["axes"][0]["coords"]
+        for bound in (10**308, float(10**308))
+    ]
+    np.testing.assert_array_equal(*grids)
 
 
 @pytest.mark.parametrize("model", [ExprSpec, TransitionsSpec])
@@ -143,6 +210,7 @@ def test_kind_is_inferred_from_the_blocks() -> None:
     [
         ({"impulse": []}, "impulse is not a known field"),
         ({"state": "S"}, "state must be a list"),
+        ({"state": None}, "state must be a list"),
         ({"state": ["S", " "]}, "state[1] must be a non-empty string"),
         ({"axes": [{"name": "age"}]}, "axes[0].coords is required"),
         ({"axes": [{"name": "a", "type": "x"}]}, "axes[0].type must be 'categorical'"),
@@ -190,8 +258,15 @@ def test_system_spec_as_a_field() -> None:
     study = Study.model_validate({"system": TRANSITIONS})
     assert isinstance(study.system, TransitionsSpec)
     assert Study(system=study.system) == study
+    assert Study.model_validate_json(study.model_dump_json()) == study
     with pytest.raises(ValidationError):
         Study.model_validate({"system": {"kind": "other"}})
+
+
+def test_state_axes_need_an_axis() -> None:
+    """An empty list is refused, as in the compiler."""
+    with pytest.raises(InvalidRhsSpecError, match="must be a non-empty list"):
+        parse_spec(EXPR | {"state_axes": {"S": []}})
 
 
 def _fence(marker: str) -> str:

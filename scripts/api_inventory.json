@@ -3781,6 +3781,18 @@
       "note": "The guide builds a typed specification and compiles it."
     },
     {
+      "import": "op_system.models.as_mapping",
+      "reference": "api-reference/models/index.html#op_system.models.as_mapping",
+      "fields": [],
+      "owned_methods": [],
+      "scope": "core",
+      "workflows": [
+        "docs/guides/typed-specifications.md"
+      ],
+      "execution": "tests/op_system/test_system_models.py",
+      "note": "The guide builds a typed specification and compiles it."
+    },
+    {
       "import": "op_system.models.parse_spec",
       "reference": "api-reference/models/index.html#op_system.models.parse_spec",
       "fields": [],

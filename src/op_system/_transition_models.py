@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Discriminator, Field, Tag
 
 from op_system._infer_reactants import REACTANTS_AUTO
-from op_system._model_tools import Text, mapping_of, text
+from op_system._model_tools import Text, mapping_of
 
 
 def _order(value: object) -> int:
@@ -80,12 +80,10 @@ class Transition(BaseModel):
     )
     to: Text
     rate: Text
-    # The validators run before ``None`` is accepted, so only an omitted key
-    # leaves these unset.
-    name: Annotated[str | None, BeforeValidator(text, json_schema_input_type=str)] = (
-        None
-    )
-    reactants: Annotated[
-        _Reactants | None,
-        BeforeValidator(_reactants, json_schema_input_type=_Reactants),
-    ] = None
+    name: Text | None = None
+    reactants: (
+        Annotated[
+            _Reactants, BeforeValidator(_reactants, json_schema_input_type=_Reactants)
+        ]
+        | None
+    ) = None

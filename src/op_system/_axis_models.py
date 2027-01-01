@@ -51,7 +51,7 @@ def _bound(value: object) -> object:
     return value
 
 
-def _non_empty_list(value: object) -> object:
+def non_empty_list(value: object) -> object:
     if not isinstance(value, (list, tuple)) or not value:
         msg = "must be a non-empty list"
         raise ValueError(msg)
@@ -126,7 +126,7 @@ class CategoricalAxis(_AxisModel):
     type: Annotated[Literal["categorical", "ordinal"], BeforeValidator(_lower)] = (
         "categorical"
     )
-    coords: Annotated[tuple[_Label, ...], BeforeValidator(_non_empty_list)]
+    coords: Annotated[tuple[_Label, ...], BeforeValidator(non_empty_list)]
 
     @model_validator(mode="after")
     def _unique(self) -> CategoricalAxis:
@@ -156,7 +156,7 @@ class ContinuousAxis(_AxisModel):
     """
 
     type: Annotated[Literal["continuous"], BeforeValidator(_lower)]
-    coords: Annotated[tuple[_Number, ...], BeforeValidator(_non_empty_list)] | None = (
+    coords: Annotated[tuple[_Number, ...], BeforeValidator(non_empty_list)] | None = (
         None
     )
     domain: Annotated[AxisDomain, mapping_of(AxisDomain)] | None = None

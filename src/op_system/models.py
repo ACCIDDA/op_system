@@ -24,8 +24,15 @@ from pydantic import (
     TypeAdapter,
     ValidationError,
 )
+from pydantic_core import PydanticUndefined
 
-from op_system._axis_models import Axis, AxisDomain, CategoricalAxis, ContinuousAxis
+from op_system._axis_models import (
+    Axis,
+    AxisDomain,
+    CategoricalAxis,
+    ContinuousAxis,
+    non_empty_list,
+)
 from op_system._chain_models import Chain, ChainEntry, ChainExit
 from op_system._errors import InvalidRhsSpecError
 from op_system._kernel_models import Kernel
@@ -49,15 +56,20 @@ __all__ = [
     "SystemSpec",
     "Transition",
     "TransitionsSpec",
+    "as_mapping",
     "parse_spec",
 ]
 
 
 def _list(value: object) -> object:
-    if value is not None and not isinstance(value, (list, tuple)):
+    if not isinstance(value, (list, tuple)):
         msg = "must be a list"
-        raise ValueError(msg)
+        raise ValueError(msg)  # ruff: ignore[type-check-without-type-error]
     return value
+
+
+def _optional_list(value: object) -> object:
+    return None if value is None else _list(value)
 
 
 def _kind(value: object) -> str:
@@ -76,8 +88,9 @@ _Flow = Annotated[
     | Annotated[CoordShift, mapping_of(CoordShift), Tag("<shift>")],
     Discriminator(_flow_form),
 ]
-_AsList = BeforeValidator(_list)
-_Names = Annotated[tuple[Text, ...], _AsList]
+_AsList = BeforeValidator(_optional_list)
+_Names = Annotated[tuple[Text, ...], BeforeValidator(_list)]
+_AxisNames = Annotated[tuple[Text, ...], BeforeValidator(non_empty_list)]
 _Expressions = dict[Text, Text]
 _Entries = Annotated[tuple[dict[str, Any], ...] | None, _AsList]
 _Declarations = dict[str, Any] | None
@@ -150,7 +163,7 @@ class ExprSpec(_SystemSpec):
 
     kind: Annotated[Literal["expr"], BeforeValidator(_kind)] = "expr"
     equations: _Expressions
-    state_axes: dict[Text, _Names] | None = None
+    state_axes: dict[Text, _AxisNames] | None = None
 
 
 class TransitionsSpec(_SystemSpec):
@@ -173,7 +186,7 @@ class TransitionsSpec(_SystemSpec):
     """
 
     kind: Annotated[Literal["transitions"], BeforeValidator(_kind)] = "transitions"
-    transitions: Annotated[tuple[_Flow, ...], _AsList]
+    transitions: Annotated[tuple[_Flow, ...], BeforeValidator(_list)]
     sparse_routing: _Declarations = None
 
 
@@ -226,7 +239,41 @@ def parse_spec(spec: Mapping[str, Any]) -> ExprSpec | TransitionsSpec:
         raise InvalidRhsSpecError(detail=detail) from exc
 
 
+def _package_default(model: type[BaseModel], name: str) -> object:
+    """Find the default that the compiler applies to an omitted field.
+
+    Returns:
+        The default of this package's own model, also if a subclass outside the
+        package replaces it, or ``PydanticUndefined`` if there is none.
+    """
+    for base in model.__mro__:
+        if base.__module__.startswith("op_system.") and issubclass(base, BaseModel):
+            field = base.model_fields.get(name)
+            return field.default if field else PydanticUndefined
+    return PydanticUndefined
+
+
+def _fields(model: BaseModel) -> dict[str, object]:
+    """Collect the fields that were given or differ from the compiler's default.
+
+    Returns:
+        The fields by the names of a dictionary specification. ``None`` means that a
+        field is not used, so it is left out.
+    """
+    fields = {}
+    for name, field in type(model).model_fields.items():
+        value = getattr(model, name, None)
+        given = name in model.model_fields_set
+        if value is not None and (
+            given or value != _package_default(type(model), name)
+        ):
+            fields[field.serialization_alias or name] = _plain(value)
+    return fields
+
+
 def _plain(value: object) -> object:
+    if isinstance(value, BaseModel):
+        return _fields(value)
     if isinstance(value, dict):
         return {key: _plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -235,14 +282,19 @@ def _plain(value: object) -> object:
 
 
 def as_mapping(spec: object) -> Any:  # ruff: ignore[any-type]
-    """Write a typed specification as the dictionary that normalization reads.
+    """Write a typed specification as a dictionary that ``compile_spec`` accepts.
+
+    Args:
+        spec: Typed specification, or any other value.
 
     Returns:
-        A new dictionary with the given fields, or ``spec`` itself if it is not a
-        typed specification.
+        A new dictionary with lists and the names of a dictionary specification,
+        without unused fields, or ``spec`` itself if it is not a typed specification.
+
+    Examples:
+        >>> as_mapping(ExprSpec(state=("x",), equations={"x": "-x"}))
+        {'kind': 'expr', 'state': ['x'], 'equations': {'x': '-x'}}
     """
     if not isinstance(spec, (ExprSpec, TransitionsSpec)):
         return spec
-    given = spec.model_dump(by_alias=True, exclude_unset=True)
-    fields = {key: _plain(item) for key, item in given.items() if item is not None}
-    return {"kind": spec.kind} | fields
+    return {"kind": spec.kind} | _fields(spec)

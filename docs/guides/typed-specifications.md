@@ -28,6 +28,12 @@ Use `ExprSpec` for a system given by equations, and `TransitionsSpec` for a syst
 given by flows. `Transition.source` and `ChainEntry.source` are written `from` in a
 dictionary, because `from` is a Python keyword. Expressions stay strings.
 
+`as_mapping` writes a model as a dictionary that `compile_spec` accepts, for example to
+save it as YAML. A subclass may change a default; the compiler then uses the new value.
+
+With mypy, enable Pydantic's plugin (`plugins = ["pydantic.mypy"]`) to pass values that
+a model converts, such as a number for the rate of a chain.
+
 ## Check a dictionary
 
 `parse_spec` returns the typed form of a dictionary, such as one read from YAML. One
@@ -46,7 +52,7 @@ parse_spec({
 # axis is not a known field
 ```
 
-`parse_spec` is stricter than `compile_spec` in two ways. It rejects keys that
+`parse_spec` is stricter than `compile_spec`. It rejects keys that
 `compile_spec` only warns about, and it checks fields that have no effect, such as the
 `size` of an axis that also has `coords`. It does not check names that refer to
 another block: a transition to an undeclared state is reported by `compile_spec`.
