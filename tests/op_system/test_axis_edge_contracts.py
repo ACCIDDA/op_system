@@ -42,6 +42,18 @@ def test_no_axes_retains_scalar_model() -> None:
             {"from": None, "to": "R[agee]"},
             "transitions[1].to references unknown axis 'agee'",
         ),
+        (
+            {"from": "S[agee:s]", "to": "S[agee:t]", "rate": "K[agee:s, agee:t]"},
+            "transitions[1]: unknown routed axis 'agee'",
+        ),
+        (
+            {
+                "from": "S[agee, age:s]",
+                "to": "S[agee, age:t]",
+                "rate": "K[age:s, age:t]",
+            },
+            "transitions[1].from references unknown axis 'agee'",
+        ),
     ],
 )
 def test_undefined_axis_in_a_transition_selector(

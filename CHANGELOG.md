@@ -22,7 +22,8 @@ loosely follows
   `ValueError` (#21).
 - Report an undefined axis in a transition's `from` or `to` selector, such as
   `R[agee]`, with an `InvalidRhsSpecError` that names the transition and the axis.
-  It raised a bare `KeyError`.
+  It raised a bare `KeyError`, or for some routing transitions (`axis:alias`) passed
+  `normalize_rhs` and failed in `compile_spec` with an unrelated message.
 - Validate the `chain` block with Pydantic models. Expanded stages, equations and
   transitions are unchanged. An error now lists every invalid field of a chain
   instead of only the first, and an invalid chain `name` is reported as

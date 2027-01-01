@@ -1006,6 +1006,26 @@ def _routing_alias(token: Any) -> tuple[str, str] | None:  # ruff: ignore[any-ty
     return None
 
 
+def _check_wildcard_axes(
+    tokens: Iterable[object], axis_lookup: Mapping[str, list[str]], *, where: str
+) -> None:
+    """Reject a selector that names an axis which is not declared.
+
+    ``_routing_parts`` checks routed ``axis:alias`` tokens, and pinned
+    coordinates fail the lookup of the state that they select.
+
+    Raises:
+        InvalidRhsSpecError: If a wildcard axis is not declared.
+    """
+    for token in tokens:
+        if not isinstance(token, WildcardToken) or _routing_alias(token) is not None:
+            continue
+        if token.axis not in axis_lookup:
+            raise InvalidRhsSpecError(
+                detail=f"{where} references unknown axis {token.axis!r}"
+            )
+
+
 def _routing_parts(  # ruff: ignore[complex-structure, too-many-branches, too-many-arguments]
     *,
     frm_tokens: list[Any],
@@ -1481,6 +1501,8 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
             else:
                 frm_base, frm_tokens = parse_selector(frm_s)
             to_base, to_tokens = parse_selector(to_s)
+            _check_wildcard_axes(frm_tokens, ax_lookup_dict, where=f"{where}.from")
+            _check_wildcard_axes(to_tokens, ax_lookup_dict, where=f"{where}.to")
 
             shift = tr_valid.get(COORD_SHIFT_KEY)
             if isinstance(shift, _AxisShift):
@@ -1557,13 +1579,8 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
             # Collect wildcard axes
             wildcard_axes: list[str] = []
             seen_wc: set[str] = set()
-            for side, tokens in (("from", frm_tokens), ("to", to_tokens)):
-                for tok in tokens:
-                    if not isinstance(tok, WildcardToken) or tok.axis in seen_wc:
-                        continue
-                    if tok.axis not in ax_lookup_dict:
-                        msg = f"{where}.{side} references unknown axis {tok.axis!r}"
-                        raise InvalidRhsSpecError(detail=msg)
+            for tok in frm_tokens + to_tokens:
+                if isinstance(tok, WildcardToken) and tok.axis not in seen_wc:
                     wildcard_axes.append(tok.axis)
                     seen_wc.add(tok.axis)
             skip_shaped = set(shaped)
@@ -2205,7 +2222,8 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
     # Routing reactions mask their no-op diagonal (see op_system._reactions).
     for tr in transitions_raw:
         offdiag_axis = routing_offdiag_axis(tr) if isinstance(tr, dict) else None
-        if offdiag_axis is None:
+        # ``_routing_parts`` reports an axis that is not declared.
+        if offdiag_axis is None or offdiag_axis not in axis_lookup_dict:
             continue
         n_coords = len(axis_lookup_dict[offdiag_axis])
         offdiag_name = offdiag_constant_name(offdiag_axis)
