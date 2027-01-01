@@ -9,6 +9,10 @@ loosely follows
 
 ## [Unreleased]
 
+- Fix normalized equations that kept a reference to an alias in some cells, at random.
+  Cells with a reduction and an alias were affected, and normalizing the same model
+  again could give different text. A cache looked up an expression by the memory
+  address of one that had been freed.
 - Reject a routing transition (`axis:alias`) that pins another axis on one side only,
   such as `S[age:s, loc=a]` to `R[age:t, loc]`. It was accepted and added or removed
   the flow once per coordinate, so the total was not conserved. With `sparse_routing`,

@@ -586,14 +586,14 @@ class _InlineMemo(dict[int, frozenset[str]]):  # ruff: ignore[subclass-builtin]
     :func:`op_system._ir.free_symbols` caches subtree results under
     ``id(node)``, which is unique only among *live* objects. That is sound
     for the alias bodies a caller holds for the memo's whole lifetime, but
-    NOT for the intermediate trees :func:`inline_aliases` builds on its way
-    to a fixed point: each round's tree is freed as soon as the next round
-    supersedes it, and a later allocation can land on the same address and
-    inherit the stale entry. The observable symptom is an alias reference
-    silently left un-inlined -- nondeterministically, and for only some
-    cells of a template.
+    NOT for a root built for one call, or for the intermediate trees
+    :func:`inline_aliases` builds on its way to a fixed point: each round's
+    tree is freed as soon as the next round supersedes it, and a later
+    allocation can land on the same address and inherit the stale entry. The
+    observable symptom is an alias reference silently left un-inlined --
+    nondeterministically, and for only some cells of a template.
 
-    Retaining those intermediates for as long as the memo lives keeps every
+    Retaining those trees for as long as the memo lives keeps every
     memoized address unique, so a cached entry always describes the node it
     was computed for. This subclasses ``dict`` so it drops into every
     existing ``memo=`` parameter unchanged; a plain ``dict`` still works but
@@ -791,9 +791,10 @@ def inline_aliases(  # ruff: ignore[complex-structure, too-many-arguments]
         return refs
 
     # Every tree walked with ``memo`` must outlive it -- see
-    # :class:`_InlineMemo`. ``expr`` and the alias bodies are held by the
-    # caller; the intermediates below are ours to retain.
+    # :class:`_InlineMemo`. The caller holds the alias bodies, but may have
+    # built ``expr`` for this call only.
     retain = getattr(memo, "retain", _discard)
+    retain(expr)
     current = expr
     live = frozenset(free_symbols(current, memo) & keys)
     for _ in range(max_depth):
