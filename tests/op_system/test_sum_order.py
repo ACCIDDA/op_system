@@ -122,6 +122,83 @@ def test_sums_with_fewer_axes_than_the_state(
     np.testing.assert_allclose(actual, _evaluate(rate, LABEL_AXES), rtol=1e-12)
 
 
+@pytest.mark.parametrize("backend", ["numpy", "jax", "torch"])
+@pytest.mark.parametrize(
+    "rate",
+    [
+        "sum_over(M[a, a:i] * U[a:i, b, x] * q[b:j] * q[b:j], a=i, b=j)",
+        "sum_over(M[a, a:i] * U[a:i, b, x] * q[b:j] * r[x:k], a=i, b=j, x=k)",
+        "sum_over(M[a, a:i] * U[a:i, b:j, x] / (q[b:j] * q[b:j]), a=i, b=j)",
+        "sum_over(M[a, a:i] * q[b:j] * q[b:j] * U[a:i, b:j, x], a=i, b=j)",
+    ],
+)
+def test_integer_parameters_do_not_overflow(rate: str, backend: str) -> None:
+    """Counts of a population can be 32-bit integers."""
+    module = pytest.importorskip(backend)
+    xp = import_module("jax.numpy") if backend == "jax" else module
+    inputs = _inputs()
+    inputs["q"], inputs["r"] = np.full(5, 10**9), np.full(6, 10**9)
+    compiled = compile_spec(_spec(rate, LABEL_AXES))
+    assert compiled.pytree_eval_fn is not None
+    results = []
+    for kind in ("f8", "i4"):
+        arrays = {name: xp.asarray(np.asarray(v)) for name, v in inputs.items()}
+        for name in ("q", "r"):
+            arrays[name] = xp.asarray(inputs[name].astype(kind))
+        state = {"U": arrays.pop("U")}
+        results.append(np.asarray(compiled.pytree_eval_fn(0.0, state, **arrays)["U"]))
+
+    np.testing.assert_allclose(results[1], results[0], rtol=1e-5)
+
+
+def test_numba_evaluates_ordered_sums() -> None:
+    """Sums over several axes, and products without a state, are native."""
+    pytest.importorskip("numba")
+    compile_numba = import_module("op_system.numba").compile_numba
+    inputs = _inputs()
+    state = inputs.pop("U").ravel()
+    for rate in (
+        CALLS[0][0].format(BODIES[0]),
+        CALLS[0][0].format(BODIES[3]),
+        "p[a] * sum_over(q[b:j] * k0 * k0 * k0, b=j)",
+        "sum_over(q[b:j] * k0 * k0 * k0, b=j)",
+    ):
+        compiled = compile_spec(_spec(rate, LABEL_AXES))
+        native = compile_numba(compiled)
+        parameters = native.pack_parameters({
+            item.name: inputs[item.name] for item in native.parameter_layout
+        })
+        np.testing.assert_allclose(
+            native.evaluate(0.0, state, parameters),
+            compiled.eval_fn(0.0, state, **inputs),
+            rtol=1e-12,
+        )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "0 + M[a, a:i] * C[b, b:j] * U[a:i, b:j, x]",
+        "M[a, a:i] * C[b, b:j] * U[a:i, b:j, x] * convolve_history(p[a:i], kernel=g)",
+        "M[a, a:i] + C[b, b:j] * U[a:i, b:j, x]",
+    ],
+)
+def test_written_form_is_kept(body: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A sum is the way to keep the order; history needs one body for a signal."""
+    results = []
+    original = _ir_lower._try_ordered_sums  # ruff: ignore[private-member-access]
+
+    def record(*args: Any, **options: Any) -> Any:  # ruff: ignore[any-type]
+        results.append(original(*args, **options))
+        return results[-1]
+
+    monkeypatch.setattr(_ir_lower, "_try_ordered_sums", record)
+    compile_spec(_spec(f"sum_over({body}, a=i, b=j)", LABEL_AXES))
+
+    assert results
+    assert all(result is None for result in results)
+
+
 @pytest.mark.parametrize("backend", ["jax", "torch"])
 def test_other_array_libraries(backend: str) -> None:
     """The ordered sums use functions that each library has."""
@@ -154,5 +231,5 @@ def test_large_product_array_is_not_built(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(array_namespace(state["U"]), "sum", record)
     compiled.pytree_eval_fn(0.0, state, **inputs)
 
-    assert len(sizes) == 3
-    assert max(sizes) <= 4 * 5 * 6 * 6
+    # Summed over ``a``, ``b`` and ``x``: the smallest array first.
+    assert sizes == [480, 600, 720]

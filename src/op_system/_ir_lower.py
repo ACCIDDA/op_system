@@ -1141,6 +1141,7 @@ class _Factor:
     value: Expr | ast.expr
     axes: tuple[str, ...]
     divides: bool = False
+    floating: bool = False
 
     def lowered(
         self, axes: tuple[str, ...], lower: Callable[[Expr, tuple[str, ...]], ast.expr]
@@ -1192,21 +1193,38 @@ def _product(
 ) -> ast.expr:
     """Multiply factors and then divide by the others.
 
+    The product starts with a floating factor. Integer parameters could overflow in a
+    product or a sum of their own, which the written form need not have.
+
     Returns:
         An expression that broadcasts over ``axes``.
     """
-    body: ast.expr | None = None
-    for factor in sorted(factors, key=lambda item: item.divides):
-        value = factor.lowered(axes, lower)
-        if body is None and not factor.divides:
-            body = value
-            continue
+    ordered = sorted(factors, key=lambda item: (item.divides, not item.floating))
+    if ordered and ordered[0].floating and not ordered[0].divides:
+        body, ordered = ordered[0].lowered(axes, lower), ordered[1:]
+    else:
+        body = floating_one()
+    for factor in ordered:
         body = ast.BinOp(
-            left=ast.Constant(value=1.0) if body is None else body,
+            left=body,
             op=ast.Div() if factor.divides else ast.Mult(),
-            right=value,
+            right=factor.lowered(axes, lower),
         )
-    return ast.Constant(value=1.0) if body is None else body
+    return body
+
+
+def floating_one() -> ast.expr:
+    """Give the number one in the floating type of the state.
+
+    Returns:
+        An expression without dimensions.
+    """
+    ones = ast.Call(
+        func=_name("_op_system_weights"),
+        args=[ast.List(elts=[ast.Constant(value=1.0)], ctx=ast.Load())],
+        keywords=[],
+    )
+    return ast.Subscript(value=ones, slice=ast.Constant(value=0), ctx=ast.Load())
 
 
 def _summed(value: ast.expr, label: str, axes: tuple[str, ...]) -> _Factor:
@@ -1224,6 +1242,7 @@ def _summed(value: ast.expr, label: str, axes: tuple[str, ...]) -> _Factor:
             ],
         ),
         axes=tuple(axis for axis in axes if axis != label),
+        floating=True,
     )
 
 
@@ -1263,6 +1282,7 @@ def _try_ordered_sums(  # ruff: ignore[too-many-arguments]
             value=expr,
             axes=tuple(label for label in order if _reads_free_index(expr, label)),
             divides=divides,
+            floating=isinstance(expr, Subscript) and expr.name in buffers,
         )
         for expr, divides in _signed_factors(body)
     ]
