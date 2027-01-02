@@ -360,7 +360,7 @@ reaction as complete.
 Not every transition publishes a reaction. `CompiledRhs.reaction_gaps` (and
 the provider's `reaction_gaps` option) lists each one that does not, with its
 spec origin (`transitions[1]`, `chain[0].forward[0]`), selectors, and a
-reason such as `unnamed`, `rate_axis_out_of_scope`, or `unsupported_layout`.
+reason such as `unnamed`, `rate_axis_out_of_scope`, `history_rate` or `unsupported_layout`.
 An `expr` spec reports a single `expr_spec` gap. A consumer that executes only
 the reactions, such as a pure stochastic simulation, should reject a non-empty
 value rather than silently drop those dynamics.

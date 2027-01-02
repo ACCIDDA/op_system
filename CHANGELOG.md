@@ -18,6 +18,12 @@ loosely follows
   brackets. `S[age]` overrides them, and `S[]` is a state without axes. Without the key,
   a bare state stays scalar (#48).
 
+### Fixed
+
+- A named transition whose rate has a history operator is listed in `reaction_gaps` with
+  the reason `history_rate`, and is no longer in `reactions`. Its `propensity_fn` always
+  failed with a `NameError`, although `reaction_gaps` was empty (#454).
+
 ## [0.14.0] - 2027-01-01
 
 This release fixes models that gave wrong derivatives, flows, history signals or
