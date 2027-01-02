@@ -214,3 +214,68 @@ def test_native_benchmark_receipt_accounting() -> None:
         receipt["process_peak_rss_bytes"]
         >= receipt["process_peak_before_optional_bytes"]
     )
+
+
+_NUMBER_TERMS = (
+    "sum_over(pa[a:i], a=i)",
+    "k0*sum_over(pa[a:i]*pb[b:j]*U[a:a0], a=i, b=j)",
+    "sum_over(sum_over(pb[b:j] + 1, b=j)*pa[a:i]*pa[a:i], a=i)",
+    "pa[a:a0]*U[a:a1]",
+)
+
+
+def _number_spec(term: str) -> dict[str, object]:
+    return {
+        "kind": "expr",
+        "axes": [
+            {"name": "a", "coords": ["a0", "a1", "a2"]},
+            {"name": "b", "coords": ["b0", "b1"]},
+        ],
+        "state": ["U[a]", "Z"],
+        "equations": {"U[a]": f"{term} - k0*U[a]", "Z": f"{term} - k0*Z"},
+    }
+
+
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+@pytest.mark.parametrize("term", _NUMBER_TERMS)
+def test_native_terms_without_an_axis_match_numpy(
+    term: str, dtype: Literal["float32", "float64"]
+) -> None:
+    """Sums over every axis and single cells are plain numbers in native code."""
+    _require_numba()
+    compiled = compile_spec(_number_spec(term))
+    native = compile_numba(compiled, dtype=dtype)
+    values = {
+        "k0": np.asarray(0.7, dtype=dtype),
+        "pa": np.asarray([0.2, 0.5, 0.9], dtype=dtype),
+        "pb": np.asarray([0.3, 1.1], dtype=dtype),
+    }
+    params = {item.name: values[item.name] for item in native.parameter_layout}
+    y = native.pack_state({
+        "U": np.asarray([1.0, 2.0, 4.0], dtype=dtype),
+        "Z": np.asarray(3.0, dtype=dtype),
+    })
+    number = {
+        _NUMBER_TERMS[0]: 1.6,
+        _NUMBER_TERMS[1]: 0.7 * 1.6 * 1.4,
+        _NUMBER_TERMS[2]: 3.4 * 1.1,
+        _NUMBER_TERMS[3]: 0.4,
+    }[term]
+    expected = number - 0.7 * np.array([1.0, 2.0, 4.0, 3.0])
+    result = native.evaluate(0.0, y, native.pack_parameters(params))
+    tolerance = 2e-6 if dtype == "float32" else 1e-13
+    np.testing.assert_allclose(result, expected, rtol=tolerance, atol=tolerance)
+    np.testing.assert_allclose(
+        result, compiled.eval_fn(0.0, y, **params), rtol=tolerance, atol=tolerance
+    )
+    assert result.dtype == np.dtype(dtype)
+
+
+def test_native_typing_error_is_reported_as_unsupported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An operation without a native form raises the documented exception."""
+    _require_numba()
+    monkeypatch.setattr("op_system.numba._as_array", lambda value: value)
+    with pytest.raises(NotImplementedError, match="expand_dims"):
+        compile_numba(compile_spec(_number_spec(_NUMBER_TERMS[0])))
