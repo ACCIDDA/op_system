@@ -31,7 +31,9 @@ module exists so the lowering can be developed and tested in isolation.
 from __future__ import annotations
 
 import ast
+import operator
 from dataclasses import dataclass, replace
+from math import prod
 from typing import TYPE_CHECKING, cast
 
 from op_system._ir import (
@@ -53,7 +55,7 @@ from op_system._ir import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 
 
 __all__ = [
@@ -1107,6 +1109,195 @@ def _try_matvec_product(
     return None
 
 
+def _take(body: ast.expr, indices: tuple[int, ...], position: int) -> ast.expr:
+    """Select entries of one array dimension.
+
+    Returns:
+        The expression for ``np.take``.
+    """
+    return ast.Call(
+        func=ast.Attribute(value=_name("np"), attr="take", ctx=ast.Load()),
+        args=[
+            body,
+            # Not every array namespace takes a list.
+            ast.Call(
+                func=ast.Attribute(value=_name("np"), attr="asarray", ctx=ast.Load()),
+                args=[
+                    ast.List(
+                        elts=[ast.Constant(value=i) for i in indices], ctx=ast.Load()
+                    )
+                ],
+                keywords=[],
+            ),
+        ],
+        keywords=[ast.keyword(arg="axis", value=ast.Constant(value=position))],
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Factor:
+    """One factor of a product: an expression, or an array that is already summed."""
+
+    value: Expr | ast.expr
+    axes: tuple[str, ...]
+    divides: bool = False
+
+    def lowered(
+        self, axes: tuple[str, ...], lower: Callable[[Expr, tuple[str, ...]], ast.expr]
+    ) -> ast.expr:
+        """Give the array with one dimension for each of ``axes``.
+
+        Returns:
+            An expression that broadcasts over ``axes``.
+        """
+        if isinstance(self.value, ast.expr):
+            # A scalar broadcasts as it is, and Numba cannot index it.
+            if not self.axes or self.axes == axes:
+                return self.value
+            dims: list[ast.expr] = [
+                ast.Slice() if axis in self.axes else ast.Constant(value=None)
+                for axis in axes
+            ]
+            index = ast.Tuple(elts=dims, ctx=ast.Load())
+            return ast.Subscript(value=self.value, slice=index, ctx=ast.Load())
+        return lower(self.value, axes)
+
+
+def _signed_factors(expr: Expr, *, divides: bool = False) -> list[tuple[Expr, bool]]:
+    """Flatten multiplication, division and a minus sign.
+
+    Returns:
+        Each factor, and whether the product is divided by it.
+    """
+    if isinstance(expr, Apply) and expr.op == "*":
+        return [f for arg in expr.args for f in _signed_factors(arg, divides=divides)]
+    if isinstance(expr, Apply) and expr.op == "/" and len(expr.args) == 2:
+        top, bottom = expr.args
+        return [
+            *_signed_factors(top, divides=divides),
+            *_signed_factors(bottom, divides=not divides),
+        ]
+    if isinstance(expr, Apply) and expr.op == "neg":
+        return [
+            (Literal(value=-1.0), False),
+            *_signed_factors(*expr.args, divides=divides),
+        ]
+    return [(expr, divides)]
+
+
+def _product(
+    factors: Sequence[_Factor],
+    axes: tuple[str, ...],
+    lower: Callable[[Expr, tuple[str, ...]], ast.expr],
+) -> ast.expr:
+    """Multiply factors and then divide by the others.
+
+    Returns:
+        An expression that broadcasts over ``axes``.
+    """
+    body: ast.expr | None = None
+    for factor in sorted(factors, key=lambda item: item.divides):
+        value = factor.lowered(axes, lower)
+        if body is None and not factor.divides:
+            body = value
+            continue
+        body = ast.BinOp(
+            left=ast.Constant(value=1.0) if body is None else body,
+            op=ast.Div() if factor.divides else ast.Mult(),
+            right=value,
+        )
+    return ast.Constant(value=1.0) if body is None else body
+
+
+def _summed(value: ast.expr, label: str, axes: tuple[str, ...]) -> _Factor:
+    """Sum an array over ``axes`` along ``label``.
+
+    Returns:
+        The sum as a factor over the other axes.
+    """
+    return _Factor(
+        value=ast.Call(
+            func=ast.Attribute(value=_name("np"), attr="sum", ctx=ast.Load()),
+            args=[value],
+            keywords=[
+                ast.keyword(arg="axis", value=ast.Constant(value=axes.index(label)))
+            ],
+        ),
+        axes=tuple(axis for axis in axes if axis != label),
+    )
+
+
+def _try_ordered_sums(  # ruff: ignore[too-many-arguments]
+    body: Expr,
+    *,
+    target_axes: tuple[str, ...],
+    labels: tuple[str, ...],
+    sizes: Mapping[str, int],
+    buffers: Mapping[str, tuple[str, ...]],
+    lower: Callable[[Expr, tuple[str, ...]], ast.expr],
+    finish: Callable[[ast.expr, Iterable[str], tuple[str, ...]], ast.expr],
+) -> ast.expr | None:
+    """Sum a product over one axis at a time if that needs fewer operations.
+
+    Each step multiplies only the factors that vary along its axis. The next axis is
+    always the one with the smallest product array. ``finish`` applies the filter and
+    the weights of an axis before it is summed.
+
+    Returns:
+        The expression, or ``None`` if the written form is not a product, is not more
+        expensive or has a part that needs all axes.
+    """
+    # The result does not vary along a target axis with the name of a summed one.
+    varying = tuple(axis for axis in target_axes if axis not in labels)
+    order = varying + labels
+    if not all(sizes[label] for label in order):
+        return None
+    if any(
+        isinstance(node, HistoryOp)
+        or (isinstance(node, Sym) and (buffers.get(node.name) or node.name in order))
+        for node in walk(body)
+    ):
+        return None
+    pending = [
+        _Factor(
+            value=expr,
+            axes=tuple(label for label in order if _reads_free_index(expr, label)),
+            divides=divides,
+        )
+        for expr, divides in _signed_factors(body)
+    ]
+    written = prod(sizes[label] for label in order) * len(pending)
+    remaining, steps, cost = list(labels), [], 0
+    planned = [factor.axes for factor in pending]
+    while remaining:
+        options = []
+        for label in remaining:
+            used = [axes for axes in planned if label in axes]
+            joined = tuple(a for a in order if any(a in axes for axes in used))
+            options.append((prod(sizes[a] for a in joined), label, joined, len(used)))
+        size, label, joined, count = min(options, key=operator.itemgetter(0))
+        planned = [axes for axes in planned if label not in axes]
+        planned.append(tuple(a for a in joined if a != label))
+        cost += size * count
+        steps.append((label, joined))
+        remaining.remove(label)
+    cost += prod(sizes[axis] for axis in varying) * len(planned)
+    if cost * 2 > written:
+        return None
+    try:  # ruff: ignore[too-many-statements-in-try-clause]
+        for label, joined in steps:
+            used_now = [factor for factor in pending if label in factor.axes]
+            value = finish(_product(used_now, joined, lower), (label,), joined)
+            pending = [factor for factor in pending if label not in factor.axes]
+            pending.append(_summed(value, label, joined))
+        if not any(factor.axes for factor in pending):
+            return _product(pending, target_axes, lower)
+        total = _Factor(_product(pending, varying, lower), varying)
+    except UnsupportedIRLoweringError:
+        return None
+    return total.lowered(target_axes, lower)
+
+
 def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-many-arguments, too-many-locals, too-many-statements]
     expr: Reduce,
     *,
@@ -1280,35 +1471,6 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
             return contraction
         if history_signals is not None:
             history_signals.keep(known)
-    body_ast = lower_to_vector_ast(
-        rebound_body,
-        target_axes=extended_target,
-        buffer_axes=buffer_axes,
-        axis_names=body_axis_names,
-        reducible_axes=reducible_axes,
-        axis_weights=axis_weights,
-        axis_coords=axis_coords,
-        axis_types=axis_types,
-        shaped_param_axes=shaped_param_axes,
-        axis_alias=child_axis_alias,
-        history_signals=history_signals,
-    )
-
-    # A body that does not vary along a bound axis is still added once per
-    # coordinate, so give it that dimension.
-    for label in unread_labels:
-        size = len(coords_map.get(label_real_axis[label], ()))
-        if not size:
-            msg = f"Reduce over axis {label_real_axis[label]!r} needs its coordinates"
-            raise UnsupportedIRLoweringError(msg)
-        body_ast = ast.BinOp(
-            left=_weight_constant_for_axis(
-                label, weights=(1.0,) * size, extended_target=extended_target
-            ),
-            op=ast.Mult(),
-            right=body_ast,
-        )
-
     # Resolve per-axis filter coord lists to integer indices. The
     # interpretation depends on the axis type carried in ``axis_types``
     # (mirroring :func:`_normalize._build_apply_along_axis_options`):
@@ -1327,7 +1489,6 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
     filter_subinterval_weights: dict[str, tuple[float, ...]] = {}
     real_bound_axes = set(label_real_axis.values())
     real_weighted_axes = {label_real_axis[lbl] for lbl in weighted_labels}
-    real_to_label = {label_real_axis[lbl]: lbl for lbl in bound_labels}
     for ax, coords in filter_map.items():
         if ax not in real_bound_axes:
             msg = f"Reduce filter for axis {ax!r} has no matching binding"
@@ -1363,50 +1524,94 @@ def _lower_reduce(  # ruff: ignore[complex-structure, too-many-branches, too-man
                 raise UnsupportedIRLoweringError(msg) from None
         filter_indices[ax] = indices
 
-    for ax, indices in filter_indices.items():
-        pos = extended_target.index(real_to_label[ax])
-        body_ast = ast.Call(
-            func=ast.Attribute(value=_name("np"), attr="take", ctx=ast.Load()),
-            args=[
-                body_ast,
-                # Not every array namespace takes a list.
-                ast.Call(
-                    func=ast.Attribute(
-                        value=_name("np"), attr="asarray", ctx=ast.Load()
-                    ),
-                    args=[
-                        ast.List(
-                            elts=[ast.Constant(value=i) for i in indices],
-                            ctx=ast.Load(),
-                        )
-                    ],
-                    keywords=[],
-                ),
-            ],
-            keywords=[ast.keyword(arg="axis", value=ast.Constant(value=pos))],
-        )
+    def select_and_weigh(
+        body: ast.expr, labels: Iterable[str], axes: tuple[str, ...]
+    ) -> ast.expr:
+        """Apply the filters and the weights of ``labels`` to an array over ``axes``.
 
-    for lbl in weighted_labels:
-        ax = label_real_axis[lbl]
-        weights = weights_map[ax]
-        if ax in filter_subinterval_weights:
-            # Continuous-axis sub-interval integration uses freshly
-            # recomputed trapezoidal weights, not the original axis
-            # weights indexed by position.
-            weights = filter_subinterval_weights[ax]
-        elif ax in filter_indices:
-            # Categorical / ordinal filter: sub-select the original
-            # uniform-or-weighted vector to match the slice.
-            weights = tuple(weights[i] for i in filter_indices[ax])
+        Returns:
+            The expression for the selected and weighted array.
+        """
+        labels = tuple(labels)
+        for lbl in labels:
+            if label_real_axis[lbl] in filter_indices:
+                body = _take(
+                    body, filter_indices[label_real_axis[lbl]], axes.index(lbl)
+                )
+        for lbl in labels:
+            if lbl not in weighted_labels:
+                continue
+            ax = label_real_axis[lbl]
+            weights = weights_map[ax]
+            if ax in filter_subinterval_weights:
+                # Continuous-axis sub-interval integration uses freshly
+                # recomputed trapezoidal weights, not the original axis
+                # weights indexed by position.
+                weights = filter_subinterval_weights[ax]
+            elif ax in filter_indices:
+                # Categorical / ordinal filter: sub-select the original
+                # uniform-or-weighted vector to match the slice.
+                weights = tuple(weights[i] for i in filter_indices[ax])
+            body = ast.BinOp(
+                left=_weight_constant_for_axis(
+                    lbl, weights=weights, extended_target=axes
+                ),
+                op=ast.Mult(),
+                right=body,
+            )
+        return body
+
+    if not unread_labels:
+        ordered = _try_ordered_sums(
+            rebound_body,
+            target_axes=target_axes,
+            labels=tuple(bound_labels),
+            sizes={
+                label: len(
+                    coords_map.get(
+                        label_real_axis.get(label, child_axis_alias.get(label, label)),
+                        (),
+                    )
+                )
+                for label in extended_target
+            },
+            buffers=buffer_axes,
+            lower=lower_factor,
+            finish=select_and_weigh,
+        )
+        if ordered is not None:
+            return ordered
+
+    body_ast = lower_to_vector_ast(
+        rebound_body,
+        target_axes=extended_target,
+        buffer_axes=buffer_axes,
+        axis_names=body_axis_names,
+        reducible_axes=reducible_axes,
+        axis_weights=axis_weights,
+        axis_coords=axis_coords,
+        axis_types=axis_types,
+        shaped_param_axes=shaped_param_axes,
+        axis_alias=child_axis_alias,
+        history_signals=history_signals,
+    )
+
+    # A body that does not vary along a bound axis is still added once per
+    # coordinate, so give it that dimension.
+    for label in unread_labels:
+        size = len(coords_map.get(label_real_axis[label], ()))
+        if not size:
+            msg = f"Reduce over axis {label_real_axis[label]!r} needs its coordinates"
+            raise UnsupportedIRLoweringError(msg)
         body_ast = ast.BinOp(
             left=_weight_constant_for_axis(
-                lbl,
-                weights=weights,
-                extended_target=extended_target,
+                label, weights=(1.0,) * size, extended_target=extended_target
             ),
             op=ast.Mult(),
             right=body_ast,
         )
+
+    body_ast = select_and_weigh(body_ast, bound_labels, extended_target)
 
     reduce_positions = tuple(extended_target.index(lbl) for lbl in bound_labels)
     if len(reduce_positions) == 1:

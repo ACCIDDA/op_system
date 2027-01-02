@@ -34,6 +34,10 @@ loosely follows
 - `equations` and `equations_ir` of a transitions model are lazy sequences and not tuples,
   as for models of equations. Use `tuple(...)` where a tuple is needed. A model keeps more
   memory than before after all its equations are read (#456).
+- A sum of a product over several axes is evaluated over one axis at a time where that
+  needs fewer operations. **The last digits of results can change.** A force of infection
+  over 60 locations, 20 ages and 3 groups takes about 0.6 ms with NumPy, before about
+  47 ms. `compile_numba` now accepts such sums over several axes (#457).
 
 ### Fixed
 

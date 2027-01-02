@@ -59,8 +59,19 @@ For a single unweighted, unfiltered reduction over one axis and one free
 output axis, the compiler recognizes a two-axis matrix multiplied by a
 one-axis vector or vector product. It emits namespace-native `matmul`, avoiding
 the broadcast matrix-vector temporary. Named axes supply the transpose when
-needed. More general layouts, weighted quadrature, filtered sums and repeated
-physical-axis forms retain the general reduction path.
+needed.
+
+Other sums of a product are evaluated over one axis at a time. For
+`sum_over(M[a, a:i] * C[b, b:j] * U[a:i, b:j], a=i, b=j)`, the compiler sums
+`C * U` over `b` and then the product with `M` over `a`, so it does not build an
+array over all four axes. Factors that do not depend on an axis stay outside its
+sum. Division, a minus sign, filters and quadrature weights are supported. The
+compiler does this only if it halves the number of operations, and keeps the
+written form for a body that is not a product or has a history operator.
+
+The order of the operations changes the last digits of a result. An overflow or
+a product of zero and infinity can also occur in one order and not in the
+other. The equations, the structural identity and exported forms do not change.
 
 Vectorized flat and PyTree evaluators cache generated expression functions at
 compile time. Each call binds fresh state and parameter values; it does not
