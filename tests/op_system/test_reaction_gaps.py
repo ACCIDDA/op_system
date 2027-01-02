@@ -178,3 +178,31 @@ def test_gaps_survive_pickling_and_stay_out_of_meta() -> None:
         for tr in compiled.meta["transitions"]
         for key in tr
     )
+
+
+@pytest.mark.parametrize(
+    ("rate", "aliases"),
+    [
+        ("b * convolve_history(I[age], kernel=gamma, window=14)", {}),
+        ("b * foi[age]", {"foi[age]": "convolve_history(I[age], kernel=g, window=2)"}),
+        ("sum_over(convolve_history(I[age:s], kernel=g, window=2), age=s)", {}),
+    ],
+)
+def test_rates_with_a_history_have_no_propensity(
+    rate: str, aliases: dict[str, str]
+) -> None:
+    """A propensity cannot read past states, and the other reactions stay (#454)."""
+    spec = _transitions(
+        ["S[age]", "I[age]"],
+        [
+            {"name": "infect", "from": "S[age]", "to": "I[age]", "rate": rate},
+            {"name": "recover", "from": "I[age]", "to": "S[age]", "rate": "g0"},
+        ],
+        AGE,
+    )
+    compiled = compile_spec(spec | {"aliases": aliases})
+    assert [reaction.name for reaction in compiled.reactions] == ["recover"]
+    assert [(gap.name, gap.reason) for gap in compiled.reaction_gaps] == [
+        ("infect", "history_rate")
+    ]
+    assert compiled.history_eval_fn is not None
