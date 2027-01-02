@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import os
 import pickle  # ruff: ignore[suspicious-pickle-import]
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +18,7 @@ import pytest
 from op_system import _ir_expand, compile_spec, normalize_rhs
 from op_system._deferred import Deferred
 from op_system._errors import InvalidRhsSpecError
+from op_system._ir import parse_expr_to_ir, unparse_ir
 from op_system.identity import structural_model_json
 
 if TYPE_CHECKING:
@@ -240,6 +243,8 @@ def test_changed_metadata_does_not_change_later_values() -> None:
     rhs.meta["axes"][1]["coords"].append("new")
 
     assert rhs.equations_ir == expected.equations_ir
+    for changed, kept in zip(rhs.reactions_ir, expected.reactions_ir, strict=True):  # type: ignore[union-attr]
+        assert changed.propensity_ir_full == kept.propensity_ir_full
 
 
 def test_threads_read_the_same_equations() -> None:
@@ -266,3 +271,65 @@ def test_threads_read_the_same_equations() -> None:
                 assert [repr(item) for item in rhs.equations_ir] == expected
     finally:
         sys.setswitchinterval(interval)
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs fork")
+@pytest.mark.filterwarnings("ignore:.*multi-threaded:DeprecationWarning")
+def test_a_forked_process_can_build_values() -> None:
+    """A thread that builds a value during a fork does not block the child."""
+    started = threading.Event()
+
+    def build() -> int:
+        started.set()
+        time.sleep(0.3)
+        return 1
+
+    value = Deferred(build)
+    thread = threading.Thread(target=value)
+    thread.start()
+    started.wait()
+    child = os.fork()
+    if child == 0:
+        reader = threading.Thread(target=Deferred(int), daemon=True)
+        reader.start()
+        reader.join(10)
+        os._exit(int(reader.is_alive()))
+    thread.join()
+
+    assert os.waitpid(child, 0)[1] == 0
+    assert value() == 1
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        "age=b",
+        "age=b in [a0, a2]",
+        "age=b in [a0], loc=m in [x]",
+        "age=b, loc=m in ['18-64', 'None', '-1', '07']",
+        "age=b in [0.5, 2, 1e+30]",
+        "age=b in [a0], kernel=sum",
+        "age=b, kernel=integrate",
+    ],
+)
+def test_text_of_a_sum_is_complete(options: str) -> None:
+    """Parsing the text of a sum gives the same sum."""
+    text = f"k * apply_along(I[loc, age:b], {options})"
+    expression = parse_expr_to_ir(text, lower_helpers=True)
+
+    assert parse_expr_to_ir(unparse_ir(expression), lower_helpers=True) == expression
+
+
+def test_rates_with_different_filters_differ() -> None:
+    """The filter is part of the rate text and so of the identity."""
+    spec = _spec()
+    results = []
+    for labels in ("[a0]", "[a1]"):
+        rate = f"beta * sum_over(I[loc, age:b], age=b in {labels})"
+        spec["transitions"] = [{"from": "S[loc,age]", "to": "R[loc]", "rate": rate}]
+        results.append(compile_spec(spec))
+
+    first, second = (structural_model_json(compiled) for compiled in results)
+    assert first != second
+    assert "age=b in [a0]" in first
+    assert "age=b in [a1]" in second

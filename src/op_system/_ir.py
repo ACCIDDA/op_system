@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 from itertools import count
+from keyword import iskeyword
 from typing import TYPE_CHECKING, NoReturn
 
 from ._errors import InvalidExpressionError
@@ -821,6 +822,22 @@ def _unparse_binary(
     return _wrap(sep.join(parts), need=need_parens)
 
 
+def _unparse_label(label: str) -> str:
+    """Write a filter coordinate so that the parser reads the same text.
+
+    Returns:
+        A name or a number if the label has that form, otherwise a quoted string.
+    """
+    if label.isidentifier() and not iskeyword(label):
+        return label
+    try:
+        value = ast.literal_eval(label)
+    except (SyntaxError, ValueError):
+        return repr(label)
+    plain = isinstance(value, (int, float)) and label[0] != "-" and str(value) == label
+    return label if plain and not isinstance(value, bool) else repr(label)
+
+
 def _unparse_ir(  # ruff: ignore[complex-structure, too-many-return-statements, too-many-branches, too-many-locals, too-many-statements]
     expr: Expr,
     *,
@@ -903,8 +920,14 @@ def _unparse_ir(  # ruff: ignore[complex-structure, too-many-return-statements, 
         return result
 
     if isinstance(expr, Reduce):
-        binding_str = ", ".join(f"{k}={v}" for k, v in expr.bindings)
-        suffix = f", {binding_str}" if binding_str else ""
+        filters = {
+            axis: f" in [{', '.join(map(_unparse_label, labels))}]"
+            for axis, labels in expr.filters
+        }
+        options = [f"{k}={v}{filters.get(k, '')}" for k, v in expr.bindings]
+        if expr.kernel is not None:
+            options.append(f"kernel={expr.kernel}")
+        suffix = "".join(f", {option}" for option in options)
         body_str = _unparse_ir(expr.body, parent_prec=0, is_right=False, _memo=_memo)
         result = f"{expr.kind}({body_str}{suffix})"
         if _memo is not None and key is not None:

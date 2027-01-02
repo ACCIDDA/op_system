@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from threading import RLock
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -14,6 +15,14 @@ _T = TypeVar("_T")
 #: must not build one value twice: the discarded expression would leave its ``id`` to
 #: another one. One value can need others, in any order, so all share one lock.
 BUILD_LOCK = RLock()
+
+# A child process would wait forever for a thread of its parent that builds a value.
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(
+        before=BUILD_LOCK.acquire,
+        after_in_parent=BUILD_LOCK.release,
+        after_in_child=BUILD_LOCK.release,
+    )
 
 
 class Deferred(Generic[_T]):
