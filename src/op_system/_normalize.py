@@ -30,6 +30,7 @@ import re
 import sys
 from collections.abc import Mapping as _MappingABC
 from dataclasses import dataclass, field, replace
+from functools import partial
 from itertools import chain, product
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
 
 from op_system._axes import _normalize_axes, _normalize_bracket_key
 from op_system._default_axes import apply_default_axes
+from op_system._deferred import Deferred, TransitionRecord
 from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._gauge_declarations import _normalize_gauges
 from op_system._helpers import (
@@ -93,9 +95,9 @@ from op_system._normalize_ir import (
     _build_equations_ir_from_raw,
     _build_state_templates,
     _derive_alias_strings,
-    _derive_equation_strings,
     _derive_equation_strings_lazy,
     _expand_state_templates,
+    _LazyCells,
     _partition_time_varying_shaped,
     _reject_legacy_time_varying_field,
     _resolve_time_axis_name,
@@ -835,15 +837,47 @@ def _enumerate_template_cell_names(
 
 def _memoize_unparse(
     rate_key: tuple[str, ...],
-    memo: dict[tuple[str, ...], str],
-    ir_rate_full: Expr,
-) -> str:
-    """Return ``unparse_ir(ir_rate_full)`` caching the result by ``rate_key``."""
+    memo: dict[tuple[str, ...], Deferred[str]],
+    ir_rate_full: Deferred[Expr],
+) -> Deferred[str]:
+    """Return the text of ``ir_rate_full``, with one value for each ``rate_key``."""
     cached = memo.get(rate_key)
     if cached is None:
-        cached = unparse_ir(ir_rate_full)
+        cached = Deferred(_unparse_rate, ir_rate_full)
         memo[rate_key] = cached
     return cached
+
+
+def _unparse_rate(rate: Deferred[Expr]) -> str:
+    old_limit = sys.getrecursionlimit()
+    with _raise_recursion_limit(max(old_limit, 10_000), old_limit):
+        return unparse_ir(rate())
+
+
+def _flow_of(rate: Deferred[Expr], source: Expr) -> Expr:
+    return Apply(op="*", args=(rate(), source))
+
+
+def _negative_of(flow: Deferred[Expr]) -> Expr:
+    return Apply(op="neg", args=(flow(),))
+
+
+def _read_deferred(_index: int, cell: Deferred[Expr]) -> Expr:
+    return cell()
+
+
+def _sum_of_terms(terms: tuple[Expr | Deferred[Expr], ...]) -> Expr:
+    """Build the full equation of one cell.
+
+    Returns:
+        The sum of the terms, or zero.
+    """
+    if not terms:
+        return Literal(value=0.0)
+    old_limit = sys.getrecursionlimit()
+    with _raise_recursion_limit(max(old_limit, 10_000), old_limit):
+        built = tuple(term() if isinstance(term, Deferred) else term for term in terms)
+    return built[0] if len(built) == 1 else Apply(op="+", args=built)
 
 
 def _rate_references_alias(ir_rate_raw: Expr, alias_base_set: Collection[str]) -> bool:
@@ -866,9 +900,12 @@ def _rate_ir_for_combo(  # ruff: ignore[too-many-arguments]
     ax_lookup_dict: Mapping[str, list[str]],
     ax_positions: Mapping[str, Mapping[str, int]],
     rate_ir_reduce_memo: dict[tuple[str, ...], Expr],
-    rate_ir_full_memo: dict[tuple[str, ...], Expr],
-) -> tuple[Expr, Expr, dict[str, str] | None]:
+    rate_ir_full_memo: dict[tuple[str, ...], Deferred[Expr]],
+) -> tuple[Expr, Deferred[Expr], dict[str, str] | None]:
     """Look up or build the per-combo rate IR (Reduce and full forms).
+
+    The full form has one term for each summed coordinate, so it is built when it is
+    read.
 
     Returns:
         ``(ir_rate_reduce, ir_rate_full, assignment)`` where ``assignment``
@@ -890,12 +927,15 @@ def _rate_ir_for_combo(  # ruff: ignore[too-many-arguments]
     cached_rate_full = rate_ir_full_memo.get(rate_key)
     if cached_rate_full is None:
         assignment = assignment or dict(zip(wildcard_axes, combo, strict=True))
-        cached_rate_full = expand_reduce_pointwise(
+        cached_rate_full = Deferred(
+            partial(
+                expand_reduce_pointwise,
+                axes=axes,
+                shaped_params=shaped,
+                lhs_assignment=assignment,
+                axis_coords=ax_lookup_dict,
+            ),
             cached_rate_reduce,
-            axes=list(axes),
-            shaped_params=shaped,
-            lhs_assignment=assignment,
-            axis_coords=ax_lookup_dict,
         )
         rate_ir_full_memo[rate_key] = cached_rate_full
     return cached_rate_reduce, cached_rate_full, assignment
@@ -918,7 +958,7 @@ def _synthesize_template_uniform(  # ruff: ignore[too-many-arguments]
     cells_by_base: Mapping[str, list[str]],
     enum_cache: dict[tuple[str, tuple[Any, ...]], list[str]],
     d_ir_reduce: dict[str, list[Expr]],
-    d_ir_full: dict[str, list[Expr]],
+    d_ir_full: dict[str, list[Expr | Deferred[Expr]]],
     all_syms: set[str],
 ) -> None:
     """Synthesize the template-uniform IR for one transition.
@@ -1010,19 +1050,25 @@ def _synthesize_template_uniform(  # ruff: ignore[too-many-arguments]
     # transition would need its own per-cell pointwise expansion and
     # the per-cell ``inline_aliases`` would not hit the shared
     # ``result_memo``.
-    synth_to_full = expand_reduce_pointwise(
+    synth_to_full = Deferred(
+        partial(
+            expand_reduce_pointwise,
+            axes=axes,
+            shaped_params=shaped,
+            open_axes=ax_lookup_dict,
+            axis_coords=ax_lookup_dict,
+        ),
         synth_to,
-        axes=list(axes),
-        shaped_params=shaped,
-        open_axes=ax_lookup_dict,
-        axis_coords=ax_lookup_dict,
     )
-    synth_neg_full = expand_reduce_pointwise(
+    synth_neg_full = Deferred(
+        partial(
+            expand_reduce_pointwise,
+            axes=axes,
+            shaped_params=shaped,
+            open_axes=ax_lookup_dict,
+            axis_coords=ax_lookup_dict,
+        ),
         synth_neg,
-        axes=list(axes),
-        shaped_params=shaped,
-        open_axes=ax_lookup_dict,
-        axis_coords=ax_lookup_dict,
     )
     for to_name in to_names_for_synthesis:
         d_ir_reduce[to_name].append(synth_to)
@@ -1315,7 +1361,7 @@ def _synthesize_routing(  # ruff: ignore[too-many-arguments, complex-structure]
     cells_by_base: Mapping[str, list[str]],
     enum_cache: dict[tuple[str, tuple[Any, ...]], list[str]],
     d_ir_reduce: dict[str, list[Expr]],
-    d_ir_full: dict[str, list[Expr]],
+    d_ir_full: dict[str, list[Expr | Deferred[Expr]]],
     all_syms: set[str],
     outflow_rate: Expr | None = None,
 ) -> None:
@@ -1412,19 +1458,25 @@ def _synthesize_routing(  # ruff: ignore[too-many-arguments, complex-structure]
     )
 
     all_syms |= free_symbols(inflow) | free_symbols(outflow)
-    inflow_full = expand_reduce_pointwise(
+    inflow_full = Deferred(
+        partial(
+            expand_reduce_pointwise,
+            axes=axes,
+            shaped_params=shaped,
+            open_axes=ax_lookup_dict,
+            axis_coords=ax_lookup_dict,
+        ),
         inflow,
-        axes=list(axes),
-        shaped_params=shaped,
-        open_axes=ax_lookup_dict,
-        axis_coords=ax_lookup_dict,
     )
-    outflow_full = expand_reduce_pointwise(
+    outflow_full = Deferred(
+        partial(
+            expand_reduce_pointwise,
+            axes=axes,
+            shaped_params=shaped,
+            open_axes=ax_lookup_dict,
+            axis_coords=ax_lookup_dict,
+        ),
         outflow,
-        axes=list(axes),
-        shaped_params=shaped,
-        open_axes=ax_lookup_dict,
-        axis_coords=ax_lookup_dict,
     )
 
     def _cells(base: str, tokens: tuple[Any, ...]) -> list[str]:
@@ -1461,7 +1513,7 @@ def _synthesize_coord_shift(  # ruff: ignore[too-many-arguments]
     cells_by_base: Mapping[str, list[str]],
     enum_cache: dict[tuple[str, tuple[Any, ...]], list[str]],
     d_ir_reduce: dict[str, list[Expr]],
-    d_ir_full: dict[str, list[Expr]],
+    d_ir_full: dict[str, list[Expr | Deferred[Expr]]],
     all_syms: set[str],
 ) -> None:
     """Lower an axis-wide coordinate shift as one routing transition per template.
@@ -1549,7 +1601,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
     time_axis_name: str | None = None,
     alias_bases: set[str] | None = None,
 ) -> tuple[
-    tuple[Expr | None, ...],
+    _LazyCells,
     tuple[Expr | None, ...],
     list[dict[str, Any]],
     set[str],
@@ -1562,15 +1614,18 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
     Raises:
         InvalidRhsSpecError: If any transition is invalid.
     """
-    from op_system._ir_expand import expand_reduce_pointwise  # ruff: ignore[import-outside-top-level]
+    from op_system._ir_expand import (  # ruff: ignore[import-outside-top-level]
+        check_reductions,
+        expand_reduce_pointwise,
+    )
 
-    shaped = shaped_params or {}
+    shaped = dict(shaped_params or {})
     masks = mask_names or {}
     ax_lookup_dict = dict(axis_lookup)
     ax_positions = _build_axis_positions(ax_lookup_dict)
     alias_base_set: set[str] = set(alias_bases or ())
     layouts = template_layouts(template_map)
-    d_ir_full: dict[str, list[Expr]] = {s: [] for s in state_expanded}
+    d_ir_full: dict[str, list[Expr | Deferred[Expr]]] = {s: [] for s in state_expanded}
     d_ir_reduce: dict[str, list[Expr]] = {s: [] for s in state_expanded}
     all_syms: set[str] = set()
     transitions_expanded_out: list[dict[str, Any]] = []
@@ -1635,6 +1690,8 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 layouts=layouts,
                 axis_coords=ax_lookup_dict,
             )
+            # The sums are expanded when they are read. An invalid one is refused here.
+            check_reductions(ir_rate_raw, axes=axes)
             shift = tr_valid.get(COORD_SHIFT_KEY)
             if isinstance(shift, _AxisShift):
                 _synthesize_coord_shift(
@@ -1839,12 +1896,13 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 # ``Subscript("alias", (AxisIndex(coord=None), ...))``
                 # would slip through unresolved and break compilation.
                 tpl_uniform = False
-            tpl_neg_flow_full: Expr | None = None
-            tpl_flow_full: Expr | None = None
+            tpl_neg_flow_full: Deferred[Expr] | None = None
+            tpl_flow_full: Deferred[Expr] | None = None
+            # Without a reduction the full form costs no more than the reduced form.
+            rate_has_sum = any(isinstance(node, Reduce) for node in walk(ir_rate_raw))
             tpl_neg_flow_reduce: Expr | None = None
             tpl_flow_reduce: Expr | None = None
-            tpl_ir_rate_full: Expr | None = None
-            tpl_rate_string: str | None = None
+            tpl_rate_text: Deferred[str] | None = None
             if tpl_uniform:
                 # Build template-form (axes symbolic) rate IR once.
                 tpl_ir_rate_reduce = expand_inline_templates(
@@ -1853,12 +1911,15 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                     shaped_params=shaped,
                     axis_lookup=ax_lookup_dict,
                 )
-                tpl_ir_rate_full = expand_reduce_pointwise(
+                tpl_ir_rate_full = Deferred(
+                    partial(
+                        expand_reduce_pointwise,
+                        axes=axes,
+                        shaped_params=shaped,
+                        open_axes=ax_lookup_dict,
+                        axis_coords=ax_lookup_dict,
+                    ),
                     tpl_ir_rate_reduce,
-                    axes=list(axes),
-                    shaped_params=shaped,
-                    open_axes=ax_lookup_dict,
-                    axis_coords=ax_lookup_dict,
                 )
                 # ``from`` reference as a template-form Subscript over the
                 # from-template's wildcard axes.
@@ -1866,12 +1927,12 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                     name=frm_base,
                     indices=tuple(AxisIndex(axis=ax, coord=None) for ax in frm_wc_axes),
                 )
-                tpl_flow_full = Apply(op="*", args=(tpl_ir_rate_full, tpl_from_sub))
+                tpl_flow_full = Deferred(_flow_of, tpl_ir_rate_full, tpl_from_sub)
                 tpl_flow_reduce = Apply(op="*", args=(tpl_ir_rate_reduce, tpl_from_sub))
-                tpl_neg_flow_full = Apply(op="neg", args=(tpl_flow_full,))
+                tpl_neg_flow_full = Deferred(_negative_of, tpl_flow_full)
                 tpl_neg_flow_reduce = Apply(op="neg", args=(tpl_flow_reduce,))
                 all_syms |= free_symbols(tpl_ir_rate_reduce)
-                tpl_rate_string = unparse_ir(tpl_ir_rate_full)
+                tpl_rate_text = Deferred(_unparse_rate, tpl_ir_rate_full)
             # Reduce bindings: from-template axes that need to be summed
             # away when evaluating the to-side. Always include from-pinned
             # axes (the mask inside the reduce filters to the pinned
@@ -1910,8 +1971,8 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 }
                 rate_axes_used = [a for a in wildcard_axes if a in seen_axes]
             rate_ir_reduce_memo: dict[tuple[str, ...], Expr] = {}
-            rate_ir_full_memo: dict[tuple[str, ...], Expr] = {}
-            rate_str_memo: dict[tuple[str, ...], str] = {}
+            rate_ir_full_memo: dict[tuple[str, ...], Deferred[Expr]] = {}
+            rate_str_memo: dict[tuple[str, ...], Deferred[str]] = {}
             rate_syms_seen: set[tuple[str, ...]] = set()
             # ``render_selector`` is deterministic in the wildcard-token
             # coords for a given (base, tokens) pair; memoize by the
@@ -1979,7 +2040,6 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 # therefore skip per-combo rate construction entirely.
                 if tpl_uniform:
                     ir_rate_reduce: Expr = tpl_ir_rate_reduce
-                    ir_rate_full: Expr = tpl_ir_rate_full  # type: ignore[assignment]
                 else:
                     rate_key = tuple(combo[i] for i in rate_key_idx)
                     ir_rate_reduce, ir_rate_full, assignment = _rate_ir_for_combo(
@@ -2002,9 +2062,9 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 # from-template's wildcard axes, and the resulting
                 # ``flow_full`` / ``flow_reduce`` / negated forms are the
                 # SAME IR object for every combo of this transition.
-                flow_full: Expr
+                flow_full: Expr | Deferred[Expr]
                 flow_reduce: Expr
-                neg_flow_full: Expr | None
+                neg_flow_full: Expr | Deferred[Expr] | None
                 neg_flow_reduce: Expr | None
                 if tpl_uniform:
                     flow_full = tpl_flow_full  # type: ignore[assignment]
@@ -2026,9 +2086,9 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                                 )
                             )
                         from_sym = Sym(name=from_name)
-                        flow_full = Apply(op="*", args=(ir_rate_full, from_sym))
+                        flow_full = Deferred(_flow_of, ir_rate_full, from_sym)
                         flow_reduce = Apply(op="*", args=(ir_rate_reduce, from_sym))
-                        neg_flow_full = Apply(op="neg", args=(flow_full,))
+                        neg_flow_full = Deferred(_negative_of, flow_full)
                         neg_flow_reduce = Apply(op="neg", args=(flow_reduce,))
 
                 # Accumulate: from_state gets -flow, to_state gets +flow.
@@ -2083,16 +2143,15 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 # projection key (same projected assignment -> same
                 # rate IR -> same string).
                 if tpl_uniform:
-                    rate_string: str = tpl_rate_string  # type: ignore[assignment]
+                    rate_text = cast("Deferred[str]", tpl_rate_text)
                 else:
-                    rate_string = _memoize_unparse(
-                        rate_key, rate_str_memo, ir_rate_full
-                    )
+                    rate_text = _memoize_unparse(rate_key, rate_str_memo, ir_rate_full)
                 tr_out: dict[str, Any] = dict(tr_valid)
                 tr_out.pop(ORIGIN_KEY, None)
                 tr_out["from"] = None if source_only else from_name
                 tr_out["to"] = to_name
-                tr_out["rate"] = rate_string
+                if not rate_has_sum:
+                    tr_out["rate"] = rate_text()
                 if name_s:
                     if substitution_plan is None:
                         substitution_plan = _prepare_template_substitutions(
@@ -2106,6 +2165,8 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                         axis_lookup=ax_lookup_dict,
                         _prepared=substitution_plan,
                     )
+                if rate_has_sum:
+                    tr_out = TransitionRecord(tr_out, rate_text)
                 transitions_expanded_out.append(tr_out)
 
             # Synthesize template-uniform IR for this transition when the
@@ -2139,7 +2200,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
     # of term ids so downstream identity-keyed memos (unparse_ir,
     # free_symbols, inline_aliases) see one wrapper instead of one
     # per cell. Issue #145.
-    sum_dedup_full: dict[tuple[int, ...], Expr] = {}
+    full_cells: dict[tuple[int, ...], Deferred[Expr]] = {}
     sum_dedup_reduce: dict[tuple[int, ...], Expr] = {}
 
     def _sum_terms(
@@ -2158,8 +2219,14 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
         dedup[key] = node
         return node
 
-    equations_ir_pre = tuple(
-        _sum_terms(d_ir_full[s], sum_dedup_full) for s in state_expanded
+    def _full_cell(name: str) -> Deferred[Expr]:
+        terms = tuple(d_ir_full[name])
+        return full_cells.setdefault(
+            tuple(id(term) for term in terms), Deferred(_sum_of_terms, terms)
+        )
+
+    equations_ir_pre = _LazyCells(
+        tuple(_full_cell(s) for s in state_expanded), _read_deferred
     )
     equations_ir_reduce_pre = tuple(
         _sum_terms(d_ir_reduce[s], sum_dedup_reduce) for s in state_expanded
@@ -2462,7 +2529,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
     time_varying_set = set(time_varying_full)
     axis_name_set = set(axis_lookup_dict)
     template_base_set = {parse_selector(k)[0] for k in template_map_all}
-    eqs_tuple = _derive_equation_strings(equations_ir_pre_inline)
+    eqs_tuple = _derive_equation_strings_lazy(equations_ir_pre_inline)
     # Inline aliases directly into the per-cell IR we already built in
     # ``_build_transition_equations_ir`` rather than re-parsing the
     # round-tripped equation strings. Avoids 73k x ``parse_expr_to_ir``
@@ -2527,25 +2594,25 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
             return cached_apply
         return _inline_one(expr)
 
-    equations_ir_built_list: list[Expr | None] = []
-    for expr in equations_ir_pre_inline:
-        if expr is None:
-            equations_ir_built_list.append(None)
-            continue
+    def _inline_cell(expr: Expr) -> Expr:
         if not aliases_ir_map:
-            equations_ir_built_list.append(expr)
-            continue
-        cached_outer = outer_inline_memo.get(id(expr))
-        if cached_outer is not None:
-            equations_ir_built_list.append(cached_outer)
-            continue
-        try:
-            result_expr = _inline_outer(expr)
-        except (ValueError, RecursionError):
-            result_expr = expr
-        outer_inline_memo[id(expr)] = result_expr
-        equations_ir_built_list.append(result_expr)
-    equations_ir_built = tuple(equations_ir_built_list)
+            return expr
+        if id(expr) not in outer_inline_memo:
+            old_limit = sys.getrecursionlimit()
+            with _raise_recursion_limit(max(old_limit, 10_000), old_limit):
+                try:
+                    outer_inline_memo[id(expr)] = _inline_outer(expr)
+                except (ValueError, RecursionError):
+                    outer_inline_memo[id(expr)] = expr
+        return outer_inline_memo[id(expr)]
+
+    # The vectorized path reads a few cells only, and a sum in an alias has one term
+    # for each summed coordinate in each cell, so cells are built when they are read.
+    # The sequence keeps the expressions whose ``id`` the memos use.
+    equations_ir_built = _LazyCells(
+        tuple(range(len(equations_ir_pre_inline))),
+        lambda index, _: _inline_cell(equations_ir_pre_inline[index]),
+    )
     param_names = _sorted_unique(
         sym
         for sym in all_syms

@@ -804,8 +804,7 @@ def _unparse_binary(
     sep = f" {op} "
     # Fold args left-associatively so multi-arg flatten still renders correctly.
     args = expr.args
-    left_str = _unparse_ir(args[0], parent_prec=prec, is_right=False, _memo=_memo)
-    rendered = left_str
+    parts = [_unparse_ir(args[0], parent_prec=prec, is_right=False, _memo=_memo)]
     # ``a - (b + c)``: an operand of the same precedence needs parentheses too.
     grouped = op in _LEFT_ASSOC_NEEDS_RIGHT_PARENS
     for nxt in args[1:]:
@@ -815,11 +814,11 @@ def _unparse_binary(
             is_right=not grouped,
             _memo=_memo,
         )
-        rendered = f"{rendered}{sep}{right_str}"
+        parts.append(right_str)
     need_parens = prec < parent_prec or (
         prec == parent_prec and is_right and op in _LEFT_ASSOC_NEEDS_RIGHT_PARENS
     )
-    return _wrap(rendered, need=need_parens)
+    return _wrap(sep.join(parts), need=need_parens)
 
 
 def _unparse_ir(  # ruff: ignore[complex-structure, too-many-return-statements, too-many-branches, too-many-locals, too-many-statements]

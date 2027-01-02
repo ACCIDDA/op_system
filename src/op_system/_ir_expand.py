@@ -30,6 +30,7 @@ from op_system._ir import (
     Subscript,
     Sym,
     _map_children,
+    walk,
 )
 from op_system._sum_values import coordinate_array_axis
 from op_system._templates import _sanitize_fragment
@@ -159,19 +160,21 @@ def _expand_children(  # ruff: ignore[too-many-arguments]
     )
 
 
-def _expand_one_reduce(  # ruff: ignore[too-many-arguments]
-    expr: Reduce,
-    *,
-    axes: Sequence[Mapping[str, Any]],
-    shaped_params: Mapping[str, tuple[str, ...]],
-    lhs_assignment: Mapping[str, str],
-    open_axes: Collection[str],
-    axis_coords: Mapping[str, Sequence[str]],
-) -> Expr:
-    """Expand a single ``Reduce`` node into a pointwise weighted-sum IR.
+def check_reductions(expr: Expr, *, axes: Sequence[Mapping[str, Any]]) -> None:
+    """Report the errors of ``expand_reduce_pointwise`` without expanding ``expr``."""
+    for node in walk(expr):
+        if isinstance(node, Reduce):
+            _reduction_terms(node, axes=axes)
+
+
+def _reduction_terms(
+    expr: Reduce, *, axes: Sequence[Mapping[str, Any]]
+) -> tuple[str, list[tuple[str, str, list[str] | None]], list[list[tuple[str, float]]]]:
+    """Select the coordinates and weights of a ``Reduce`` node.
 
     Returns:
-        The pointwise IR replacement for ``expr``.
+        The kernel, the bindings ``(axis, variable, filter)``, and the coordinates with
+        their weights for each binding.
     """
     # Late import to avoid a hard cycle: _normalize_ir imports _ir_expand
     # for its IR-build path.
@@ -183,7 +186,6 @@ def _expand_one_reduce(  # ruff: ignore[too-many-arguments]
     axis_lookup: dict[str, dict[str, Any]] = {
         str(ax.get("name")): dict(ax) for ax in axes if ax.get("name")
     }
-    axis_order = tuple(str(ax["name"]) for ax in axes if ax.get("name"))
     filters_dict: dict[str, list[str] | None] = {
         ax: list(coords) if coords else None for ax, coords in expr.filters
     }
@@ -209,6 +211,25 @@ def _expand_one_reduce(  # ruff: ignore[too-many-arguments]
         )
         for ax_name, _var, filt in bindings
     ]
+    return kernel, bindings, axis_options
+
+
+def _expand_one_reduce(  # ruff: ignore[too-many-arguments]
+    expr: Reduce,
+    *,
+    axes: Sequence[Mapping[str, Any]],
+    shaped_params: Mapping[str, tuple[str, ...]],
+    lhs_assignment: Mapping[str, str],
+    open_axes: Collection[str],
+    axis_coords: Mapping[str, Sequence[str]],
+) -> Expr:
+    """Expand a single ``Reduce`` node into a pointwise weighted-sum IR.
+
+    Returns:
+        The pointwise IR replacement for ``expr``.
+    """
+    axis_order = tuple(str(ax["name"]) for ax in axes if ax.get("name"))
+    kernel, bindings, axis_options = _reduction_terms(expr, axes=axes)
 
     var_to_axis: dict[str, str] = {var: ax for ax, var, _ in bindings}
     terms: list[Expr] = []

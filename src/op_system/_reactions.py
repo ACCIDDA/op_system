@@ -63,10 +63,12 @@ must belong to the destination's wildcard set.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 from itertools import starmap
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from op_system._axes import _normalize_bracket_key
+from op_system._deferred import Deferred
 from op_system._errors import InvalidRhsSpecError
 from op_system._helpers import _get_required_str
 from op_system._infer_reactants import (
@@ -270,6 +272,12 @@ class ReactionArtifactIR:
     dependencies: tuple[ReactionReactantIR, ...] = ()
     propensity_order: int | None = None
     dependencies_complete: bool = False
+
+    def __getattribute__(self, name: str) -> Any:  # ruff: ignore[any-type]
+        # Compilation does not read the full forms, and a nested sum can have millions
+        # of terms, so a field can hold a value that is built when it is read.
+        value = object.__getattribute__(self, name)
+        return value() if isinstance(value, Deferred) else value
 
 
 @dataclass(frozen=True, slots=True)
@@ -1217,6 +1225,21 @@ def _mask_routing_diagonal(
     return Apply(op="*", args=(propensity, offdiag))
 
 
+def _full_propensity(
+    rate: Deferred[Expr],
+    source: Expr,
+    shift: object,
+    tr_map: Mapping[str, Any],
+    route_label: str | None,
+) -> Expr:
+    flow = _mask_stay_sources(shift, Apply(op="*", args=(rate(), source)))
+    return _mask_routing_diagonal(tr_map, route_label, flow)
+
+
+def _text_of(rate: Deferred[Expr]) -> str:
+    return unparse_ir(rate())
+
+
 def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-locals, too-many-statements]
     transitions_raw: list[Mapping[str, Any]],
     *,
@@ -1268,7 +1291,7 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
         error -- see module docstring). Each omission is recorded in
         ``gaps`` as a :class:`ReactionGap` with its reason.
     """
-    shaped = shaped_params or {}
+    shaped = dict(shaped_params or {})
     declared_state_axes = state_axes or {}
     alias_bodies = _build_alias_bodies(
         aliases_raw or {},
@@ -1379,12 +1402,15 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
             shaped_params=shaped,
             axis_lookup=axis_lookup,
         )
-        rate_ir_full = expand_reduce_pointwise(
+        rate_ir_full = Deferred(
+            partial(
+                expand_reduce_pointwise,
+                axes=axes,
+                shaped_params=shaped,
+                open_axes=axis_names,
+                axis_coords=axis_lookup,
+            ),
             rate_ir_reduce,
-            axes=list(axes),
-            shaped_params=shaped,
-            open_axes=axis_names,
-            axis_coords=axis_lookup,
         )
 
         if source_only:
@@ -1424,14 +1450,11 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
                     for tok in frm_tokens
                 ),
             )
-            propensity_ir_full = _mask_stay_sources(
-                shift, Apply(op="*", args=(rate_ir_full, from_sub))
+            propensity_ir_full = Deferred(
+                _full_propensity, rate_ir_full, from_sub, shift, tr_map, route_label
             )
             propensity_ir_reduce = _mask_stay_sources(
                 shift, Apply(op="*", args=(rate_ir_reduce, from_sub))
-            )
-            propensity_ir_full = _mask_routing_diagonal(
-                tr_map, route_label, propensity_ir_full
             )
             propensity_ir_reduce = _mask_routing_diagonal(
                 tr_map, route_label, propensity_ir_reduce
@@ -1480,9 +1503,9 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
                 to_axes=tuple(to_wc_axes),
                 pinned=pinned,
                 from_pinned=from_pinned,
-                rate_ir_full=rate_ir_full,
-                rate_string=unparse_ir(rate_ir_full),
-                propensity_ir_full=propensity_ir_full,
+                rate_ir_full=rate_ir_full,  # type: ignore[arg-type]
+                rate_string=Deferred(_text_of, rate_ir_full),  # type: ignore[arg-type]
+                propensity_ir_full=propensity_ir_full,  # type: ignore[arg-type]
                 propensity_ir_reduce=propensity_ir_reduce,
                 reactants=metadata.reactants,
                 reactants_complete=metadata.complete,

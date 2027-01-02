@@ -18,6 +18,15 @@ loosely follows
   brackets. `S[age]` overrides them, and `S[]` is a state without axes. Without the key,
   a bare state stays scalar (#48).
 
+### Changed
+
+- Transitions models with sums compile much faster and use less memory. Each sum was
+  written out for each cell, although the vectorized evaluation does not use that form.
+  It is now written when `equations`, the `rate` of an entry of `meta["transitions"]` or
+  the full form of a reaction is read. The values, the structural identity and the errors
+  at compilation stay the same. With a sum over two axes in the force of infection, a
+  model with 2,400 states compiles in less than 0.1 s, before about 30 s (#456).
+
 ### Fixed
 
 - The options of `convolve_history` read the variable of a sum over a continuous axis as
@@ -30,6 +39,9 @@ loosely follows
 - Two nested sums over one axis keep their variables apart if only an option of
   `convolve_history` reads both, as in `window=V[z:w] + V[z:v]`. The result was wrong
   (#447).
+- An option of `convolve_history` in a sum can read the current cell, as in
+  `sum_over(convolve_history(U[a:b], kernel=g, window=V[a]), a=b)`. Each cell got the
+  option of one cell, without an error (#447).
 - A named transition whose rate has a history operator is listed in `reaction_gaps` with
   the reason `history_rate`, and is no longer in `reactions`. Its `propensity_fn` always
   failed, although `reaction_gaps` was empty. `reaction_balances` therefore reports the

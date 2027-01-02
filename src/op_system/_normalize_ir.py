@@ -1280,51 +1280,6 @@ class _LazyUnparse:
         return self._unparse(index, self._ir[index])
 
 
-def _derive_equation_strings(
-    equations_ir: tuple[Expr | None, ...],
-    *,
-    _unparse_memo: dict[tuple[int, int, bool], str] | None = None,
-) -> tuple[str, ...]:
-    """Render each equation's RHS directly from typed IR.
-
-    Args:
-        equations_ir: Tuple of equation IR expressions.
-        _unparse_memo: Optional identity-keyed cache to share with
-            other ``unparse_ir`` calls (e.g. alias-body rendering).
-            When omitted, a fresh dict is used internally.
-
-    Returns:
-        Tuple of equation strings aligned with ``equations_ir``.
-
-    Raises:
-        InvalidRhsSpecError: If any equation IR is missing or cannot be
-            rendered back to source.
-    """
-    old_limit = sys.getrecursionlimit()
-    needed = max(old_limit, 10_000)
-    with _raise_recursion_limit(needed, old_limit):
-        # Identity-keyed memo so rendering shared sub-IR (e.g. one
-        # template's synthesized ``synth_to`` / ``synth_neg`` IR object
-        # installed into every cell's equation; issue #145) runs once
-        # rather than once per cell.
-        unparse_memo: dict[tuple[int, int, bool], str] = (
-            _unparse_memo if _unparse_memo is not None else {}
-        )
-        rendered: list[str] = []
-        for idx, ir in enumerate(equations_ir):
-            if ir is None:
-                raise InvalidRhsSpecError(
-                    detail=f"equations[{idx}] is missing typed IR during rendering"
-                )
-            try:
-                rendered.append(unparse_ir(ir, _memo=unparse_memo))
-            except (ValueError, RecursionError) as exc:
-                raise InvalidRhsSpecError(
-                    detail=f"equations[{idx}] could not be rendered from typed IR"
-                ) from exc
-        return tuple(rendered)
-
-
 def _derive_alias_strings(
     aliases_ir: Mapping[str, Expr],
     alias_order: Iterable[str],
