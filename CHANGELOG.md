@@ -18,6 +18,23 @@ loosely follows
   brackets. `S[age]` overrides them, and `S[]` is a state without axes. Without the key,
   a bare state stays scalar (#48).
 
+### Changed
+
+- Transitions models with sums compile much faster and use less memory. Each sum was
+  written out for each cell, although the vectorized evaluation does not use that form.
+  It is now written when `equations`, `equations_ir` or the full form of a reaction is
+  read. With a sum over three axes in the force of infection, a model with 2,400 states
+  compiles in about 0.1 s, before about 30 s. Equations and the errors at compilation
+  stay the same (#456).
+- The `rate` of an entry in `meta["transitions"]` keeps a sum as
+  `sum_over(I[loc, age:b], age=b)`. It had one term for each coordinate. Axes inside the
+  sum without a coordinate are those of the cells in `from` and `to`. **The structural
+  identity and the diagram digest of models with a sum in a rate change**, because both
+  contain this text (#456).
+- `equations` and `equations_ir` of a transitions model are lazy sequences and not tuples,
+  as for models of equations. Use `tuple(...)` where a tuple is needed. A model keeps more
+  memory than before after all its equations are read (#456).
+
 ### Fixed
 
 - The options of `convolve_history` read the variable of a sum over a continuous axis as
@@ -30,6 +47,13 @@ loosely follows
 - Two nested sums over one axis keep their variables apart if only an option of
   `convolve_history` reads both, as in `window=V[z:w] + V[z:v]`. The result was wrong
   (#447).
+- Two history signals whose sums differ only in a filter or in `kernel` are separate
+  signals. In `convolve_history(sum_over(U[a:b], a=b in [p]), kernel=g)` and the same
+  with `[q]`, both had one signal id, so a provider mixed their histories. Texts of such
+  sums, as in `signal_expr`, now contain the filter and the kernel (#456).
+- An option of `convolve_history` in a sum can read the current cell, as in
+  `sum_over(convolve_history(U[a:b], kernel=g, window=V[a]), a=b)`. Each cell got the
+  option of one cell, without an error (#447).
 - A named transition whose rate has a history operator is listed in `reaction_gaps` with
   the reason `history_rate`, and is no longer in `reactions`. Its `propensity_fn` always
   failed, although `reaction_gaps` was empty. `reaction_balances` therefore reports the

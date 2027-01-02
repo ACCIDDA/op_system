@@ -116,6 +116,21 @@ def test_options_are_part_of_a_signal() -> None:
     assert len(compiled.history_requirements) == 2
 
 
+def test_filters_and_kernels_are_part_of_a_signal() -> None:
+    """Sums over different coordinates or with different weights are not mixed."""
+    compiled = _compile({
+        "U[a]": "0",
+        "X": _signal("sum_over(U[a:v], a=v in [p])"),
+        "Y": _signal("sum_over(U[a:v], a=v in [q])"),
+    })
+    result, _ = _query(compiled, U=U, X=np.array(0.0), Y=np.array(0.0))
+    np.testing.assert_array_equal([result["X"], result["Y"]], 3 * U)
+    assert [item["signal_expr"] for item in compiled.history_requirements] == [
+        "sum_over(U[a:v], a=v in [p])",
+        "sum_over(U[a:v], a=v in [q])",
+    ]
+
+
 def test_an_id_has_one_array_layout() -> None:
     """A sum over another axis queries the same signal with one more dimension."""
     compiled = _compile({

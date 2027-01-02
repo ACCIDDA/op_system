@@ -230,3 +230,31 @@ def test_undeclared_axis_is_named() -> None:
             "state": ["W[z]", "T"],
             "equations": {"W[z]": "0", "T": "integrate_over(W[z:v]*v, nope=v)"},
         })
+
+
+def test_history_option_reads_the_current_cell_in_a_sum() -> None:
+    """Each cell keeps its own option while the signal is summed."""
+
+    class Provider:
+        @staticmethod
+        def query(signal_id: int, body: Any, **options: Any) -> Any:  # ruff: ignore[any-type]
+            del signal_id
+            return body * options["window"]
+
+    term = "sum_over(convolve_history(U[a:b], kernel=g, window=V[a]), a=b)"
+    compiled = compile_spec({
+        "kind": "expr",
+        "axes": [{"name": "a", "coords": ["p", "q"]}],
+        "state": ["U[a]"],
+        "equations": {"U[a]": term},
+    })
+    history_eval = compiled.history_eval_fn
+    assert history_eval is not None
+    result = history_eval(
+        0.0,
+        {"U": np.array([2.0, 3.0])},
+        history_provider=Provider(),
+        V=np.array([11.0, 13.0]),
+    )
+
+    np.testing.assert_allclose(result["U"], [55.0, 65.0])

@@ -26,7 +26,7 @@ from op_system._ir import (
     unparse_ir,
     walk,
 )
-from op_system._normalize_ir import _derive_alias_strings, _derive_equation_strings
+from op_system._normalize_ir import _derive_alias_strings, _derive_equation_strings_lazy
 from op_system.specs import (
     ExprRhs,
     NormalizedRhs,
@@ -69,7 +69,7 @@ def test_derive_equation_strings_requires_typed_ir() -> None:
         InvalidRhsSpecError,
         match=r"equations\[0\] is missing typed IR",
     ):
-        _derive_equation_strings((None,))
+        _derive_equation_strings_lazy((None,))
 
 
 def test_derive_alias_strings_requires_typed_ir() -> None:
