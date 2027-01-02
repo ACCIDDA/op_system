@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from op_system._errors import InvalidExpressionError, InvalidRhsSpecError
 from op_system._ir import (
+    _HELPER_HISTORY_OPS,
     _HELPER_REDUCE_OPS,
     Apply,
     HistoryOp,
@@ -24,11 +25,13 @@ from op_system._ir import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping, MutableMapping, Sequence
+    from collections.abc import Iterator, Mapping, MutableMapping, Sequence
 
     from op_system._ir import Expr
 
 _PREFIX = "__op_system_coord__"
+# Options of history operators whose plain value is the name of something.
+_NAMED_OPTIONS = frozenset({"kernel", "interpolation", "history_axis"})
 
 
 def coordinate_array_axis(name: str) -> str | None:
@@ -125,9 +128,22 @@ def _plain_variables(expr: Expr, scope: Mapping[str, str]) -> Iterator[tuple[str
             yield from _plain_variables(arg, scope)
     elif isinstance(expr, HistoryOp):
         yield from _plain_variables(expr.body, scope)
+        for name, value in expr.options:
+            if _is_expression(name, value):
+                yield from _plain_variables(value, scope)
     elif isinstance(expr, Reduce):
         own = {variable: axis for axis, variable in expr.bindings}
         yield from _plain_variables(expr.body, {**scope, **own})
+
+
+def _is_expression(option: str | None, value: Expr | ast.expr) -> bool:
+    """Tell whether an option of a history operator has a value, unlike a name.
+
+    Returns:
+        False for ``kernel=gamma`` or ``history_axis=a``, also if this is the name of
+        the variable of a sum.
+    """
+    return option not in _NAMED_OPTIONS or not isinstance(value, Sym | ast.Name)
 
 
 def _plain_names(
@@ -138,11 +154,17 @@ def _plain_names(
         yield node, scope[node.id]
     if isinstance(node, ast.Call):
         scope = {**scope, **_own_variables(node)}
-        children: Iterable[ast.AST] = node.args
+        children: list[ast.AST] = list(node.args)
+        if isinstance(node.func, ast.Name) and node.func.id in _HELPER_HISTORY_OPS:
+            children += [
+                keyword.value
+                for keyword in node.keywords
+                if _is_expression(keyword.arg, keyword.value)
+            ]
     elif isinstance(node, ast.Subscript):
-        children = ()
+        children = []
     else:
-        children = ast.iter_child_nodes(node)
+        children = list(ast.iter_child_nodes(node))
     for child in children:
         if isinstance(child, ast.expr):
             yield from _plain_names(child, scope)

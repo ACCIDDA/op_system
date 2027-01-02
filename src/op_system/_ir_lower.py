@@ -1564,7 +1564,10 @@ def _binding_needs_own_label(  # ruff: ignore[too-many-return-statements]
             for a in expr.args
         )
     if isinstance(expr, HistoryOp):
-        return _binding_needs_own_label(expr.body, axis=axis, binding_var=binding_var)
+        return any(
+            _binding_needs_own_label(part, axis=axis, binding_var=binding_var)
+            for part in (expr.body, *(value for _, value in expr.options))
+        )
     if isinstance(expr, Reduce):
         # An inner Reduce shadows its own bindings but not the outer
         # axis/var pair we're searching for unless one of its bindings

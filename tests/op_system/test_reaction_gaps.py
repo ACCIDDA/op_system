@@ -206,3 +206,38 @@ def test_rates_with_a_history_have_no_propensity(
         ("infect", "history_rate")
     ]
     assert compiled.history_eval_fn is not None
+
+
+def test_every_kind_of_transition_reports_a_history_rate() -> None:
+    """Scalar, source-only and shifted transitions, in the order of the model."""
+    signal = "convolve_history({}, kernel=g, window=2)"
+    scalar = _transitions(
+        ["S", "I"],
+        [
+            {"name": "infect", "from": "S", "to": "I", "rate": signal.format("I")},
+            {"name": "recover", "from": "I", "to": "S", "rate": "g0"},
+            {"name": "import", "to": "I", "rate": signal.format("S")},
+        ],
+    )
+    shifted = _transitions(
+        ["S[age]"],
+        [
+            {
+                "name": "ageing",
+                "coord_shift": {
+                    "axis": "age",
+                    "step": 1,
+                    "boundary": "stay",
+                    "rate": signal.format("S[age]"),
+                },
+                "apply_to": ["S"],
+            },
+        ],
+        {"name": "age", "type": "ordinal", "coords": ["c", "a"]},
+    )
+    for spec, names in ((scalar, ["infect", "import"]), (shifted, None)):
+        compiled = compile_spec(spec)
+        gaps = compiled.reaction_gaps
+        assert {gap.reason for gap in gaps} == {"history_rate"}
+        assert names is None or [gap.name for gap in gaps] == names
+        assert all(r.name == "recover" for r in compiled.reactions)
