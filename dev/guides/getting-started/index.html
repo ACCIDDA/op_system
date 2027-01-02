@@ -2834,9 +2834,20 @@ initial_state:
 axes in the order of the state. Set <code>axes</code> if the array has another order, or if the key
 selects a single coordinate, as in <code>"S[age, loc=a]": {shaped: S0, axes: [age]}</code>.</p>
 <p><code>state</code> order fixes the flat layout: all young/old S cells, then E, I, and R.
-Each bracketed state carries only its listed axes. Bare states are scalar;
-there is no automatic inheritance of every declared axis. Quote selectors in
+Each bracketed state carries only its listed axes, and a bare state is scalar. It does not inherit the
+declared axes, because some of them may belong to parameters only. Quote selectors in
 YAML flow lists, because their brackets and commas are part of the string.</p>
+<p>If most states have the same axes, name them once in <code>default_state_axes</code>. Each state
+without brackets then has these axes. Brackets override them, and <code>[]</code> in
+this list gives a scalar state:</p>
+<pre><code class="language-yaml">axes:
+  - {name: age, coords: [young, old]}
+  - {name: vax, coords: [none, full]}
+default_state_axes: [age, vax]
+state: [S, I, &quot;D[age]&quot;, &quot;W[]&quot;]   # S[age,vax], I[age,vax], D[age] and scalar W
+</code></pre>
+<p>Only the list <code>state</code> has this shorthand. Equations, transitions and aliases still name
+the axes, as in <code>S[age,vax]</code>, because an index can also be summed or fixed there.</p>
 <p>An alias is an expression, not another compartment. <code>N[age]</code> is the current
 population in that age bin. <code>C[source_age, target_age]</code> has source rows and target
 columns: <code>C[age:s,age]</code> binds the first index to source <code>s</code>, keeps the second at
