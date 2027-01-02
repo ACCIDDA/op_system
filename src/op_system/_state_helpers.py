@@ -5,6 +5,8 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from op_system._ir import buffer_name
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -29,7 +31,9 @@ def _bind_sum_state(
     xp: Any,  # ruff: ignore[any-type]
 ) -> None:
     """Bind a lazy per-call total of declared state buffers, excluding aliases."""
-    values = {base: env[f"{base}_buf"] for base in state_bases if f"{base}_buf" in env}
+    values = {
+        base: env[buffer_name(base)] for base in state_bases if buffer_name(base) in env
+    }
     total: object | None = None
 
     def sum_state() -> object:

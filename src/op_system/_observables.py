@@ -19,6 +19,7 @@ from op_system._ir import (
     Reduce,
     Subscript,
     Sym,
+    buffer_name,
     ir_to_ast_expr,
     parse_expr_to_ir,
     walk,
@@ -500,12 +501,6 @@ def _normalize_observables(
                 raise InvalidRhsSpecError(
                     detail=f"observable parameter {name!r} has inconsistent axes"
                 )
-    buffers = {f"{template.base}_buf" for template in rhs.state_templates}
-    buffers.update(f"{name}_buf" for name, axes in layouts.items() if axes)
-    if buffers & (set(layouts) | {template.base for template in rhs.state_templates}):
-        raise InvalidRhsSpecError(
-            detail="observable names collide with buffer bindings"
-        )
     return tuple(result)
 
 
@@ -563,7 +558,7 @@ def _state_environment(
         ):
             message = f"observable state {template.base!r} has incompatible layout"
             raise ValueError(message)
-        env[f"{template.base}_buf"] = value
+        env[buffer_name(template.base)] = value
         if not template.axes:
             env[template.base] = value
     return reference, env
@@ -591,7 +586,7 @@ def _parameter_environment(
         if getattr(value, "shape", None) != shape:
             message = f"observable parameter {name!r} must have shape {shape}"
             raise ValueError(message)
-        env[name if not shape else f"{name}_buf"] = value
+        env[name if not shape else buffer_name(name)] = value
     return env
 
 

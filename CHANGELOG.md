@@ -42,6 +42,9 @@ loosely follows
 
 ### Fixed
 
+- A parameter can have a name such as `U_buf` beside a state, alias or shaped parameter
+  `U`, or `_cse0`. The evaluation used these names for its own arrays and read them in
+  place of the parameter, so **results were wrong without an error** (#462).
 - `compile_numba` accepts models in which a term has no axis left, such as
   `sum_over(beta[age:b], age=b)` in an equation of `S[age]`, or a single cell of a state.
   It raised Numba's `TypingError`. An operation that Numba cannot compile now raises

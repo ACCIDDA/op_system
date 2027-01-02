@@ -1330,6 +1330,15 @@ def _expr_cost(expr: Expr) -> int:
     return 1
 
 
+# A specification cannot name a parameter like this by accident, as with "_buf".
+BUFFER_SUFFIX = "_op_system_buffer"
+
+
+def buffer_name(base: str) -> str:
+    """Return the name of the array of a state, alias or parameter in lowered code."""
+    return base + BUFFER_SUFFIX
+
+
 def _postorder(expr: Expr, out: dict[Expr, int]) -> None:
     # A sum is shared only as a whole. Its body has one more dimension than an array
     # that is computed outside it. The body of a history operator says which signal is
@@ -1478,6 +1487,7 @@ def resolve_axis_kinds(expr: Expr, *, axis_names: frozenset[str]) -> Expr:  # ru
 
 
 __all__ = [
+    "BUFFER_SUFFIX",
     "Apply",
     "AxisIndex",
     "AxisKind",
@@ -1488,6 +1498,7 @@ __all__ = [
     "Subscript",
     "Sym",
     "axis_kinds",
+    "buffer_name",
     "classify_axis_index",
     "extract_common_subexpressions",
     "free_symbols",
