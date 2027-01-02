@@ -828,7 +828,7 @@ def _unparse_label(label: str) -> str:
     Returns:
         A name or a number if the label has that form, otherwise a quoted string.
     """
-    if label.isidentifier() and not iskeyword(label):
+    if label.isascii() and label.isidentifier() and not iskeyword(label):
         return label
     try:
         value = ast.literal_eval(label)

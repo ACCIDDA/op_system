@@ -28,12 +28,17 @@ loosely follows
   stay the same (#456).
 - The `rate` of an entry in `meta["transitions"]` keeps a sum as
   `sum_over(I[loc, age:b], age=b)`. It had one term for each coordinate. Axes inside the
-  sum without a coordinate are those of the cells in `from` and `to`. **The structural
+  sum without a coordinate are those of the current cell, which is the one in `from` if
+  both are pinned. **The structural
   identity and the diagram digest of models with a sum in a rate change**, because both
   contain this text (#456).
 - `equations` and `equations_ir` of a transitions model are lazy sequences and not tuples,
   as for models of equations. Use `tuple(...)` where a tuple is needed. A model keeps more
   memory than before after all its equations are read (#456).
+- A sum of a product over several axes is evaluated over one axis at a time where that
+  needs fewer operations. **The last digits of results can change.** A force of infection
+  over 60 locations, 20 ages and 3 groups takes about 0.6 ms with NumPy, before about
+  47 ms. `compile_numba` now accepts such sums over several axes (#457).
 
 ### Fixed
 

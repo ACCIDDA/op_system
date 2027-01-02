@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import numpy as np
 
+from op_system._ir_lower import floating_one
 from op_system._vectorize import (
     _BufferTemplate,
     _compile_vector_expr,
@@ -216,6 +217,9 @@ class NumbaRhs:
         return self.kernel(time, state, params)
 
 
+_FLOATING_ONE = ast.dump(floating_one())
+
+
 class _Rewrite(ast.NodeTransformer):
     """Rename bound symbols and retain homogeneous arithmetic precision."""
 
@@ -254,7 +258,9 @@ class _Rewrite(ast.NodeTransformer):
         msg = "Numba lowering requires real numeric arithmetic constants"
         raise NotImplementedError(msg)
 
-    def visit_Subscript(self, node: ast.Subscript) -> ast.Subscript:
+    def visit_Subscript(self, node: ast.Subscript) -> ast.AST:
+        if ast.dump(node) == _FLOATING_ONE:
+            return self.visit_Constant(ast.Constant(value=1.0))
         # Compiler-generated indices/slices are static configuration, not floats.
         if any(
             not isinstance(
