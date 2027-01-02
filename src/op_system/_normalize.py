@@ -1963,10 +1963,12 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 if not source_only and from_name not in state_set:
                     raise InvalidRhsSpecError(
                         detail=f"{where}.from={from_name!r} not in state"
+                        + _axes_hint(from_name, state_set)
                     )
                 if to_name not in state_set:
                     raise InvalidRhsSpecError(
                         detail=f"{where}.to={to_name!r} not in state"
+                        + _axes_hint(to_name, state_set)
                     )
 
                 # Rate IR: template-substituted, Reduce nodes preserved.
@@ -2163,6 +2165,17 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
         _sum_terms(d_ir_reduce[s], sum_dedup_reduce) for s in state_expanded
     )
     return equations_ir_pre, equations_ir_reduce_pre, transitions_expanded_out, all_syms
+
+
+def _axes_hint(name: str | None, states: Collection[str]) -> str:
+    """Explain a state that was named without its axes.
+
+    Returns:
+        Text for the end of an error message, or nothing.
+    """
+    if any(state.startswith(f"{name}__") for state in states):
+        return f"; {name!r} has axes, so write them in brackets"
+    return ""
 
 
 def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]

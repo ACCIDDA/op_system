@@ -90,12 +90,13 @@ axes in the order of the state. Set `axes` if the array has another order, or if
 selects a single coordinate, as in `"S[age, loc=a]": {shaped: S0, axes: [age]}`.
 
 `state` order fixes the flat layout: all young/old S cells, then E, I, and R.
-Each bracketed state carries only its listed axes, and a bare state is scalar. Quote selectors in
+Each bracketed state carries only its listed axes, and a bare state is scalar. It does not inherit the
+declared axes, because some of them may belong to parameters only. Quote selectors in
 YAML flow lists, because their brackets and commas are part of the string.
 
 If most states have the same axes, name them once in `default_state_axes`. Each state
-without brackets then has these axes. Brackets override them, and `[]` gives a scalar
-state:
+without brackets then has these axes. Brackets override them, and `[]` in
+this list gives a scalar state:
 
 ```yaml
 axes:

@@ -80,6 +80,8 @@ def test_bare_states_stay_scalar_without_the_key() -> None:
         ({"default_state_axes": []}, "distinct axes"),
         ({"default_state_axes": "age"}, "default_state_axes"),
         ({"axes": None}, "unknown axis 'age'"),
+        ({"axes": 5}, "axes must be a list"),
+        ({"axes": ["age"]}, r"axes\[0\] must be a mapping"),
         ({"state_axes": {"S": ["age"]}}, "or state_axes"),
         ({"state": ["S__age_young", "I"]}, "written out for one coordinate of 'age'"),
         ({"state": ["S", "S[age,vax]"]}, "duplicate"),
@@ -91,3 +93,43 @@ def test_unclear_declarations_are_refused(
     """Each problem is named before any axis is given."""
     with pytest.raises(ValueError, match=message):
         compile_spec(SHORT | changes)
+
+
+def test_the_given_order_sets_the_layout() -> None:
+    """The order is neither sorted nor that of the declarations."""
+    spec = {
+        "kind": "expr",
+        "axes": AXES,
+        "default_state_axes": ["vax", "age"],
+        "state": ["x"],
+        "equations": {"x[vax,age]": "-x[vax,age]"},
+    }
+    assert compile_spec(spec).state_names[:2] == (
+        "x__vax_none__age_young",
+        "x__vax_none__age_old",
+    )
+
+
+def test_similar_names_are_not_cells() -> None:
+    """Only the name of a coordinate marks a written-out cell."""
+    spec = {
+        "kind": "expr",
+        "axes": AXES,
+        "default_state_axes": ["age"],
+        "state": ["x__age_specific", "x__ages", "W [ ]"],
+        "equations": {
+            "x__age_specific[age]": "-x__ages[age]",
+            "x__ages[age]": "W",
+            "W": "0",
+        },
+    }
+    assert len(compile_spec(spec).state_names) == 5
+    with pytest.raises(ValueError, match="one coordinate of 'vax'"):
+        compile_spec(spec | {"state": ["x__vax_full"]})
+
+
+def test_a_transition_without_axes_says_so() -> None:
+    """The list ``state`` alone has the shorthand."""
+    transition = {"from": "S", "to": "I[age,vax]", "rate": "1"}
+    with pytest.raises(ValueError, match="'S' has axes, so write them in brackets"):
+        compile_spec(SHORT | {"transitions": [transition]})
