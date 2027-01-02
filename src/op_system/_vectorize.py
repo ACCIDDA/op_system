@@ -47,6 +47,7 @@ from op_system._ir import (
     Subscript,
     Sym,
     _map_children,
+    buffer_name,
     extract_common_subexpressions,
     walk,
 )
@@ -200,7 +201,7 @@ class _VectorPlan:
     # Shaped params declared by the normalizer (e.g. user-registered
     # hierarchical fields that don't appear as expanded scalar params) but
     # which equation/alias bodies subscript by axis name. Each entry is
-    # ``(base, axes, shape)``; the eval_fn assembles ``<base>_buf`` from a
+    # ``(base, axes, shape)``; the eval_fn assembles ``buffer_name(base)`` from a
     # caller-supplied array passed under the bare base name.
     extra_param_buffers: tuple[tuple[str, tuple[str, ...], tuple[int, ...]], ...] = ()
     # Plan-level CSE temporaries: computed once after alias buffers are
@@ -466,7 +467,7 @@ class _CellLifter:
             )
             return Subscript(name=name, indices=tuple(indices))
         if isinstance(node, Sym) and node.name in self._templates:
-            return Sym(name=f"{self._templates[node.name].base}_buf")
+            return Sym(name=buffer_name(self._templates[node.name].base))
         if isinstance(node, Apply):
             args = tuple(self._lift(arg, own) for arg in node.args)
             changed = any(a is not b for a, b in zip(args, node.args, strict=True))
@@ -647,7 +648,7 @@ def _try_collapse_to_full_sum(
     compact ``np.sum(buf)`` call instead of constructing per-cell subscripts.
 
     Returns:
-        An ``ast.expr`` for ``np.sum(<base>_buf)`` on a full-coverage match,
+        An ``ast.expr`` for ``np.sum(buf)`` on a full-coverage match,
         otherwise ``None``.
     """
     # Collect all leaf Sym names from the flat + chain.
@@ -676,7 +677,7 @@ def _try_collapse_to_full_sum(
             attr="sum",
             ctx=ast.Load(),
         ),
-        args=[ast.Name(id=f"{first_tpl.base}_buf", ctx=ast.Load())],
+        args=[ast.Name(id=buffer_name(first_tpl.base), ctx=ast.Load())],
         keywords=[],
     )
 
@@ -721,7 +722,7 @@ def _lower_multicell_sym_ir_to_ast(  # ruff: ignore[complex-structure]
                 return None
             indices.append(ast.Constant(value=position))
         return ast.Subscript(
-            value=ast.Name(id=f"{tpl.base}_buf", ctx=ast.Load()),
+            value=ast.Name(id=buffer_name(tpl.base), ctx=ast.Load()),
             slice=indices[0]
             if len(indices) == 1
             else ast.Tuple(elts=indices, ctx=ast.Load()),
@@ -841,8 +842,8 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
 
     Lifts the IR of each state template into template form, which must be the
     same for all its cells, runs :func:`extract_common_subexpressions` across all
-    lifted IRs to find shared sub-expressions (e.g. ``beta * S_buf *
-    I_total_buf`` shared between the S and I equations of an SIR model), and
+    lifted IRs to find shared sub-expressions (e.g. ``beta * S *
+    I_total`` shared between the S and I equations of an SIR model), and
     compiles the resulting CSE bindings and rewritten equation codes.
 
     Requirements for CSE to apply:
@@ -912,6 +913,7 @@ def _try_cse_eq_plan(  # ruff: ignore[complex-structure, too-many-return-stateme
     # Reserve names that must not be used as CSE temp names.
     reserved: set[str] = {buf.base for buf in state_buffers}
     reserved.update(name_to_template)
+    reserved.update(rhs.param_names, rhs.aliases)
 
     bindings, rewritten_irs = extract_common_subexpressions(
         lifted_irs, prefix="_cse", min_cost=2, reserved_names=reserved
@@ -1383,10 +1385,10 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
         for base, names, shape in param_recipes:
             if all(n in params for n in names):
                 vals = [params[n] for n in names]
-                env[f"{base}_buf"] = xp.reshape(xp.asarray(vals), shape)
+                env[buffer_name(base)] = xp.reshape(xp.asarray(vals), shape)
             elif base in params:
                 bare = params[base]
-                env[f"{base}_buf"] = xp.reshape(_asarray(bare, xp), shape)
+                env[buffer_name(base)] = xp.reshape(_asarray(bare, xp), shape)
             else:
                 missing = next(n for n in names if n not in params)
                 msg = (
@@ -1407,15 +1409,15 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
                     f"got {bare.shape}"
                 )
                 raise ValueError(msg)
-            env[f"{base}_buf"] = xp.reshape(bare, shape)
+            env[buffer_name(base)] = xp.reshape(bare, shape)
 
         # Build state buffers via reshape on contiguous slices.
         for tpl in state_templates:
             size = math.prod(tpl.shape)
             slc = y_idx[tpl.offset : tpl.offset + size]
-            env[f"{tpl.base}_buf"] = xp.reshape(slc, tpl.shape)
+            env[buffer_name(tpl.base)] = xp.reshape(slc, tpl.shape)
             # Stripped transition IR can refer to scalar states by bare name.
-            env[tpl.base] = env[f"{tpl.base}_buf"]
+            env[tpl.base] = env[buffer_name(tpl.base)]
 
         _bind_sum_state(env, tuple(tpl.base for tpl in state_templates), xp)
 
@@ -1430,7 +1432,7 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
                 val = xp.asarray(val, dtype=getattr(y_arr, "dtype", None))
             if shape:
                 val = _broadcast_buffer(xp, val, shape)
-            env[f"{base}_buf"] = val
+            env[buffer_name(base)] = val
             # Also expose under the plain base name so that equation IR
             # lowered via the reduce path (which strips axis indices and
             # emits ``Sym(base)`` rather than ``Sym(base__loc_XX)``) can
@@ -1439,7 +1441,7 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
 
         # Eval plan-level CSE temporaries (shared sub-expressions extracted
         # across state templates).  Computed after alias buffers so that
-        # expressions referencing alias buffers (e.g. I_total_buf) resolve.
+        # expressions referencing alias buffers resolve.
         for name, code in cse_codes:
             try:
                 val = code(env)
@@ -1524,10 +1526,10 @@ def make_pytree_eval_fn(plan: _VectorPlan) -> PytreeEvalFn:  # ruff: ignore[comp
         for base, names, shape in param_recipes:
             if all(n in params for n in names):
                 vals = [params[n] for n in names]
-                env[f"{base}_buf"] = xp.reshape(xp.asarray(vals), shape)
+                env[buffer_name(base)] = xp.reshape(xp.asarray(vals), shape)
             elif base in params:
                 bare = params[base]
-                env[f"{base}_buf"] = xp.reshape(_asarray(bare, xp), shape)
+                env[buffer_name(base)] = xp.reshape(_asarray(bare, xp), shape)
             else:
                 missing = next(n for n in names if n not in params)
                 msg = (
@@ -1548,11 +1550,11 @@ def make_pytree_eval_fn(plan: _VectorPlan) -> PytreeEvalFn:  # ruff: ignore[comp
                     f"got {bare.shape}"
                 )
                 raise ValueError(msg)
-            env[f"{base}_buf"] = xp.reshape(bare, shape)
+            env[buffer_name(base)] = xp.reshape(bare, shape)
 
         # Build state buffers DIRECTLY from dict — no slice/reshape needed.
         for tpl in state_templates:
-            env[f"{tpl.base}_buf"] = y[tpl.base]
+            env[buffer_name(tpl.base)] = y[tpl.base]
             # Match the bare-name binding used by stripped transition IR.
             env[tpl.base] = y[tpl.base]
 
@@ -1569,7 +1571,7 @@ def make_pytree_eval_fn(plan: _VectorPlan) -> PytreeEvalFn:  # ruff: ignore[comp
                 val = xp.asarray(val, dtype=getattr(first_val, "dtype", None))
             if shape:
                 val = _broadcast_buffer(xp, val, shape)
-            env[f"{base}_buf"] = val
+            env[buffer_name(base)] = val
             # Also expose under the plain base name so that equation IR
             # lowered via the reduce path (which strips axis indices and
             # emits ``Sym(base)`` rather than ``Sym(base__loc_XX)``) can

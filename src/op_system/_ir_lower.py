@@ -37,6 +37,7 @@ from math import prod
 from typing import TYPE_CHECKING, cast
 
 from op_system._ir import (
+    BUFFER_SUFFIX,
     Apply,
     AxisIndex,
     AxisKind,
@@ -47,6 +48,7 @@ from op_system._ir import (
     Subscript,
     Sym,
     _map_children,
+    buffer_name,
     classify_axis_index,
     rename_clashing_sums,
     substitute,
@@ -138,7 +140,7 @@ def lower_subscript_to_buffer(  # ruff: ignore[complex-structure, too-many-argum
             subset's axis set, together with the COORD subset's axes,
             must equal ``src_axes`` as a set (any permutation accepted).
         src_axes: Declared axis order of the source buffer
-            (the ordering used to flatten ``<name>_buf``).
+            (the ordering used to flatten ``buffer_name(name)``).
         target_axes: Axis order of the cell layout the result must
             broadcast against.
         axis_names: Registered axis identifiers; used to classify indices.
@@ -153,7 +155,7 @@ def lower_subscript_to_buffer(  # ruff: ignore[complex-structure, too-many-argum
             position.
 
     Returns:
-        An ``ast.expr`` accessing ``<sub.name>_buf`` with the necessary
+        An ``ast.expr`` accessing ``buffer_name(sub.name)`` with the necessary
         coord slicing / transpose / size-1 insertions to align with
         ``target_axes``.
 
@@ -205,7 +207,7 @@ def lower_subscript_to_buffer(  # ruff: ignore[complex-structure, too-many-argum
         )
         raise UnsupportedIRLoweringError(msg)
 
-    buf: ast.expr = _name(f"{sub.name}_buf")
+    buf: ast.expr = _name(buffer_name(sub.name))
 
     if pinned:
         if axis_coords is None:
@@ -327,7 +329,7 @@ def _lower_pinned_shaped_parameter(  # ruff: ignore[too-many-arguments]
         msg = "Pinned shaped parameter free labels must be distinct target axes"
         raise UnsupportedIRLoweringError(msg)
     result: ast.expr = ast.Subscript(
-        value=_name(f"{sub.name}_buf"),
+        value=_name(buffer_name(sub.name)),
         slice=ast.Tuple(elts=indices, ctx=ast.Load()),
         ctx=ast.Load(),
     )
@@ -399,7 +401,7 @@ def _lower_shaped_param_subscript(  # ruff: ignore[too-many-arguments, complex-s
         axis_coords: Declared coordinate labels, needed for fixed coordinate slots.
 
     Returns:
-        An ``ast.expr`` accessing ``<sub.name>_buf`` aligned to
+        An ``ast.expr`` accessing ``buffer_name(sub.name)`` aligned to
         ``target_axes`` via transpose / size-1 insertions.
 
     Raises:
@@ -434,7 +436,7 @@ def _lower_shaped_param_subscript(  # ruff: ignore[too-many-arguments, complex-s
     # NOT in ``target_axes`` (i.e. being unrolled by the caller), emit the
     # literal integer so the access selects the correct element.
     if all(idx.coord is not None and not idx.axis for idx in sub.indices):
-        buf_node: ast.expr = _name(f"{sub.name}_buf")
+        buf_node: ast.expr = _name(buffer_name(sub.name))
         elts_out: list[ast.expr] = []
         tied_ax_names: list[str] = []
         for ax_name, idx in zip(src_axes, sub.indices, strict=True):
@@ -509,7 +511,7 @@ def _lower_shaped_param_subscript(  # ruff: ignore[too-many-arguments, complex-s
         )
         raise UnsupportedIRLoweringError(msg)
 
-    buf: ast.expr = _name(f"{sub.name}_buf")
+    buf: ast.expr = _name(buffer_name(sub.name))
 
     # Positional: source position i carries label sub_axes[i]. Align to
     # target_axes by transposing kept axes into target order and
@@ -598,7 +600,7 @@ class HistorySignals:
             node: Operator as it is lowered, with the variables of sums as free axes.
             target_axes: Axes of the array that the body is broadcast against.
             axis_alias: Real axis of each synthetic axis label.
-            buffers: Names of states and aliases, which are read as ``<name>_buf``.
+            buffers: Names of states and aliases, which are read as buffers.
         """
         target = tuple(
             (axis_alias.get(axis, axis), _reads_free_index(node.body, axis))
@@ -635,7 +637,7 @@ def _written_names(
         The expression with ``U[a:v]`` for the synthetic label ``U[v]``.
     """
     if isinstance(expr, Sym):
-        base = expr.name.removesuffix("_buf")
+        base = expr.name.removesuffix(BUFFER_SUFFIX)
         return Sym(base) if base != expr.name and base in buffers else expr
     if isinstance(expr, Subscript):
         indices = tuple(
@@ -2024,7 +2026,7 @@ def _build_lift_cell_mapping(
     for cell_name in referenced_cells:
         base, axes = cell_to_template[cell_name]
         if not axes:
-            mapping[cell_name] = Sym(name=f"{base}_buf")
+            mapping[cell_name] = Sym(name=buffer_name(base))
             continue
         mapping[cell_name] = Subscript(
             name=base,
@@ -2051,8 +2053,8 @@ def lift_cell_ir_to_template(
 
     Symbols not in ``cell_to_template`` - scalar parameters or unbound
     names - are left unchanged. Mappings whose template has ``axes == ()``
-    (e.g. scalar aliases) rewrite the symbol to a bare ``Sym(f"{base}_buf")``
-    leaf so the result evaluates against the runtime's ``<base>_buf``
+    (e.g. scalar aliases) rewrite the symbol to a bare ``Sym(buffer_name(base))``
+    leaf so the result evaluates against the runtime's ``buffer_name(base)``
     binding.
 
     Args:
@@ -2062,7 +2064,7 @@ def lift_cell_ir_to_template(
         cell_to_template: Mapping from expanded per-cell name to a
             ``(base_name, axes)`` pair describing the buffer the cell
             belongs to. Empty-axes entries are treated as scalar aliases
-            (rewritten to ``Sym(f"{base}_buf")``); non-empty entries are
+            (rewritten to ``Sym(buffer_name(base))``); non-empty entries are
             rewritten to FREE-index :class:`Subscript` nodes.
 
     Returns:

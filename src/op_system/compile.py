@@ -47,13 +47,19 @@ from op_system._block_axes import (
     _check_expr_separable,
     analyze_block_axes,
 )
-from op_system._errors import InvalidExpressionError, UnsupportedFeatureError
+from op_system._errors import (
+    InvalidExpressionError,
+    InvalidRhsSpecError,
+    UnsupportedFeatureError,
+)
 from op_system._gauge_analysis import _analyze_gauges
 from op_system._gauge_fix import _fix_gauge
 from op_system._impulses import CompiledImpulse, _compile_impulses
 from op_system._ir import (
+    BUFFER_SUFFIX,
     Expr,
     HistoryOp,
+    buffer_name,
     extract_common_subexpressions,
     ir_to_ast_expr,
     unparse_ir,
@@ -1828,6 +1834,19 @@ def _validate_rhs_type(rhs: NormalizedRhs) -> None:
     )
 
 
+def _refuse_internal_names(names: Iterable[str]) -> None:
+    """Refuse names that lowered code gives to its own arrays.
+
+    Raises:
+        InvalidRhsSpecError: If a name ends like an internal array.
+    """
+    for name in names:
+        if name.endswith(BUFFER_SUFFIX):
+            raise InvalidRhsSpecError(
+                detail=f"{name!r} ends with {BUFFER_SUFFIX!r}, which is reserved"
+            )
+
+
 def _validate_history_kinds(
     history_requirements: tuple[dict[str, object], ...],
 ) -> None:
@@ -1938,7 +1957,9 @@ def _reaction_buffer_plan(
     recipes: tuple[tuple[str, tuple[str, ...], tuple[int, ...]], ...],
 ) -> tuple[tuple[str, tuple[str, ...], tuple[int, ...]], ...]:
     """Return only buffer recipes read by the alias-expanded compiled expression."""
-    return tuple(recipe for recipe in recipes if f"{recipe[0]}_buf" in code.co_names)
+    return tuple(
+        recipe for recipe in recipes if buffer_name(recipe[0]) in code.co_names
+    )
 
 
 def _make_propensity_fn(  # ruff: ignore[too-many-arguments]
@@ -1954,7 +1975,7 @@ def _make_propensity_fn(  # ruff: ignore[too-many-arguments]
     """Wrap a compiled propensity code object as a callable.
 
     Mirrors the env-assembly convention ``_vectorize.make_pytree_eval_fn``
-    uses (``{base}_buf`` for state/shaped-param buffers, ``t``/params
+    uses (``buffer_name(base)`` for state/shaped-param buffers, ``t``/params
     merged directly), so propensity expressions compose with the same
     parameter-passing contract as the deterministic eval fns.
 
@@ -2001,16 +2022,16 @@ def _make_propensity_fn(  # ruff: ignore[too-many-arguments]
         env.update(params)
         for base, names, shape in param_recipes:
             if all(n in params for n in names):
-                env[f"{base}_buf"] = xp.reshape(
+                env[buffer_name(base)] = xp.reshape(
                     xp.asarray([params[n] for n in names]), shape
                 )
             elif base in params:
-                env[f"{base}_buf"] = xp.reshape(xp.asarray(params[base]), shape)
+                env[buffer_name(base)] = xp.reshape(xp.asarray(params[base]), shape)
         for base, _axes, shape in extra_param_buffers:
             if base in params:
-                env[f"{base}_buf"] = xp.reshape(xp.asarray(params[base]), shape)
+                env[buffer_name(base)] = xp.reshape(xp.asarray(params[base]), shape)
         states = {base: y[base] for base in state_bases if base in y}
-        env.update({f"{base}_buf": value for base, value in states.items()})
+        env.update({buffer_name(base): value for base, value in states.items()})
         _bind_sum_state(env, state_bases, xp)
         _bind_quadrature_weights(env, first_val, xp)
         # Rates reference axis-less states by bare name.
@@ -2285,7 +2306,8 @@ def _build_reaction_artifacts(  # ruff: ignore[complex-structure, too-many-local
                 time_varying_params=tuple(
                     entry
                     for entry in time_varying_params
-                    if entry[0] in code.co_names or f"{entry[0]}_buf" in code.co_names
+                    if entry[0] in code.co_names
+                    or buffer_name(entry[0]) in code.co_names
                 ),
                 independent_axes=_reaction_independent_axes(
                     r, tuple(rhs.meta.get("factorize_axes") or ())
@@ -2297,7 +2319,7 @@ def _build_reaction_artifacts(  # ruff: ignore[complex-structure, too-many-local
                         entry
                         for entry in time_varying_params
                         if entry[0] in code.co_names
-                        or f"{entry[0]}_buf" in code.co_names
+                        or buffer_name(entry[0]) in code.co_names
                     ),
                     time_axis_name=time_axis_name,
                     axes_meta=tuple(axes_meta),
@@ -2562,6 +2584,14 @@ def compile_rhs(  # ruff: ignore[too-many-locals]
     """
     _warn_on_deprecated_xp(xp)
     _validate_rhs_type(rhs)
+    _refuse_internal_names((
+        *(template.base for template in rhs.state_templates),
+        *rhs.state_names,
+        *rhs.aliases,
+        *(template.base for template in rhs.alias_templates),
+        *rhs.param_names,
+        *(name for name, _ in rhs.shaped_params),
+    ))
 
     _validate_history_kinds(
         _history_requirements_from_ir(

@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from op_system._vectorize import _CompiledExpression
     from op_system.specs import NormalizedRhs
 
-from op_system._ir import Subscript, Sym, walk
+from op_system._ir import Subscript, Sym, buffer_name, walk
 from op_system._vectorize import build_vector_plan, last_vector_plan_bail_reason
 from op_system.compile import _make_eval_fn, compile_rhs
 from op_system.specs import normalize_rhs, normalize_transitions_rhs
@@ -121,7 +121,7 @@ def test_sum_pattern_recognized_for_alias_over_full_template() -> None:
     assert "I_total" in alias_codes
     code = alias_codes["I_total"]
     # After collapse, the only buffer name referenced is ``I_buf``.
-    assert "I_buf" in code.code.co_names
+    assert buffer_name("I") in code.code.co_names
     # Bytecode should be very small after collapse (compared to the dozens
     # of indexed loads the un-collapsed version would emit).
     assert len(code.code.co_code) < 50, (
@@ -138,7 +138,7 @@ def test_vectorizer_uses_aliases_ir_for_alias_code() -> None:
     assert plan is not None
     alias_codes = {base: code for base, code, _shape in plan.alias_codes}
     assert "I_total" in alias_codes
-    assert "I_buf" in alias_codes["I_total"].code.co_names
+    assert buffer_name("I") in alias_codes["I_total"].code.co_names
 
 
 def test_vectorizer_uses_equations_ir_for_alias_free_equations() -> None:
@@ -476,7 +476,7 @@ def test_weighted_apply_along_collapses_to_fused_reduction() -> None:
     alias_codes = {base: code for base, code, _shape in plan.alias_codes}
     assert "S_total" in alias_codes
     code = alias_codes["S_total"]
-    assert "S_buf" in code.code.co_names
+    assert buffer_name("S") in code.code.co_names
     # Structural assertions: post-collapse the alias must reference its
     # buffer at most once and reference native weight construction and ``sum`` (a
     # single fused multiply-reduce). The un-collapsed form would reference
@@ -484,7 +484,7 @@ def test_weighted_apply_along_collapses_to_fused_reduction() -> None:
     s_buf_loads = sum(
         1
         for instr in dis.get_instructions(code.code)
-        if instr.opname.startswith("LOAD_") and instr.argval == "S_buf"
+        if instr.opname.startswith("LOAD_") and instr.argval == buffer_name("S")
     )
     assert s_buf_loads == 1, (
         f"expected a single fused S_buf load after collapse, got {s_buf_loads}"
@@ -577,7 +577,7 @@ def test_uniform_weight_chain_collapses_without_inlined_array() -> None:
     s_buf_loads = sum(
         1
         for instr in dis.get_instructions(code.code)
-        if instr.opname.startswith("LOAD_") and instr.argval == "S_buf"
+        if instr.opname.startswith("LOAD_") and instr.argval == buffer_name("S")
     )
     assert s_buf_loads == 1, (
         f"expected a single fused S_buf load after collapse, got {s_buf_loads}"
@@ -666,7 +666,7 @@ def test_long_add_chain_does_not_raise_recursionerror() -> None:
     s_buf_loads = sum(
         1
         for instr in dis.get_instructions(code.code)
-        if instr.opname.startswith("LOAD_") and instr.argval == "S_buf"
+        if instr.opname.startswith("LOAD_") and instr.argval == buffer_name("S")
     )
     assert s_buf_loads == 1, (
         f"long chain should still collapse to a single S_buf load, got {s_buf_loads}"
@@ -784,7 +784,7 @@ def test_reduce_ir_fast_path_emits_np_sum_for_apply_along() -> None:
         f"per-cell names leaked into reduce-lowered code: "
         f"{sorted(n for n in all_names if '__' in n)}"
     )
-    assert "I_buf" in all_names, (
+    assert buffer_name("I") in all_names, (
         f"expected I_buf somewhere in plan codes: {sorted(all_names)}"
     )
     assert "sum" in all_names, (
@@ -797,7 +797,7 @@ def test_reduce_ir_fast_path_emits_np_sum_for_apply_along() -> None:
         loads = sum(
             1
             for instr in dis.get_instructions(code.code)
-            if instr.opname.startswith("LOAD_") and instr.argval == "I_buf"
+            if instr.opname.startswith("LOAD_") and instr.argval == buffer_name("I")
         )
         assert loads <= 1, (
             f"expected at most one I_buf load per code object, got {loads} in {code}"
@@ -859,8 +859,8 @@ def test_same_axis_twice_apply_along_ir_fast_path() -> None:
         f"per-cell names leaked into reduce-lowered code: "
         f"{sorted(n for n in names if '__' in n)}"
     )
-    assert "K_buf" in names, f"expected K_buf in {sorted(names)}"
-    assert "I_buf" in names, f"expected I_buf in {sorted(names)}"
+    assert buffer_name("K") in names, f"expected K_buf in {sorted(names)}"
+    assert buffer_name("I") in names, f"expected I_buf in {sorted(names)}"
     assert "sum" in names, f"expected np.sum in {sorted(names)}"
 
 
@@ -921,8 +921,8 @@ def test_same_axis_twice_bare_label_ir_fast_path() -> None:
         f"per-cell names leaked into reduce-lowered code: "
         f"{sorted(n for n in names if '__' in n)}"
     )
-    assert "K_buf" in names, f"expected K_buf in {sorted(names)}"
-    assert "I_buf" in names, f"expected I_buf in {sorted(names)}"
+    assert buffer_name("K") in names, f"expected K_buf in {sorted(names)}"
+    assert buffer_name("I") in names, f"expected I_buf in {sorted(names)}"
     assert "sum" in names, f"expected np.sum in {sorted(names)}"
 
 
@@ -1012,9 +1012,9 @@ def test_low_rank_bare_label_ir_fast_path() -> None:
         f"per-cell names leaked into vectorized code: "
         f"{sorted(n for n in all_names if '__' in n)}"
     )
-    assert "F_buf" in all_names, f"expected F_buf in {sorted(all_names)}"
-    assert "H_buf" in all_names, f"expected H_buf in {sorted(all_names)}"
-    assert "I_buf" in all_names, f"expected I_buf in {sorted(all_names)}"
+    assert buffer_name("F") in all_names, f"expected F_buf in {sorted(all_names)}"
+    assert buffer_name("H") in all_names, f"expected H_buf in {sorted(all_names)}"
+    assert buffer_name("I") in all_names, f"expected I_buf in {sorted(all_names)}"
     assert "sum" in all_names, f"expected np.sum in {sorted(all_names)}"
 
 

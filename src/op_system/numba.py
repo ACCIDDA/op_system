@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import numpy as np
 
+from op_system._ir import BUFFER_SUFFIX, buffer_name
 from op_system._ir_lower import floating_one
 from op_system._vectorize import (
     _BufferTemplate,
@@ -288,7 +289,7 @@ class _Rewrite(ast.NodeTransformer):
             raise NotImplementedError(msg)
         value = self.visit(node.value)
         named_buffer = isinstance(node.value, ast.Name) and node.value.id.endswith(
-            "_buf"
+            BUFFER_SUFFIX
         )
         if not named_buffer:
             value = _as_array(value)
@@ -484,10 +485,10 @@ class _Source:
                     f".reshape({buffer.shape!r})"
                 )
             )
-            self.bind(buffer.name + ("_buf" if buffer.shape else ""), value)
+            self.bind(buffer_name(buffer.name) if buffer.shape else buffer.name, value)
         for template in plan.state_templates:
             variable = self.bind(
-                template.base + "_buf",
+                buffer_name(template.base),
                 (
                     f"y[{template.offset}:"
                     f"{template.offset + math.prod(template.shape)}]"
@@ -498,7 +499,7 @@ class _Source:
                 self.names[template.base] = variable
         for name, code, shape in plan.alias_codes:
             variable = self.bind(
-                name + "_buf",
+                buffer_name(name),
                 f"np.broadcast_to(np.asarray({self.expression(code)}), {shape!r})",
             )
             self.names[name] = variable

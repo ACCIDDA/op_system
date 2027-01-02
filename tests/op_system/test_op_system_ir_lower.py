@@ -17,6 +17,7 @@ from op_system._ir import (
     Reduce,
     Subscript,
     Sym,
+    buffer_name,
     parse_expr_to_ir,
     resolve_axis_kinds,
 )
@@ -59,7 +60,7 @@ def test_lower_subscript_identity_when_axes_match_target() -> None:
         axis_names=frozenset({"age", "vax"}),
     )
     s_buf = np.arange(6).reshape(3, 2)
-    assert np.array_equal(_eval(node, {"S_buf": s_buf, "np": np}), s_buf)
+    assert np.array_equal(_eval(node, {buffer_name("S"): s_buf, "np": np}), s_buf)
 
 
 def test_lower_subscript_transposes_when_user_reorders_axes() -> None:
@@ -72,7 +73,7 @@ def test_lower_subscript_transposes_when_user_reorders_axes() -> None:
         axis_names=frozenset({"age", "vax"}),
     )
     s_buf = np.arange(6).reshape(3, 2)
-    got = _eval(node, {"S_buf": s_buf, "np": np})
+    got = _eval(node, {buffer_name("S"): s_buf, "np": np})
     assert np.array_equal(got, s_buf.T)
 
 
@@ -86,7 +87,7 @@ def test_lower_subscript_broadcasts_missing_target_axis() -> None:
         axis_names=frozenset({"age", "vax"}),
     )
     p_buf = np.array([1.0, 2.0, 3.0])
-    got = _eval(node, {"p_buf": p_buf, "np": np})
+    got = _eval(node, {buffer_name("p"): p_buf, "np": np})
     assert got.shape == (3, 1)
     assert np.array_equal(got[:, 0], p_buf)
 
@@ -145,7 +146,7 @@ def test_lower_subscript_resolves_coord_literal_with_axis_coords() -> None:
         axis_coords={"vax": ("unvac", "partial", "full")},
     )
     s_buf = np.arange(6).reshape(2, 3)  # (age=2, vax=3)
-    got = _eval(node, {"S_buf": s_buf, "np": np})
+    got = _eval(node, {buffer_name("S"): s_buf, "np": np})
     assert np.array_equal(got, s_buf[:, 1])
 
 
@@ -204,7 +205,7 @@ def test_lower_to_vector_ast_mixes_scalar_and_buffer() -> None:
         axis_names=frozenset({"age", "vax"}),
     )
     s_buf = np.arange(6, dtype=float).reshape(3, 2)
-    got = _eval(node, {"beta": 0.5, "S_buf": s_buf, "np": np})
+    got = _eval(node, {"beta": 0.5, buffer_name("S"): s_buf, "np": np})
     assert np.array_equal(got, 0.5 * s_buf)
 
 
@@ -299,7 +300,7 @@ def test_lower_to_vector_ast_two_templated_buffers_broadcast() -> None:
     )
     s_buf = np.array([1.0, 2.0, 3.0])
     p_buf = np.array([10.0, 20.0])
-    got = _eval(node, {"S_buf": s_buf, "p_buf": p_buf, "np": np})
+    got = _eval(node, {buffer_name("S"): s_buf, buffer_name("p"): p_buf, "np": np})
     assert got.shape == (3, 2)
     expected = np.outer(s_buf, p_buf)
     assert np.array_equal(got, expected)
@@ -318,7 +319,7 @@ def test_lower_subscript_resolves_axis_kinds_when_unset() -> None:
         axis_names=frozenset({"age", "vax"}),
     )
     s_buf = np.arange(6).reshape(3, 2)
-    assert np.array_equal(_eval(node, {"S_buf": s_buf, "np": np}), s_buf)
+    assert np.array_equal(_eval(node, {buffer_name("S"): s_buf, "np": np}), s_buf)
 
 
 # ---------------------------------------------------------------------------
@@ -360,7 +361,7 @@ def test_lift_rewrites_scalar_aliases_to_buf_syms() -> None:
     lifted = lift_cell_ir_to_template(ir, cell_to_template={"I_total": ("I_total", ())})
     assert isinstance(lifted, Apply)
     assert lifted.op == "*"
-    assert lifted.args[0] == Sym(name="I_total_buf")
+    assert lifted.args[0] == Sym(name=buffer_name("I_total"))
 
 
 def test_lift_refuses_when_multiple_cells_of_same_base_cooccur() -> None:
@@ -395,7 +396,7 @@ def test_lift_then_lower_round_trip_evaluates_to_buffer_product() -> None:
     )
     s_buf = np.array([[1.0, 2.0], [3.0, 4.0]])
     i_buf = np.array([[5.0, 6.0], [7.0, 8.0]])
-    out = _eval(node, {"S_buf": s_buf, "I_buf": i_buf, "np": np})
+    out = _eval(node, {buffer_name("S"): s_buf, buffer_name("I"): i_buf, "np": np})
     assert np.array_equal(out, s_buf * i_buf)
 
 
@@ -419,7 +420,7 @@ def test_lower_integrate_over_emits_weighted_sum_one_axis() -> None:
         axis_weights={"x": (0.5, 1.5, 1.0)},
     )
     f_buf = np.array([2.0, 4.0, 6.0])
-    got = _eval(node, {"f_buf": f_buf, "np": np})
+    got = _eval(node, {buffer_name("f"): f_buf, "np": np})
     assert got == pytest.approx(0.5 * 2.0 + 1.5 * 4.0 + 1.0 * 6.0)
 
 
@@ -458,7 +459,7 @@ def test_lower_apply_along_with_weights_for_continuous_axis() -> None:
         axis_weights={"x": (1.0, 2.0)},
     )
     f_buf = np.array([[1.0, 2.0, 3.0], [10.0, 20.0, 30.0]])  # shape (x=2, age=3)
-    got = _eval(node, {"f_buf": f_buf, "np": np})
+    got = _eval(node, {buffer_name("f"): f_buf, "np": np})
     expected = 1.0 * f_buf[0] + 2.0 * f_buf[1]
     assert np.array_equal(got, expected)
 
@@ -478,7 +479,7 @@ def test_lower_uniform_apply_along_unchanged_when_weights_absent() -> None:
         reducible_axes=frozenset({"age"}),
     )
     s_buf = np.array([1.0, 2.0, 3.0])
-    got = _eval(node, {"S_buf": s_buf, "np": np})
+    got = _eval(node, {buffer_name("S"): s_buf, "np": np})
     assert got == pytest.approx(6.0)
 
 
@@ -534,9 +535,9 @@ def test_lower_reduce_keeps_target_axis_dim_for_outer_broadcast() -> None:
     got = _eval(
         node,
         {
-            "X_buf": x_buf,
-            "mask_from_buf": mask_from_buf,
-            "mask_to_buf": mask_to_buf,
+            buffer_name("X"): x_buf,
+            buffer_name("mask_from"): mask_from_buf,
+            buffer_name("mask_to"): mask_to_buf,
             "np": np,
         },
     )
@@ -568,7 +569,7 @@ def test_lower_apply_along_with_categorical_filter() -> None:
         axis_coords={"vax": ("u", "v", "w")},
     )
     pop_buf = np.array([1.0, 2.0, 4.0])
-    got = _eval(node, {"pop_buf": pop_buf, "np": np})
+    got = _eval(node, {buffer_name("pop"): pop_buf, "np": np})
     # Sum only over indices [1, 2] -> 2.0 + 4.0
     assert got == pytest.approx(6.0)
 
@@ -661,7 +662,7 @@ def test_lower_apply_along_kernel_sum_skips_weights_on_continuous_axis() -> None
         axis_weights={"x": (1.0, 2.0, 3.0)},  # would normally be used
     )
     f_buf = np.array([10.0, 20.0, 30.0])
-    got = _eval(node, {"f_buf": f_buf, "np": np})
+    got = _eval(node, {buffer_name("f"): f_buf, "np": np})
     # Uniform sum: 10 + 20 + 30 = 60 (NOT 1*10 + 2*20 + 3*30 = 140)
     assert got == pytest.approx(60.0)
 
@@ -688,7 +689,7 @@ def test_lower_apply_along_categorical_filter_with_continuous_weighted_axis() ->
         axis_coords={"x": ("a", "b", "c")},
     )
     f_buf = np.array([10.0, 20.0, 30.0])
-    got = _eval(node, {"f_buf": f_buf, "np": np})
+    got = _eval(node, {buffer_name("f"): f_buf, "np": np})
     # Take indices [0, 2]; weights become (1.0, 3.0); sum = 1*10 + 3*30 = 100
     assert got == pytest.approx(100.0)
 
@@ -715,7 +716,7 @@ def test_lower_apply_along_ordinal_range_filter() -> None:
         axis_types={"imm": "ordinal"},
     )
     pop_buf = np.array([1.0, 2.0, 4.0, 8.0, 16.0])
-    got = _eval(node, {"pop_buf": pop_buf, "np": np})
+    got = _eval(node, {buffer_name("pop"): pop_buf, "np": np})
     # Inclusive index range [1, 3] -> 2.0 + 4.0 + 8.0
     assert got == pytest.approx(14.0)
 
@@ -792,7 +793,7 @@ def test_lower_apply_along_continuous_range_filter_uniform_sum() -> None:
         axis_types={"x": "continuous"},
     )
     f_buf = np.array([1.0, 2.0, 4.0, 8.0])
-    got = _eval(node, {"f_buf": f_buf, "np": np})
+    got = _eval(node, {buffer_name("f"): f_buf, "np": np})
     # Coords 1.0 and 3.0 are in [1.0, 3.0] -> 2.0 + 4.0 = 6.0
     assert got == pytest.approx(6.0)
 
@@ -825,7 +826,7 @@ def test_lower_apply_along_continuous_range_filter_integrate_recomputes_weights(
         axis_types={"x": "continuous"},
     )
     f_buf = np.array([10.0, 2.0, 4.0, 8.0])
-    got = _eval(node, {"f_buf": f_buf, "np": np})
+    got = _eval(node, {buffer_name("f"): f_buf, "np": np})
     # 1.0*2 + 1.5*4 + 0.5*8 = 2 + 6 + 4 = 12
     assert got == pytest.approx(12.0)
 
