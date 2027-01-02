@@ -3518,53 +3518,7 @@ generated source at 100000 characters. Runtime input values are not captured.</p
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/op_system/numba.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">508</span>
-<span class="normal">509</span>
-<span class="normal">510</span>
-<span class="normal">511</span>
-<span class="normal">512</span>
-<span class="normal">513</span>
-<span class="normal">514</span>
-<span class="normal">515</span>
-<span class="normal">516</span>
-<span class="normal">517</span>
-<span class="normal">518</span>
-<span class="normal">519</span>
-<span class="normal">520</span>
-<span class="normal">521</span>
-<span class="normal">522</span>
-<span class="normal">523</span>
-<span class="normal">524</span>
-<span class="normal">525</span>
-<span class="normal">526</span>
-<span class="normal">527</span>
-<span class="normal">528</span>
-<span class="normal">529</span>
-<span class="normal">530</span>
-<span class="normal">531</span>
-<span class="normal">532</span>
-<span class="normal">533</span>
-<span class="normal">534</span>
-<span class="normal">535</span>
-<span class="normal">536</span>
-<span class="normal">537</span>
-<span class="normal">538</span>
-<span class="normal">539</span>
-<span class="normal">540</span>
-<span class="normal">541</span>
-<span class="normal">542</span>
-<span class="normal">543</span>
-<span class="normal">544</span>
-<span class="normal">545</span>
-<span class="normal">546</span>
-<span class="normal">547</span>
-<span class="normal">548</span>
-<span class="normal">549</span>
-<span class="normal">550</span>
-<span class="normal">551</span>
-<span class="normal">552</span>
-<span class="normal">553</span>
-<span class="normal">554</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">554</span>
 <span class="normal">555</span>
 <span class="normal">556</span>
 <span class="normal">557</span>
@@ -3611,7 +3565,43 @@ generated source at 100000 characters. Runtime input values are not captured.</p
 <span class="normal">598</span>
 <span class="normal">599</span>
 <span class="normal">600</span>
-<span class="normal">601</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compile_numba</span><span class="p">(</span>  <span class="c1"># ruff: ignore[too-many-locals]</span>
+<span class="normal">601</span>
+<span class="normal">602</span>
+<span class="normal">603</span>
+<span class="normal">604</span>
+<span class="normal">605</span>
+<span class="normal">606</span>
+<span class="normal">607</span>
+<span class="normal">608</span>
+<span class="normal">609</span>
+<span class="normal">610</span>
+<span class="normal">611</span>
+<span class="normal">612</span>
+<span class="normal">613</span>
+<span class="normal">614</span>
+<span class="normal">615</span>
+<span class="normal">616</span>
+<span class="normal">617</span>
+<span class="normal">618</span>
+<span class="normal">619</span>
+<span class="normal">620</span>
+<span class="normal">621</span>
+<span class="normal">622</span>
+<span class="normal">623</span>
+<span class="normal">624</span>
+<span class="normal">625</span>
+<span class="normal">626</span>
+<span class="normal">627</span>
+<span class="normal">628</span>
+<span class="normal">629</span>
+<span class="normal">630</span>
+<span class="normal">631</span>
+<span class="normal">632</span>
+<span class="normal">633</span>
+<span class="normal">634</span>
+<span class="normal">635</span>
+<span class="normal">636</span>
+<span class="normal">637</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compile_numba</span><span class="p">(</span>
     <span class="n">compiled</span><span class="p">:</span> <span class="n">CompiledRhs</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtype</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"float32"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"float64"</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NumbaRhs</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Eagerly lower a bounded scalar/fully vectorized model to NumPy CPU code.</span>
@@ -3682,17 +3672,7 @@ generated source at 100000 characters. Runtime input values are not captured.</p
     <span class="k">if</span> <span class="n">numba</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">DISABLE_JIT</span><span class="p">:</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Numba lowering requires JIT; NUMBA_DISABLE_JIT is enabled"</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-    <span class="n">namespace</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s2">"np"</span><span class="p">:</span> <span class="n">np</span><span class="p">,</span>
-        <span class="s2">"__builtins__"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ValueError"</span><span class="p">:</span> <span class="ne">ValueError</span><span class="p">},</span>
-    <span class="p">}</span>
-    <span class="n">exec</span><span class="p">(</span><span class="nb">compile</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"&lt;op_system_numba&gt;"</span><span class="p">,</span> <span class="s2">"exec"</span><span class="p">),</span> <span class="n">namespace</span><span class="p">)</span>  <span class="c1"># ruff: ignore[exec-builtin]</span>
-    <span class="n">scalar</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">numba</span><span class="p">,</span> <span class="n">dtype</span><span class="p">)</span>
-    <span class="n">array</span> <span class="o">=</span> <span class="n">numba</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">scalar</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">,</span> <span class="n">readonly</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">signature</span> <span class="o">=</span> <span class="n">scalar</span><span class="p">[::</span><span class="mi">1</span><span class="p">](</span><span class="n">scalar</span><span class="p">,</span> <span class="n">array</span><span class="p">,</span> <span class="n">array</span><span class="p">)</span>
-    <span class="n">kernel</span> <span class="o">=</span> <span class="n">numba</span><span class="o">.</span><span class="n">njit</span><span class="p">(</span>
-        <span class="n">signature</span><span class="p">,</span> <span class="n">nogil</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fastmath</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">error_model</span><span class="o">=</span><span class="s2">"numpy"</span><span class="p">,</span> <span class="n">boundscheck</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)(</span><span class="n">namespace</span><span class="p">[</span><span class="s2">"_kernel"</span><span class="p">])</span>
+    <span class="n">kernel</span> <span class="o">=</span> <span class="n">_native</span><span class="p">(</span><span class="n">numba</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">dtype</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">NumbaRhs</span><span class="p">(</span>
         <span class="n">model</span><span class="p">,</span>
         <span class="n">dtype</span><span class="p">,</span>
@@ -3703,7 +3683,7 @@ generated source at 100000 characters. Runtime input values are not captured.</p
         <span class="n">CompilationSeconds</span><span class="p">(</span>
             <span class="n">generated</span> <span class="o">-</span> <span class="n">started</span><span class="p">,</span> <span class="n">imported</span> <span class="o">-</span> <span class="n">generated</span><span class="p">,</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">imported</span>
         <span class="p">),</span>
-        <span class="n">cast</span><span class="p">(</span><span class="s2">"_NativeKernel"</span><span class="p">,</span> <span class="n">kernel</span><span class="p">),</span>
+        <span class="n">kernel</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
