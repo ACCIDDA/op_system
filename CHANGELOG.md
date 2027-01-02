@@ -22,10 +22,16 @@ loosely follows
 
 - Transitions models with sums compile much faster and use less memory. Each sum was
   written out for each cell, although the vectorized evaluation does not use that form.
-  It is now written when `equations`, the `rate` of an entry of `meta["transitions"]` or
-  the full form of a reaction is read. The values, the structural identity and the errors
-  at compilation stay the same. With a sum over two axes in the force of infection, a
-  model with 2,400 states compiles in less than 0.1 s, before about 30 s (#456).
+  It is now written when `equations`, `equations_ir` or the full form of a reaction is
+  read. With a sum over three axes in the force of infection, a model with 2,400 states
+  compiles in about 0.1 s, before about 30 s. Equations, structural identity and the
+  errors at compilation stay the same (#456).
+- The `rate` of an entry in `meta["transitions"]` keeps a sum as
+  `sum_over(I[loc, age:b], age=b)`. It had one term for each coordinate. Axes inside the
+  sum without a coordinate are those of the cells in `from` and `to` (#456).
+- `equations` and `equations_ir` of a transitions model are lazy sequences and not tuples,
+  as for models of equations. Use `tuple(...)` where a tuple is needed. A model keeps more
+  memory than before after all its equations are read (#456).
 
 ### Fixed
 

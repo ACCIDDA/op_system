@@ -29,6 +29,7 @@ import contextlib
 import re
 import sys
 from collections.abc import Mapping as _MappingABC
+from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from functools import partial
 from itertools import chain, product
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
 
 from op_system._axes import _normalize_axes, _normalize_bracket_key
 from op_system._default_axes import apply_default_axes
-from op_system._deferred import Deferred, TransitionRecord
+from op_system._deferred import Deferred
 from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._gauge_declarations import _normalize_gauges
 from op_system._helpers import (
@@ -837,21 +838,15 @@ def _enumerate_template_cell_names(
 
 def _memoize_unparse(
     rate_key: tuple[str, ...],
-    memo: dict[tuple[str, ...], Deferred[str]],
-    ir_rate_full: Deferred[Expr],
-) -> Deferred[str]:
-    """Return the text of ``ir_rate_full``, with one value for each ``rate_key``."""
+    memo: dict[tuple[str, ...], str],
+    ir_rate: Expr,
+) -> str:
+    """Return ``unparse_ir(ir_rate)`` caching the result by ``rate_key``."""
     cached = memo.get(rate_key)
     if cached is None:
-        cached = Deferred(_unparse_rate, ir_rate_full)
+        cached = unparse_ir(ir_rate)
         memo[rate_key] = cached
     return cached
-
-
-def _unparse_rate(rate: Deferred[Expr]) -> str:
-    old_limit = sys.getrecursionlimit()
-    with _raise_recursion_limit(max(old_limit, 10_000), old_limit):
-        return unparse_ir(rate())
 
 
 def _flow_of(rate: Deferred[Expr], source: Expr) -> Expr:
@@ -1620,6 +1615,8 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
     )
 
     shaped = dict(shaped_params or {})
+    # The expansion can run later, so it must not see changes of the metadata.
+    axes = deepcopy(axes)
     masks = mask_names or {}
     ax_lookup_dict = dict(axis_lookup)
     ax_positions = _build_axis_positions(ax_lookup_dict)
@@ -1898,11 +1895,9 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 tpl_uniform = False
             tpl_neg_flow_full: Deferred[Expr] | None = None
             tpl_flow_full: Deferred[Expr] | None = None
-            # Without a reduction the full form costs no more than the reduced form.
-            rate_has_sum = any(isinstance(node, Reduce) for node in walk(ir_rate_raw))
             tpl_neg_flow_reduce: Expr | None = None
             tpl_flow_reduce: Expr | None = None
-            tpl_rate_text: Deferred[str] | None = None
+            tpl_rate_string: str | None = None
             if tpl_uniform:
                 # Build template-form (axes symbolic) rate IR once.
                 tpl_ir_rate_reduce = expand_inline_templates(
@@ -1932,7 +1927,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 tpl_neg_flow_full = Deferred(_negative_of, tpl_flow_full)
                 tpl_neg_flow_reduce = Apply(op="neg", args=(tpl_flow_reduce,))
                 all_syms |= free_symbols(tpl_ir_rate_reduce)
-                tpl_rate_text = Deferred(_unparse_rate, tpl_ir_rate_full)
+                tpl_rate_string = unparse_ir(tpl_ir_rate_reduce)
             # Reduce bindings: from-template axes that need to be summed
             # away when evaluating the to-side. Always include from-pinned
             # axes (the mask inside the reduce filters to the pinned
@@ -1972,7 +1967,7 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 rate_axes_used = [a for a in wildcard_axes if a in seen_axes]
             rate_ir_reduce_memo: dict[tuple[str, ...], Expr] = {}
             rate_ir_full_memo: dict[tuple[str, ...], Deferred[Expr]] = {}
-            rate_str_memo: dict[tuple[str, ...], Deferred[str]] = {}
+            rate_str_memo: dict[tuple[str, ...], str] = {}
             rate_syms_seen: set[tuple[str, ...]] = set()
             # ``render_selector`` is deterministic in the wildcard-token
             # coords for a given (base, tokens) pair; memoize by the
@@ -2143,15 +2138,16 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 # projection key (same projected assignment -> same
                 # rate IR -> same string).
                 if tpl_uniform:
-                    rate_text = cast("Deferred[str]", tpl_rate_text)
+                    rate_string: str = tpl_rate_string  # type: ignore[assignment]
                 else:
-                    rate_text = _memoize_unparse(rate_key, rate_str_memo, ir_rate_full)
+                    rate_string = _memoize_unparse(
+                        rate_key, rate_str_memo, ir_rate_reduce
+                    )
                 tr_out: dict[str, Any] = dict(tr_valid)
                 tr_out.pop(ORIGIN_KEY, None)
                 tr_out["from"] = None if source_only else from_name
                 tr_out["to"] = to_name
-                if not rate_has_sum:
-                    tr_out["rate"] = rate_text()
+                tr_out["rate"] = rate_string
                 if name_s:
                     if substitution_plan is None:
                         substitution_plan = _prepare_template_substitutions(
@@ -2165,8 +2161,6 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                         axis_lookup=ax_lookup_dict,
                         _prepared=substitution_plan,
                     )
-                if rate_has_sum:
-                    tr_out = TransitionRecord(tr_out, rate_text)
                 transitions_expanded_out.append(tr_out)
 
             # Synthesize template-uniform IR for this transition when the

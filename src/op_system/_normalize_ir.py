@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
 from op_system._axes import _normalize_bracket_key
+from op_system._deferred import BUILD_LOCK
 from op_system._errors import InvalidExpressionError, InvalidRhsSpecError
 from op_system._ir import Expr, Sym, free_symbols, parse_expr_to_ir, unparse_ir, walk
 from op_system._ir_templates import (
@@ -796,9 +797,11 @@ class _LazyAliases(Mapping[str, Expr]):
     def __getitem__(self, name: str) -> Expr:
         if name not in self._cells:
             build = self._build[name]
-            old_limit = sys.getrecursionlimit()
-            with _raise_recursion_limit(max(old_limit, 10_000), old_limit):
-                self._cells[name] = build()
+            with BUILD_LOCK:
+                if name not in self._cells:
+                    old_limit = sys.getrecursionlimit()
+                    with _raise_recursion_limit(max(old_limit, 10_000), old_limit):
+                        self._cells[name] = build()
         return self._cells[name]
 
     def __iter__(self) -> Iterator[str]:
@@ -1178,7 +1181,9 @@ class _LazyCells(Sequence[Any]):
 
     def _item(self, index: int) -> Any:  # ruff: ignore[any-type]
         if index not in self._cache:
-            self._cache[index] = self._build(index, self._sources[index])
+            with BUILD_LOCK:
+                if index not in self._cache:
+                    self._cache[index] = self._build(index, self._sources[index])
         return self._cache[index]
 
     def __getitem__(self, index: Any) -> Any:  # ruff: ignore[any-type]

@@ -62,6 +62,7 @@ must belong to the destination's wildcard set.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from functools import partial
 from itertools import starmap
@@ -1292,6 +1293,8 @@ def build_reaction_artifacts_ir(  # ruff: ignore[too-many-arguments, too-many-lo
         ``gaps`` as a :class:`ReactionGap` with its reason.
     """
     shaped = dict(shaped_params or {})
+    # The expansion can run later, so it must not see changes of the metadata.
+    axes = deepcopy(axes)
     declared_state_axes = state_axes or {}
     alias_bodies = _build_alias_bodies(
         aliases_raw or {},
