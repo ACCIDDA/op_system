@@ -71,10 +71,11 @@ written form for a body that is not a product or has a history operator. To keep
 written form of a product, add zero: `sum_over(0 + M[a, a:i] * ..., a=i)`.
 
 The order of the operations changes the last digits of a result. An overflow or
-a product of zero and infinity can also occur in one order and not in the
-other. Products of integer parameters are computed in the floating type of the
-state. A parameter that is used without axes must be a number: an array would
-broadcast, and differently in the two forms. The equations, the structural identity and exported forms do not change.
+a product of zero and infinity can also occur in one order and not in the other.
+Products of integer parameters are computed in the floating type of the state. A
+parameter that is used without axes must be a number: an array would broadcast,
+and differently in the two forms. The equations, the structural identity and
+exported forms do not change.
 
 Vectorized flat and PyTree evaluators cache generated expression functions at
 compile time. Each call binds fresh state and parameter values; it does not

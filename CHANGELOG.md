@@ -28,7 +28,8 @@ loosely follows
   stay the same (#456).
 - The `rate` of an entry in `meta["transitions"]` keeps a sum as
   `sum_over(I[loc, age:b], age=b)`. It had one term for each coordinate. Axes inside the
-  sum without a coordinate are those of the cells in `from` and `to`. **The structural
+  sum without a coordinate are those of the current cell, which is the one in `from` if
+  both are pinned. **The structural
   identity and the diagram digest of models with a sum in a rate change**, because both
   contain this text (#456).
 - `equations` and `equations_ir` of a transitions model are lazy sequences and not tuples,

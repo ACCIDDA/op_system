@@ -130,6 +130,8 @@ def test_sums_with_fewer_axes_than_the_state(
         "sum_over(M[a, a:i] * U[a:i, b, x] * q[b:j] * r[x:k], a=i, b=j, x=k)",
         "sum_over(M[a, a:i] * U[a:i, b:j, x] / (q[b:j] * q[b:j]), a=i, b=j)",
         "sum_over(M[a, a:i] * q[b:j] * q[b:j] * U[a:i, b:j, x], a=i, b=j)",
+        "sum_over(M[a, a:i] * U[a:i, b, x] * total[b:j] * total[b:j], a=i, b=j)",
+        "sum_over(M[a, a:i] * U[a:i, b:j, x] * total[b:j] * total[b:j], a=i, b=j)",
     ],
 )
 def test_integer_parameters_do_not_overflow(rate: str, backend: str) -> None:
@@ -138,7 +140,8 @@ def test_integer_parameters_do_not_overflow(rate: str, backend: str) -> None:
     xp = import_module("jax.numpy") if backend == "jax" else module
     inputs = _inputs()
     inputs["q"], inputs["r"] = np.full(5, 10**9), np.full(6, 10**9)
-    compiled = compile_spec(_spec(rate, LABEL_AXES))
+    spec = {**_spec(rate, LABEL_AXES), "aliases": {"total[b]": "q[b]"}}
+    compiled = compile_spec(spec)
     assert compiled.pytree_eval_fn is not None
     results = []
     for kind in ("f8", "i4"):
@@ -181,6 +184,7 @@ def test_numba_evaluates_ordered_sums() -> None:
         "0 + M[a, a:i] * C[b, b:j] * U[a:i, b:j, x]",
         "M[a, a:i] * C[b, b:j] * U[a:i, b:j, x] * convolve_history(p[a:i], kernel=g)",
         "M[a, a:i] + C[b, b:j] * U[a:i, b:j, x]",
+        "M[a, a:i] * C[b, b:j] * U[a:i, b:j, x] * total",
     ],
 )
 def test_written_form_is_kept(body: str, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -193,7 +197,8 @@ def test_written_form_is_kept(body: str, monkeypatch: pytest.MonkeyPatch) -> Non
         return results[-1]
 
     monkeypatch.setattr(_ir_lower, "_try_ordered_sums", record)
-    compile_spec(_spec(f"sum_over({body}, a=i, b=j)", LABEL_AXES))
+    spec = _spec(f"sum_over({body}, a=i, b=j)", LABEL_AXES)
+    compile_spec({**spec, "aliases": {"total[b]": "q[b]"}})
 
     assert results
     assert all(result is None for result in results)

@@ -6,6 +6,7 @@ import copy
 import dataclasses
 import os
 import pickle  # ruff: ignore[suspicious-pickle-import]
+import signal
 import sys
 import threading
 import time
@@ -290,10 +291,9 @@ def test_a_forked_process_can_build_values() -> None:
     started.wait()
     child = os.fork()
     if child == 0:
-        reader = threading.Thread(target=Deferred(int), daemon=True)
-        reader.start()
-        reader.join(10)
-        os._exit(int(reader.is_alive()))
+        signal.alarm(10)  # It ends a child that waits for the lock.
+        Deferred(int)()
+        os._exit(0)
     thread.join()
 
     assert os.waitpid(child, 0)[1] == 0
@@ -306,7 +306,7 @@ def test_a_forked_process_can_build_values() -> None:
         "age=b",
         "age=b in [a0, a2]",
         "age=b in [a0], loc=m in [x]",
-        "age=b, loc=m in ['18-64', 'None', '-1', '07']",
+        "age=b, loc=m in ['18-64', 'None', '-1', '07', '\ufb01']",
         "age=b in [0.5, 2, 1e+30]",
         "age=b in [a0], kernel=sum",
         "age=b, kernel=integrate",

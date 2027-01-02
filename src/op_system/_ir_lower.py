@@ -1193,8 +1193,9 @@ def _product(
 ) -> ast.expr:
     """Multiply factors and then divide by the others.
 
-    The product starts with a floating factor. Integer parameters could overflow in a
-    product or a sum of their own, which the written form need not have.
+    The product starts with an earlier sum or a floating one. Integer parameters, and
+    aliases of them, could overflow in a product or a sum of their own, which the
+    written form need not have.
 
     Returns:
         An expression that broadcasts over ``axes``.
@@ -1282,7 +1283,6 @@ def _try_ordered_sums(  # ruff: ignore[too-many-arguments]
             value=expr,
             axes=tuple(label for label in order if _reads_free_index(expr, label)),
             divides=divides,
-            floating=isinstance(expr, Subscript) and expr.name in buffers,
         )
         for expr, divides in _signed_factors(body)
     ]
