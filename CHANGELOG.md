@@ -21,7 +21,16 @@ loosely follows
   the value of the coordinate, as the signal does. In
   `integrate_over(convolve_history(W[z:v], kernel=gamma, window=v), z=v)`, the provider
   received the text `"v"` for `window`. It now receives an array that broadcasts against
-  the signal. A plain `kernel=v` remains the name of a kernel (#447).
+  the signal. The variable of an axis with labels is refused there, because it has no
+  value. The plain values of `kernel`, `interpolation` and `history_axis` remain names
+  (#447).
+- Two nested sums over one axis keep their variables apart if only an option of
+  `convolve_history` reads both, as in `window=V[z:w] + V[z:v]`. The result was wrong
+  (#447).
+- A named transition whose rate has a history operator is listed in `reaction_gaps` with
+  the reason `history_rate`, and is no longer in `reactions`. Its `propensity_fn` always
+  failed, although `reaction_gaps` was empty. `reaction_balances` therefore reports the
+  transition as not covered (#454).
 
 ## [0.14.0] - 2027-01-01
 

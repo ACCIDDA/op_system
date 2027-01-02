@@ -163,7 +163,8 @@ def _cell_axes_needed(expr: Expr, scope: _Scope) -> Iterator[str]:
         for arg in expr.args:
             yield from _cell_axes_needed(arg, scope)
     elif isinstance(expr, HistoryOp):
-        yield from _cell_axes_needed(expr.body, scope)
+        for part in (expr.body, *(value for _, value in expr.options)):
+            yield from _cell_axes_needed(part, scope)
     elif isinstance(expr, Reduce):
         yield from _cell_axes_needed(expr.body, scope.enter(expr))
 
@@ -182,7 +183,10 @@ def _bind(expr: Expr, scope: _Scope, context: _Context) -> Expr:
         return expr if same else replace(expr, args=args)
     if isinstance(expr, HistoryOp):
         body = _bind(expr.body, scope, context)
-        return expr if body is expr.body else replace(expr, body=body)
+        options = tuple(
+            (name, _bind(value, scope, context)) for name, value in expr.options
+        )
+        return replace(expr, body=body, options=options)
     if isinstance(expr, Reduce):
         inner = scope.enter(expr)
         bindings = tuple(inner.names[var] for _, var in expr.bindings)
@@ -281,7 +285,10 @@ def _bind_bare(expr: Expr, variables: Mapping[str, str]) -> Expr:
     if isinstance(expr, Apply):
         return replace(expr, args=tuple(_bind_bare(a, variables) for a in expr.args))
     if isinstance(expr, HistoryOp):
-        return replace(expr, body=_bind_bare(expr.body, variables))
+        options = tuple(
+            (name, _bind_bare(value, variables)) for name, value in expr.options
+        )
+        return replace(expr, body=_bind_bare(expr.body, variables), options=options)
     if isinstance(expr, Reduce):
         own = {var for _, var in expr.bindings}
         outer = {axis: var for axis, var in variables.items() if axis not in own}

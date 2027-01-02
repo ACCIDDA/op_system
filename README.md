@@ -360,7 +360,7 @@ reaction as complete.
 Not every transition publishes a reaction. `CompiledRhs.reaction_gaps` (and
 the provider's `reaction_gaps` option) lists each one that does not, with its
 spec origin (`transitions[1]`, `chain[0].forward[0]`), selectors, and a
-reason such as `unnamed`, `rate_axis_out_of_scope`, or `unsupported_layout`.
+reason such as `unnamed`, `rate_axis_out_of_scope`, `history_rate` or `unsupported_layout`.
 An `expr` spec reports a single `expr_spec` gap. A consumer that executes only
 the reactions, such as a pure stochastic simulation, should reject a non-empty
 value rather than silently drop those dynamics.
@@ -586,8 +586,8 @@ has the same array layout, so a provider can keep one buffer for each id.
 
 An option can use the variable of a sum over a continuous axis, which stands for the value
 of the coordinate. The provider then receives an array that broadcasts against the signal,
-and its result must have the broadcast shape. Numbers and plain names of parameters are
-passed on as they are.
+and its result must have the broadcast shape. A number is
+passed on as it is, and a plain name, such as `window=lag`, as text.
 
 Each history requirement record currently includes: `signal_id`, `scope`, `kind`,
 `signal_expr`, `options`, `required_options`, `missing_required_options`, and

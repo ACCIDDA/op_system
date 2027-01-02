@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from op_system._ir import Expr
 
 _PREFIX = "__op_system_coord__"
+# Options of history operators whose plain value is the name of something.
+_NAMED_OPTIONS = frozenset({"kernel", "interpolation", "history_axis"})
 
 
 def coordinate_array_axis(name: str) -> str | None:
@@ -135,12 +137,13 @@ def _plain_variables(expr: Expr, scope: Mapping[str, str]) -> Iterator[tuple[str
 
 
 def _is_expression(option: str | None, value: Expr | ast.expr) -> bool:
-    """Tell whether an option of a history operator has a value, unlike a kernel name.
+    """Tell whether an option of a history operator has a value, unlike a name.
 
     Returns:
-        False for ``kernel=gamma``, also if ``gamma`` is the variable of a sum.
+        False for ``kernel=gamma`` or ``history_axis=a``, also if this is the name of
+        the variable of a sum.
     """
-    return option != "kernel" or not isinstance(value, Sym | ast.Name)
+    return option not in _NAMED_OPTIONS or not isinstance(value, Sym | ast.Name)
 
 
 def _plain_names(

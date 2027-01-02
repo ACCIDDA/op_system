@@ -368,3 +368,97 @@ def test_labels_are_refused_in_options() -> None:
     """The coordinates of a categorical axis have no value."""
     with pytest.raises(ValueError, match="'b' is the variable of a sum over 'a'"):
         _over_depth("sum_over(convolve_history(U[a:b], kernel=gamma, window=b), a=b)")
+
+
+NESTED_AXES = [
+    {"name": "a", "coords": ["p", "q"]},
+    {"name": "z", "type": "continuous", "coords": [0.0, 1.0]},
+    {"name": "y", "type": "continuous", "coords": [0.0, 10.0]},
+]
+
+
+@pytest.mark.parametrize("in_alias", [False, True])
+@pytest.mark.parametrize(
+    ("sums", "body", "window"),
+    [
+        # Nested sums with one variable name, and names of axes as variables.
+        ("integrate_over(integrate_over({}, y=v), z=v)", "U[a]", "v"),
+        ("integrate_over(integrate_over({}, y=y), z=z)", "U[a]", "y"),
+        ("integrate_over(integrate_over({}, y=y), z=z)", "W[z:z] * U[a]", "y + z"),
+        ("integrate_over({}, z=y)", "U[a]", "y"),
+        # Two sums over one axis, of which the signal reads one.
+        ("integrate_over(integrate_over({}, z=w), z=v)", "W[z:w] * U[a]", "w - v"),
+        (
+            "integrate_over(integrate_over({}, z=w), z=v)",
+            "W[z:w] * U[a]",
+            "W[z:w] + 2 * W[z:v]",
+        ),
+        # The option reads the outer variable only.
+        ("integrate_over(integrate_over({}, y=w), z=v)", "W[z:v] * U[a]", "v"),
+    ],
+)
+def test_options_in_nested_sums(
+    sums: str, body: str, window: str, *, in_alias: bool
+) -> None:
+    """A provider that multiplies gives the same as the written-out product."""
+    results = []
+    for term in (
+        f"convolve_history({body}, kernel=gamma, window={window})",
+        f"({body}) * ({window})",
+    ):
+        rate = sums.format(term)
+        compiled = compile_spec({
+            "kind": "expr",
+            "axes": NESTED_AXES,
+            "state": ["U[a]"],
+            "aliases": {"A[a]": rate} if in_alias else {},
+            "equations": {"U[a]": "A[a]" if in_alias else rate},
+        })
+        parameters = {"W": np.array([1.0, 3.0])} if "W[" in rate else {}
+        if compiled.history_requirements:
+            results.append(_query(compiled, parameters, U=U)[0]["U"])
+        else:
+            assert compiled.pytree_eval_fn is not None
+            results.append(compiled.pytree_eval_fn(0.0, {"U": U}, **parameters)["U"])
+    np.testing.assert_allclose(results[0], results[1])
+    assert np.abs(results[1]).min() > 0
+
+
+class _Options(_Provider):
+    """Keep the options too."""
+
+    options: dict[str, Any]
+
+    def query(self, signal_id: int, body: object, **options: object) -> object:
+        """Record the options.
+
+        Returns:
+            The body.
+        """
+        self.options = options
+        return super().query(signal_id, body, window=1)
+
+
+def test_each_option_is_a_name_or_a_value() -> None:
+    """Names of sum variables stay names where an option names something."""
+    compiled = _over_depth(
+        "integrate_over(convolve_history(W[z:v] * v * U[a], kernel=v, window=v, "
+        "kernel_params=2*v, interpolation=v, history_axis=v), z=v)"
+    )
+    provider = _Options()
+    assert compiled.history_eval_fn is not None
+    compiled.history_eval_fn(0.0, {"U": U}, history_provider=provider, W=np.ones(3))
+    names = ("kernel", "interpolation", "history_axis")
+    assert [provider.options[name] for name in names] == ["v"] * 3
+    np.testing.assert_allclose(np.ravel(provider.options["window"]), DEPTHS)
+    np.testing.assert_allclose(np.ravel(provider.options["kernel_params"]), 2 * DEPTHS)
+
+
+@pytest.mark.parametrize("option", ["kernel=b", "kernel=g, history_axis=b"])
+def test_names_can_equal_a_variable_with_labels(option: str) -> None:
+    """These options need no value of the coordinate."""
+    compiled = _over_depth(
+        f"sum_over(convolve_history(U[a:b], window=3, {option}), a=b)"
+    )
+    result, _ = _query(compiled, U=U)
+    np.testing.assert_allclose(result["U"], 3 * U.sum())

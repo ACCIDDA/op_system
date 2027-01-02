@@ -178,3 +178,66 @@ def test_gaps_survive_pickling_and_stay_out_of_meta() -> None:
         for tr in compiled.meta["transitions"]
         for key in tr
     )
+
+
+@pytest.mark.parametrize(
+    ("rate", "aliases"),
+    [
+        ("b * convolve_history(I[age], kernel=gamma, window=14)", {}),
+        ("b * foi[age]", {"foi[age]": "convolve_history(I[age], kernel=g, window=2)"}),
+        ("sum_over(convolve_history(I[age:s], kernel=g, window=2), age=s)", {}),
+    ],
+)
+def test_rates_with_a_history_have_no_propensity(
+    rate: str, aliases: dict[str, str]
+) -> None:
+    """A propensity cannot read past states, and the other reactions stay (#454)."""
+    spec = _transitions(
+        ["S[age]", "I[age]"],
+        [
+            {"name": "infect", "from": "S[age]", "to": "I[age]", "rate": rate},
+            {"name": "recover", "from": "I[age]", "to": "S[age]", "rate": "g0"},
+        ],
+        AGE,
+    )
+    compiled = compile_spec(spec | {"aliases": aliases})
+    assert [reaction.name for reaction in compiled.reactions] == ["recover"]
+    assert [(gap.name, gap.reason) for gap in compiled.reaction_gaps] == [
+        ("infect", "history_rate")
+    ]
+    assert compiled.history_eval_fn is not None
+
+
+def test_every_kind_of_transition_reports_a_history_rate() -> None:
+    """Scalar, source-only and shifted transitions, in the order of the model."""
+    signal = "convolve_history({}, kernel=g, window=2)"
+    scalar = _transitions(
+        ["S", "I"],
+        [
+            {"name": "infect", "from": "S", "to": "I", "rate": signal.format("I")},
+            {"name": "recover", "from": "I", "to": "S", "rate": "g0"},
+            {"name": "import", "to": "I", "rate": signal.format("S")},
+        ],
+    )
+    shifted = _transitions(
+        ["S[age]"],
+        [
+            {
+                "name": "ageing",
+                "coord_shift": {
+                    "axis": "age",
+                    "step": 1,
+                    "boundary": "stay",
+                    "rate": signal.format("S[age]"),
+                },
+                "apply_to": ["S"],
+            },
+        ],
+        {"name": "age", "type": "ordinal", "coords": ["c", "a"]},
+    )
+    for spec, names in ((scalar, ["infect", "import"]), (shifted, None)):
+        compiled = compile_spec(spec)
+        gaps = compiled.reaction_gaps
+        assert {gap.reason for gap in gaps} == {"history_rate"}
+        assert names is None or [gap.name for gap in gaps] == names
+        assert all(r.name == "recover" for r in compiled.reactions)
