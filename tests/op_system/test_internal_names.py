@@ -36,7 +36,10 @@ def _expected() -> np.ndarray:
     u, w, z = STATE[:3], STATE[3:6], STATE[6]
     value, k = 1.3, 0.7
     shared, r = PA @ u + k, k * value + z
-    return np.r_[shared * u * value + PA * value * r, shared * w - value * r, value * z]
+    result: np.ndarray = np.r_[
+        shared * u * value + PA * value * r, shared * w - value * r, value * z
+    ]
+    return result
 
 
 @pytest.mark.parametrize("name", NAMES)
