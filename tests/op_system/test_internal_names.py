@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from op_system import compile_spec
+from op_system._errors import InvalidRhsSpecError
 from op_system.numba import compile_numba
 
 AXES = [{"name": "a", "coords": ["x", "y", "z"]}]
@@ -98,6 +99,41 @@ def test_a_parameter_named_like_a_shared_subexpression(
         result = compiled.eval_fn(0.0, STATE[:6], **params)
     expected = np.r_[2.3 * u * 1.3, 2.3 * w - 1.3]
     np.testing.assert_allclose(result, expected, rtol=1e-13)
+
+
+def test_scalar_equations_with_a_parameter_named_like_a_shared_term() -> None:
+    """Models without axes share terms under another name."""
+    name = "__op_system_cse_0"
+    compiled = compile_spec({
+        "kind": "expr",
+        "state": ["X", "Y"],
+        "equations": {"X": f"-(k*X*Y)*{name}", "Y": f"(k*X*Y) - {name}"},
+    })
+    result = compiled.eval_fn(0.0, np.array([3.0, 4.0]), k=0.5, **{name: 2.0})
+    np.testing.assert_allclose(result, [-12.0, 4.0], rtol=1e-13)
+
+
+@pytest.mark.parametrize(
+    ("state", "equation", "observable"),
+    [
+        ("U[a]", "U_op_system_buffer*U[a]", "U[a]"),
+        ("U_op_system_buffer[a]", "-U_op_system_buffer[a]", "pa[a]"),
+        ("U[a]", "-U[a]", "U_op_system_buffer*U[a]"),
+    ],
+)
+def test_the_names_of_internal_arrays_are_refused(
+    state: str, equation: str, observable: str
+) -> None:
+    """They would be read in place of the parameter or state."""
+    spec = {
+        "kind": "expr",
+        "axes": AXES,
+        "state": [state],
+        "equations": {state: equation},
+        "observables": {"o": {"expr": observable, "axes": ["a"]}},
+    }
+    with pytest.raises(InvalidRhsSpecError, match="reserved"):
+        compile_spec(spec)
 
 
 @pytest.mark.parametrize("name", ["S_buf", "pa_buf", "other"])

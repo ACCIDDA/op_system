@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Literal, NamedTuple, Protocol, cast
 from op_system._array import array_namespace
 from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._ir import (
+    BUFFER_SUFFIX,
     Apply,
     AxisIndex,
     Expr,
@@ -501,6 +502,10 @@ def _normalize_observables(
                 raise InvalidRhsSpecError(
                     detail=f"observable parameter {name!r} has inconsistent axes"
                 )
+    if any(name.endswith(BUFFER_SUFFIX) for name in layouts):
+        raise InvalidRhsSpecError(
+            detail=f"observable names ending with {BUFFER_SUFFIX!r} are reserved"
+        )
     return tuple(result)
 
 

@@ -47,11 +47,16 @@ from op_system._block_axes import (
     _check_expr_separable,
     analyze_block_axes,
 )
-from op_system._errors import InvalidExpressionError, UnsupportedFeatureError
+from op_system._errors import (
+    InvalidExpressionError,
+    InvalidRhsSpecError,
+    UnsupportedFeatureError,
+)
 from op_system._gauge_analysis import _analyze_gauges
 from op_system._gauge_fix import _fix_gauge
 from op_system._impulses import CompiledImpulse, _compile_impulses
 from op_system._ir import (
+    BUFFER_SUFFIX,
     Expr,
     HistoryOp,
     buffer_name,
@@ -1829,6 +1834,19 @@ def _validate_rhs_type(rhs: NormalizedRhs) -> None:
     )
 
 
+def _refuse_internal_names(names: Iterable[str]) -> None:
+    """Refuse names that lowered code gives to its own arrays.
+
+    Raises:
+        InvalidRhsSpecError: If a name ends like an internal array.
+    """
+    for name in names:
+        if name.endswith(BUFFER_SUFFIX):
+            raise InvalidRhsSpecError(
+                detail=f"{name!r} ends with {BUFFER_SUFFIX!r}, which is reserved"
+            )
+
+
 def _validate_history_kinds(
     history_requirements: tuple[dict[str, object], ...],
 ) -> None:
@@ -2566,6 +2584,14 @@ def compile_rhs(  # ruff: ignore[too-many-locals]
     """
     _warn_on_deprecated_xp(xp)
     _validate_rhs_type(rhs)
+    _refuse_internal_names((
+        *(template.base for template in rhs.state_templates),
+        *rhs.state_names,
+        *rhs.aliases,
+        *(template.base for template in rhs.alias_templates),
+        *rhs.param_names,
+        *(name for name, _ in rhs.shaped_params),
+    ))
 
     _validate_history_kinds(
         _history_requirements_from_ir(

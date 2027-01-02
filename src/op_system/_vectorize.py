@@ -648,7 +648,7 @@ def _try_collapse_to_full_sum(
     compact ``np.sum(buf)`` call instead of constructing per-cell subscripts.
 
     Returns:
-        An ``ast.expr`` for ``np.sum(<base>_buf)`` on a full-coverage match,
+        An ``ast.expr`` for ``np.sum(buf)`` on a full-coverage match,
         otherwise ``None``.
     """
     # Collect all leaf Sym names from the flat + chain.
@@ -1441,7 +1441,7 @@ def make_vectorized_eval_fn(plan: _VectorPlan) -> EvalFn:  # ruff: ignore[comple
 
         # Eval plan-level CSE temporaries (shared sub-expressions extracted
         # across state templates).  Computed after alias buffers so that
-        # expressions referencing alias buffers (e.g. I_total_buf) resolve.
+        # expressions referencing alias buffers resolve.
         for name, code in cse_codes:
             try:
                 val = code(env)

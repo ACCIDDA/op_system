@@ -1368,7 +1368,8 @@ def extract_common_subexpressions(
         exprs: Root IR expressions to analyze together.
         prefix: Prefix used for generated temporary symbol names.
         min_cost: Minimum subtree cost eligible for extraction.
-        reserved_names: Names that generated temporaries must not use.
+        reserved_names: Names that generated temporaries must not use, in addition
+            to the symbols of the expressions.
 
     Returns:
         ``(bindings, rewritten_exprs)`` where ``bindings`` is a tuple of
@@ -1385,6 +1386,9 @@ def extract_common_subexpressions(
         if count > 1 and _is_cse_candidate(expr) and _expr_cost(expr) >= min_cost
     )
     reserved = set(reserved_names)
+    if selected:
+        memo: dict[int, frozenset[str]] = {}
+        reserved.update(*(free_symbols(expr, memo) for expr in exprs))
     names: dict[Expr, str] = {}
     next_index = 0
     for expr in selected:
