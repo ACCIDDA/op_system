@@ -42,6 +42,10 @@ loosely follows
 
 ### Fixed
 
+- `compile_numba` accepts models in which a term has no axis left, such as
+  `sum_over(beta[age:b], age=b)` in an equation of `S[age]`, or a single cell of a state.
+  It raised Numba's `TypingError`. An operation that Numba cannot compile now raises
+  `NotImplementedError`, as documented (#460).
 - The options of `convolve_history` read the variable of a sum over a continuous axis as
   the value of the coordinate, as the signal does. In
   `integrate_over(convolve_history(W[z:v], kernel=gamma, window=v), z=v)`, the provider

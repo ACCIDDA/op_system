@@ -30,7 +30,7 @@ from op_system.identity import StructuralModelIdentity
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-    from types import CodeType
+    from types import CodeType, ModuleType
 
     import numpy.typing as npt
 
@@ -220,6 +220,21 @@ class NumbaRhs:
 _FLOATING_ONE = ast.dump(floating_one())
 
 
+def _as_array(value: ast.expr) -> ast.expr:
+    """Make a plain number an array, since a native full reduction returns a number.
+
+    Returns:
+        A call to ``np.asarray``, which does not copy an array.
+    """
+    return ast.Call(
+        func=ast.Attribute(
+            value=ast.Name(id="np", ctx=ast.Load()), attr="asarray", ctx=ast.Load()
+        ),
+        args=[value],
+        keywords=[],
+    )
+
+
 class _Rewrite(ast.NodeTransformer):
     """Rename bound symbols and retain homogeneous arithmetic precision."""
 
@@ -271,9 +286,13 @@ class _Rewrite(ast.NodeTransformer):
         ):
             msg = "Numba lowering requires static array indices"
             raise NotImplementedError(msg)
-        return ast.Subscript(
-            value=self.visit(node.value), slice=node.slice, ctx=ast.Load()
+        value = self.visit(node.value)
+        named_buffer = isinstance(node.value, ast.Name) and node.value.id.endswith(
+            "_buf"
         )
+        if not named_buffer:
+            value = _as_array(value)
+        return ast.Subscript(value=value, slice=node.slice, ctx=ast.Load())
 
     def visit_Call(self, node: ast.Call) -> ast.AST:
         if not (
@@ -340,7 +359,7 @@ class _Rewrite(ast.NodeTransformer):
                     attr="expand_dims",
                     ctx=ast.Load(),
                 ),
-                args=[value, ast.Constant(axis)],
+                args=[_as_array(value), ast.Constant(axis)],
                 keywords=[],
             )
         return value
@@ -505,7 +524,34 @@ class _Source:
         return source
 
 
-def compile_numba(  # ruff: ignore[too-many-locals]
+def _native(numba: ModuleType, source: str, dtype: str) -> _NativeKernel:
+    """Compile generated source for its one signature.
+
+    Returns:
+        The native function.
+
+    Raises:
+        NotImplementedError: Numba has no native form of an operation.
+    """
+    namespace: dict[str, object] = {
+        "np": np,
+        "__builtins__": {"ValueError": ValueError},
+    }
+    exec(compile(source, "<op_system_numba>", "exec"), namespace)  # ruff: ignore[exec-builtin]
+    scalar = getattr(numba, dtype)
+    array = numba.types.Array(scalar, 1, "C", readonly=True)
+    signature = scalar[::1](scalar, array, array)
+    try:
+        kernel = numba.njit(
+            signature, nogil=True, fastmath=False, error_model="numpy", boundscheck=True
+        )(namespace["_kernel"])
+    except numba.core.errors.TypingError as exc:
+        msg = f"Numba cannot compile an operation of this model: {exc}"
+        raise NotImplementedError(msg) from exc
+    return cast("_NativeKernel", kernel)
+
+
+def compile_numba(
     compiled: CompiledRhs, *, dtype: Literal["float32", "float64"] = "float64"
 ) -> NumbaRhs:
     """Eagerly lower a bounded scalar/fully vectorized model to NumPy CPU code.
@@ -576,17 +622,7 @@ def compile_numba(  # ruff: ignore[too-many-locals]
     if numba.config.DISABLE_JIT:
         msg = "Numba lowering requires JIT; NUMBA_DISABLE_JIT is enabled"
         raise ValueError(msg)
-    namespace: dict[str, object] = {
-        "np": np,
-        "__builtins__": {"ValueError": ValueError},
-    }
-    exec(compile(source, "<op_system_numba>", "exec"), namespace)  # ruff: ignore[exec-builtin]
-    scalar = getattr(numba, dtype)
-    array = numba.types.Array(scalar, 1, "C", readonly=True)
-    signature = scalar[::1](scalar, array, array)
-    kernel = numba.njit(
-        signature, nogil=True, fastmath=False, error_model="numpy", boundscheck=True
-    )(namespace["_kernel"])
+    kernel = _native(numba, source, dtype)
     return NumbaRhs(
         model,
         dtype,
@@ -597,5 +633,5 @@ def compile_numba(  # ruff: ignore[too-many-locals]
         CompilationSeconds(
             generated - started, imported - generated, time.perf_counter() - imported
         ),
-        cast("_NativeKernel", kernel),
+        kernel,
     )
