@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from op_system.models import ExprSpec, TransitionsSpec
 
 from op_system._axes import _normalize_axes, _normalize_bracket_key
+from op_system._default_axes import apply_default_axes
 from op_system._errors import InvalidRhsSpecError, UnsupportedFeatureError
 from op_system._gauge_declarations import _normalize_gauges
 from op_system._helpers import (
@@ -494,6 +495,7 @@ def normalize_expr_rhs(spec: Mapping[str, Any]) -> ExprRhs:  # ruff: ignore[comp
     Raises:
         InvalidRhsSpecError: If validation fails.
     """
+    spec = apply_default_axes(spec)
     state_raw = _ensure_str_list(spec.get("state"), name="state")
     if len(state_raw) != len(set(state_raw)):
         raise InvalidRhsSpecError(detail="state contains duplicate names")
@@ -1961,10 +1963,12 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
                 if not source_only and from_name not in state_set:
                     raise InvalidRhsSpecError(
                         detail=f"{where}.from={from_name!r} not in state"
+                        + _axes_hint(from_name, state_set)
                     )
                 if to_name not in state_set:
                     raise InvalidRhsSpecError(
                         detail=f"{where}.to={to_name!r} not in state"
+                        + _axes_hint(to_name, state_set)
                     )
 
                 # Rate IR: template-substituted, Reduce nodes preserved.
@@ -2163,6 +2167,17 @@ def _build_transition_equations_ir(  # ruff: ignore[complex-structure, too-many-
     return equations_ir_pre, equations_ir_reduce_pre, transitions_expanded_out, all_syms
 
 
+def _axes_hint(name: str | None, states: Collection[str]) -> str:
+    """Explain a state that was named without its axes.
+
+    Returns:
+        Text for the end of an error message, or nothing.
+    """
+    if any(state.startswith(f"{name}__") for state in states):
+        return f"; {name!r} has axes, so write them in brackets"
+    return ""
+
+
 def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]
     spec: Mapping[str, Any],
 ) -> TransitionsRhs:
@@ -2174,7 +2189,7 @@ def normalize_transitions_rhs(  # ruff: ignore[complex-structure, too-many-branc
     Raises:
         InvalidRhsSpecError: If validation fails.
     """
-    spec = _lower_sparse_routing(spec)
+    spec = _lower_sparse_routing(apply_default_axes(spec))
     state_raw = _ensure_str_list(spec.get("state"), name="state")
     if len(state_raw) != len(set(state_raw)):
         raise InvalidRhsSpecError(detail="state contains duplicate names")
